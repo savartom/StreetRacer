@@ -2,6 +2,7 @@ import sys
 from scripts.settings import *
 from scripts.stacked_sprite import StackedSprite
 from scripts.cache import Cache
+from scripts.player import Player
 
 
 class App:
@@ -12,10 +13,11 @@ class App:
         self.delta_time = 0.01  # Время, прошедшее с прошлой работы цикла
         self.cache = Cache()
         self.main_group = pygame.sprite.Group()
+        self.player = Player(self)
         StackedSprite(self, name='grass', pos=(-CENTER_WIDTH // 2, 0))
-        StackedSprite(self, name='first_car', pos=(-CENTER_WIDTH // 2, 0))
+        StackedSprite(self, name='first_car', pos=(-CENTER_WIDTH // 2, 0), rot=30)
         StackedSprite(self, name='road', pos=(CENTER_WIDTH // 2, 0))
-        StackedSprite(self, name='second_car', pos=(CENTER_WIDTH // 2, 0))
+        StackedSprite(self, name='second_car', pos=(CENTER_WIDTH // 2, 0), rot=90)
 
     def terminate(self):
         pygame.quit()
