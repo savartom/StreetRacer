@@ -12,8 +12,10 @@ class App:
         self.delta_time = 0.01  # Время, прошедшее с прошлой работы цикла
         self.cache = Cache()
         self.main_group = pygame.sprite.Group()
-        StackedSprite(self, name='car1', pos=(-CENTER_WIDTH // 2, 0))
-        StackedSprite(self, name='car2', pos=(CENTER_WIDTH // 2, 0))
+        StackedSprite(self, name='grass', pos=(-CENTER_WIDTH // 2, 0))
+        StackedSprite(self, name='first_car', pos=(-CENTER_WIDTH // 2, 0))
+        StackedSprite(self, name='road', pos=(CENTER_WIDTH // 2, 0))
+        StackedSprite(self, name='second_car', pos=(CENTER_WIDTH // 2, 0))
 
     def terminate(self):
         pygame.quit()

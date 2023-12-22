@@ -26,8 +26,8 @@ class Cache:
             sprite_surface.set_colorkey(pygame.Color('khaki'))
             for i, layer in enumerate(layer_array):
                 layer = pygame.transform.rotate(layer, angle * self.viewing_angle)
-                for j in range(attrs['scale'] // 2):
-                    sprite_surface.blit(layer, (0, i * attrs['scale'] + j * 2))
+                for j in range(attrs['scale']):
+                    sprite_surface.blit(layer, (0, i * attrs['scale'] + j))
 
             image = pygame.transform.flip(sprite_surface, True, True)
             self.stacked_sprite_cache[object_name]['rotated_sprites'][angle] = image
