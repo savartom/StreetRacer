@@ -3,18 +3,19 @@ from random import uniform
 
 # Обозначения для двумерного списка карты
 P = 'player'
-R, B, T = 'first_car', 'second_car', 'blue_tree'
+R, B, O, T = 'first_car', 'second_car', 'dodge_challenger', 'blue_tree'
+D, G = 'road', 'grass'
 # Карта
 MAP = [
-    [0, T, T, T, 0, 0, 0, 0, 0],
-    [0, T, T, T, 0, 0, 0, 0, 0],
-    [0, 0, R, R, R, B, B, 0, 0],
-    [0, 0, R, T, R, B, B, 0, 0],
-    [0, 0, R, R, P, B, B, 0, 0],
-    [0, 0, 0, B, 0, T, 0, 0, 0],
-    [0, 0, B, 0, 0, 0, R, 0, 0],
-    [0, T, 0, 0, 0, 0, 0, 0, 0],
-    [0, 0, 0, 0, 0, 0, 0, 0, 0],
+    [T, 0, 0, T, 0, T, 0, 0, T],
+    [0, D, D, D, 0, D, D, D, 0],
+    [0, D, T, D, 0, D, T, D, 0],
+    [0, D, 0, D, 0, D, 0, D, 0],
+    [0, D, R, D, P, D, B, D, 0],
+    [0, D, 0, D, D, D, 0, D, 0],
+    [0, D, 0, T, 0, T, 0, D, 0],
+    [0, D, D, D, D, D, D, D, 0],
+    [T, 0, 0, T, 0, T, 0, 0, T],
 ]
 # Размеры карты
 MAP_SIZE = MAP_WIDTH, MAP_HEIGHT = vec2(len(MAP), len(MAP[0]))
@@ -42,6 +43,9 @@ class Scene:
                 # Позиция объекта
                 pos = vec2(i, j) + vec2(0.5)
                 if name == 'player':
-                    self.app.player.offset = pos * TILE_SIZE
+                    self.app.player.camera_offset = pos * TILE_SIZE
+                    self.app.player.pos = pos * TILE_SIZE
+                elif name == 'road':
+                    StackedSprite(self.app, name=name, pos=pos)
                 elif name:
                     StackedSprite(self.app, name=name, pos=random_position(pos), rot=random_rotate())

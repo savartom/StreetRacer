@@ -13,7 +13,7 @@ class StackedSprite(pygame.sprite.Sprite):
         # Позиция спрайта
         self.pos = vec2(pos) * TILE_SIZE
         # Игрок
-        self.player = app.player
+        self.camera = app.camera
         # Основная группа спрайтов
         self.group = app.main_group
         # Атрибуты
@@ -35,8 +35,8 @@ class StackedSprite(pygame.sprite.Sprite):
 
     # Перемещение спрайта
     def transform(self):
-        pos = self.pos - self.player.offset
-        pos = pos.rotate_rad(self.player.angle)
+        pos = self.pos - self.camera.offset
+        pos = pos.rotate_rad(self.camera.angle)
         self.screen_pos = pos + CENTER
 
     # Изменение высоты объекта
@@ -46,9 +46,9 @@ class StackedSprite(pygame.sprite.Sprite):
     # Получение угла поворота
     def get_angle(self):
         # Вычисляем угол в градусах
-        self.angle = -math.degrees(self.player.angle) // self.viewing_angle + self.rot
+        self.angle = -math.degrees(self.camera.angle) // self.viewing_angle + self.rot
         # Преобразуем угол в число в диапазоне [0;NUMBER_ANGLES)
-        self.angle = int(self.angle % NUMBER_ANGLES)
+        self.angle = int(self.angle % NUMBER_ANGLES) % NUMBER_ANGLES
 
     # Получение изображения
     def get_image(self):

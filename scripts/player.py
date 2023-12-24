@@ -1,61 +1,88 @@
 import pygame.sprite
 from scripts.settings import *
-from scripts.entity import BaseEntity
+from scripts.stacked_sprite import StackedSprite
 import math
 
 
 # Класс игрока
-class Player(BaseEntity):
-    def __init__(self, app, name='player'):
-        super().__init__(app, name)
-
-        self.group.change_layer(self, CENTER.y)
-        # Размеры спрайта
-        self.rect = self.image.get_rect(center=CENTER)
-
+class Player(StackedSprite):
+    def __init__(self, app, name):
+        super().__init__(app, name, (0, -CENTER_HEIGHT // 2))
+        self.camera.set_target(self)
         # Смещение
-        self.offset = vec2(0)
+        self.camera_offset = vec2(0)
         # Вектор движения
-        self.inc = vec2(0)
-        # Угол поворота
-        self.angle = 0
+        self.movement = vec2(0)
+        # Скорость
+        self.speed = 0
+        # Угол поворота камеры
+        self.camera_angle = 0
+        # Угол поворота руля
+        self.steering_angle = 0
+        # Атрибуты автомобиля
+        self.cars_attrs = CARS_ATTRIBUTES[name]
+        # Максимальная скорость
+        self.max_speed = self.cars_attrs['max_speed']
+        # Увеличение скорости при газе
+        self.gas = self.cars_attrs['gas']
+        # Уменьшение скорости при тормозе
+        self.brake = self.cars_attrs['brake']
+        # Максимальное ускорение автомобиля
+        self.acceleration = self.cars_attrs['acceleration']
+        # Замедление автомобиля
+        self.slowdown = self.cars_attrs['slowdown']
+        # Максимальный угол поворота
+        self.max_angle = self.cars_attrs['max_rotation_angle']
+        # Шаг поворота руля
+        self.step_angle = self.cars_attrs['step_rotation_angle']
 
     # Управление игроком
     def control(self):
-        # Вектор движения
-        self.inc = vec2(0)
-        # Скорость движения игрока
-        speed = PLAYER_SPEED * self.app.delta_time
-        # Скорость поворота игрока
+        # Скорость поворота камеры
         rot_speed = PLAYER_ROT_SPEED * self.app.delta_time
 
         # Обработка поворота мира вокруг игрока
         pressed_keys = pygame.key.get_pressed()
         if pressed_keys[pygame.K_LEFT]:
-            self.angle += rot_speed
+            self.camera_angle -= rot_speed
         if pressed_keys[pygame.K_RIGHT]:
-            self.angle -= rot_speed
+            self.camera_angle += rot_speed
+
+        gas = self.gas * self.app.delta_time
+        brake = self.brake * self.app.delta_time
+        acceleration = self.acceleration * self.app.delta_time
+        slowdown = self.slowdown * self.app.delta_time
+        max_angle = self.max_angle * self.app.delta_time
+        step_angle = self.step_angle * self.app.delta_time
 
         # Обработка движения игрока
         if pressed_keys[pygame.K_w]:
-            self.inc += vec2(0, -speed).rotate_rad(-self.angle)
+            self.speed += gas
         if pressed_keys[pygame.K_s]:
-            self.inc += vec2(0, speed).rotate_rad(-self.angle)
-        if pressed_keys[pygame.K_a]:
-            self.inc += vec2(-speed, 0).rotate_rad(-self.angle)
-        if pressed_keys[pygame.K_d]:
-            self.inc += vec2(speed, 0).rotate_rad(-self.angle)
+            self.speed -= brake
+        if pressed_keys[pygame.K_a] and self.speed > 0.1:
+            self.rot += math.degrees(step_angle)
+            self.camera_angle += step_angle
+            self.steering_angle -= step_angle
+        if pressed_keys[pygame.K_d] and self.speed > 0.1:
+            self.rot -= math.degrees(step_angle)
+            self.camera_angle -= step_angle
+            self.steering_angle += step_angle
 
-        # Нормализация вектора движения
-        if self.inc.x and self.inc.y:
-            self.inc *= 1 / math.sqrt(2)
+        self.speed = min(self.max_speed, max(-self.max_speed, self.speed))
+        if self.speed != 0:
+            self.speed += (-1 if self.speed > 0 else 1) * slowdown
+
+        self.movement = vec2(0, -self.speed).rotate_rad(self.steering_angle)
 
     # Обновление спрайта
     def update(self):
         super().update()
         self.control()
         self.move()
+        self.camera.update()
 
     # Движение игрока
     def move(self):
-        self.offset += self.inc
+        self.pos += self.movement
+        self.camera_offset += self.movement

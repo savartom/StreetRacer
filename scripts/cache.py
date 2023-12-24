@@ -14,21 +14,6 @@ class Cache:
         self.outline_thickness = 5
         # Получение изображений для объектов
         self.get_stacked_sprite_cache()
-        # Получение изображений для сущностей
-        self.get_entity_sprite_cache()
-
-    # Получение изображений для сущностей
-    def get_entity_sprite_cache(self):
-        for sprite_name in ENTITY_SPRITE_ATTRIBUTES:
-            # Создаём новый словарь словарей
-            self.entity_sprite_cache[sprite_name] = {
-                'images': None,
-            }
-            # Атрибуты объекта
-            attrs = ENTITY_SPRITE_ATTRIBUTES[sprite_name]
-            # Слои анимации
-            images = self.get_layer_array(attrs)
-            self.entity_sprite_cache[sprite_name]['images'] = images
 
     # Получение изображений для объектов
     def get_stacked_sprite_cache(self):
