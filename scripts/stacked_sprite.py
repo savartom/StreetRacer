@@ -37,11 +37,16 @@ class StackedSprite(pygame.sprite.Sprite):
     def transform(self):
         pos = self.pos - self.camera.offset
         pos = pos.rotate_rad(self.camera.angle)
+        pos.y += CENTER_HEIGHT // 2
+        pos.y -= self.app.player.acceleration_offset - 60
         self.screen_pos = pos + CENTER
 
     # Изменение высоты объекта
     def change_layer(self):
-        self.group.change_layer(self, self.screen_pos.y)
+        if 'road' in self.name:
+            self.group.change_layer(self, 0)
+        else:
+            self.group.change_layer(self, self.screen_pos.y)
 
     # Получение угла поворота
     def get_angle(self):

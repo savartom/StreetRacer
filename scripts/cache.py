@@ -11,7 +11,7 @@ class Cache:
         # Шаг в градусах между повёрнутыми изображениями
         self.viewing_angle = 360 // NUMBER_ANGLES
         # Толщина обводки
-        self.outline_thickness = 5
+        self.outline_thickness = 4
         # Получение изображений для объектов
         self.get_stacked_sprite_cache()
 

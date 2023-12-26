@@ -7,7 +7,7 @@ import math
 # Класс игрока
 class Player(StackedSprite):
     def __init__(self, app, name):
-        super().__init__(app, name, (0, -CENTER_HEIGHT // 2))
+        super().__init__(app, name, (0, 0))
         self.camera.set_target(self)
         # Смещение
         self.camera_offset = vec2(0)
@@ -15,6 +15,7 @@ class Player(StackedSprite):
         self.movement = vec2(0)
         # Скорость
         self.speed = 0
+        self.steering_wheel = 0
         # Угол поворота камеры
         self.camera_angle = 0
         # Угол поворота руля
@@ -23,18 +24,19 @@ class Player(StackedSprite):
         self.cars_attrs = CARS_ATTRIBUTES[name]
         # Максимальная скорость
         self.max_speed = self.cars_attrs['max_speed']
+        self.reverse_speed = self.cars_attrs['reverse_speed']
         # Увеличение скорости при газе
         self.gas = self.cars_attrs['gas']
         # Уменьшение скорости при тормозе
         self.brake = self.cars_attrs['brake']
-        # Максимальное ускорение автомобиля
-        self.acceleration = self.cars_attrs['acceleration']
         # Замедление автомобиля
         self.slowdown = self.cars_attrs['slowdown']
+        self.camera_rotation_angle = self.cars_attrs['camera_rotation_angle']
         # Максимальный угол поворота
         self.max_angle = self.cars_attrs['max_rotation_angle']
         # Шаг поворота руля
         self.step_angle = self.cars_attrs['step_rotation_angle']
+        self.acceleration_offset = 0
 
     # Управление игроком
     def control(self):
@@ -50,28 +52,41 @@ class Player(StackedSprite):
 
         gas = self.gas * self.app.delta_time
         brake = self.brake * self.app.delta_time
-        acceleration = self.acceleration * self.app.delta_time
         slowdown = self.slowdown * self.app.delta_time
-        max_angle = self.max_angle * self.app.delta_time
         step_angle = self.step_angle * self.app.delta_time
+        camera_rot = self.camera_rotation_angle * self.app.delta_time
 
         # Обработка движения игрока
-        if pressed_keys[pygame.K_w]:
+        if pressed_keys[pygame.K_w] or pressed_keys[pygame.K_UP]:
             self.speed += gas
-        if pressed_keys[pygame.K_s]:
+            self.acceleration_offset += 40 * gas
+        if pressed_keys[pygame.K_s] or pressed_keys[pygame.K_DOWN]:
             self.speed -= brake
-        if pressed_keys[pygame.K_a] and self.speed > 0.1:
+            self.acceleration_offset -= 80 * gas
+        if pressed_keys[pygame.K_a] and abs(self.speed) > 0.01:
             self.rot += math.degrees(step_angle)
-            self.camera_angle += step_angle
             self.steering_angle -= step_angle
-        if pressed_keys[pygame.K_d] and self.speed > 0.1:
+            self.steering_wheel -= step_angle
+        if pressed_keys[pygame.K_d] and abs(self.speed) > 0.01:
             self.rot -= math.degrees(step_angle)
-            self.camera_angle -= step_angle
             self.steering_angle += step_angle
+            self.steering_wheel += step_angle
 
-        self.speed = min(self.max_speed, max(-self.max_speed, self.speed))
+        sign = lambda x : 0 if x == 0 else abs(x) // x
+        if abs(self.camera_angle + self.steering_angle) % math.tau < 0.003:
+            self.camera_angle = -self.steering_angle
+        elif abs(self.camera_angle + self.steering_angle) % math.tau > math.pi - 0.003:
+            self.camera_angle = -self.steering_angle + sign(self.camera_angle + self.steering_angle) * (math.pi - 0.0031)
+        else:
+            self.camera_angle -= sign(self.camera_angle + self.steering_angle) * camera_rot
+
+        self.steering_wheel = min(self.max_angle, max(-self.max_angle, self.steering_wheel))
+
+        self.speed = min(self.max_speed, max(-self.reverse_speed, self.speed))
         if self.speed != 0:
             self.speed += (-1 if self.speed > 0 else 1) * slowdown
+
+        self.acceleration_offset = max(0, min(self.acceleration_offset, 40 * self.speed))
 
         self.movement = vec2(0, -self.speed).rotate_rad(self.steering_angle)
 
