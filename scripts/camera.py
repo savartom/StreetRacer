@@ -1,5 +1,4 @@
 from scripts.settings import *
-import math
 
 
 # Класс камеры
@@ -16,6 +15,7 @@ class Camera():
     def set_target(self, target):
         self.target = target
 
+    # Обновление камеры
     def update(self):
         self.offset = self.target.camera_offset
         self.angle = self.target.camera_angle

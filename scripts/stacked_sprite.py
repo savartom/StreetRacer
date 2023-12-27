@@ -12,7 +12,7 @@ class StackedSprite(pygame.sprite.Sprite):
         self.name = name
         # Позиция спрайта
         self.pos = vec2(pos) * TILE_SIZE
-        # Игрок
+        # Камера
         self.camera = app.camera
         # Основная группа спрайтов
         self.group = app.main_group
@@ -33,20 +33,26 @@ class StackedSprite(pygame.sprite.Sprite):
         # Начальный угол поворота объекта
         self.rot = (rot % 360) // self.viewing_angle
 
+    # Изменить имя(изображения) спрайта
+    def set_name(self, name):
+        # Имя спрайта
+        self.name = name
+        # Атрибуты
+        self.attrs = STACKED_SPRITE_ATTRIBUTES[name]
+        # Словарь изображений
+        self.rotated_sprites = self.cache[name]['rotated_sprites']
+
     # Перемещение спрайта
     def transform(self):
         pos = self.pos - self.camera.offset
         pos = pos.rotate_rad(self.camera.angle)
-        pos.y += CENTER_HEIGHT // 2
-        pos.y -= self.app.player.acceleration_offset - 60
+        pos.y += PLAYER_OFFSET - self.app.player.acceleration_offset
         self.screen_pos = pos + CENTER
 
     # Изменение высоты объекта
     def change_layer(self):
-        if 'road' in self.name:
-            self.group.change_layer(self, 0)
-        else:
-            self.group.change_layer(self, self.screen_pos.y)
+        # Устанавливаем слой в зависимости от положения на экране
+        self.group.change_layer(self, self.screen_pos.y)
 
     # Получение угла поворота
     def get_angle(self):
