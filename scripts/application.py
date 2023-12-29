@@ -28,10 +28,13 @@ class App:
         self.main_group = pygame.sprite.LayeredUpdates()
         # Группа тайлов карты
         self.tile_group = pygame.sprite.Group()
+        # Группа спрайтов для столкновений
+        self.collision_group = pygame.sprite.Group()
         # Камера
         self.camera = Camera()
         # Игрок
-        self.player = Player(self, 'volkswagen_golf')
+        self.player = Player(self, 'lamborghini_aventador')
+        self.background = None
         # Экземпляр класса карты
         self.scene = Scene(self, 'green_forest')
 
@@ -63,7 +66,7 @@ class App:
     # Рисование объектов
     def draw(self):
         # Заполняем фоновым цветом
-        self.window.fill(BG_COLOR)
+        self.window.fill(self.background)
         # Рисуем тайлы
         self.tile_group.draw(self.window)
         # Рисуем объекты

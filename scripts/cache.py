@@ -1,4 +1,6 @@
 import os
+
+import pygame.mask
 import pytmx
 
 from scripts.settings import *
@@ -25,8 +27,8 @@ class Cache:
         # Перебираем все карты
         for map_name in MAP_ATTRIBUTES:
             # Получаем атрибуты
-            attr = MAP_ATTRIBUTES[map_name]
-            path = attr['path']
+            attrs = MAP_ATTRIBUTES[map_name]
+            path = attrs['path']
             # Загружаем тайлы
             tiles = pytmx.load_pygame(f'{path}/tiles.tmx')
             # Высота
@@ -45,7 +47,24 @@ class Cache:
                     # Создаём словарь для повёрнутых изображений
                     self.map_cache[map_name][tile_id] = {}
                     # Получаем повёрнутые изображения
-                    self.run_prerender_tiles(map_name, tile_id, image, attr)
+                    self.run_prerender_tiles(map_name, tile_id, image, attrs)
+                    if tile_id - 1 in attrs['barriers']:
+                        # Создаём новый словарь словарей
+                        self.stacked_sprite_cache[str(tile_id)] = {
+                            'rotated_sprites': {},
+                            'masks': {},
+                        }
+                        # Атрибуты объекта
+                        sprite_attrs = {'path': f'data/maps/{map_name}/barriers/{tile_id - 1}.png',
+                                        'number_layers': attrs['number_layers'],
+                                        'scale': attrs['scale'],
+                                        'mask_layer': attrs['barrier_mask_layer'],
+                                        'y_offset': -50,
+                        }
+                        # Слои 3D модели
+                        layer_array = self.get_layer_array(sprite_attrs)
+                        # Получение повёрнутых изобажений
+                        self.run_prerender_sprite(str(tile_id), layer_array, sprite_attrs)
 
     # Получение повёрнутых изображений тайлов
     def run_prerender_tiles(self, map_name, tile_id, image, attr):
@@ -76,6 +95,7 @@ class Cache:
             # Создаём новый словарь словарей
             self.stacked_sprite_cache[object_name] = {
                 'rotated_sprites': {},
+                'masks': {},
             }
             # Атрибуты объекта
             attrs = STACKED_SPRITE_ATTRIBUTES[object_name]
@@ -112,7 +132,7 @@ class Cache:
 
     # Получение повёрнутых изобажений
     def run_prerender_sprite(self, object_name, layer_array, attrs):
-        outline = attrs.get('outline', True)
+        outline = attrs.get('outline', False)
         # Перебираем углы
         for angle in range(NUMBER_ANGLES):
             # Создаём повехность для изображение
@@ -142,3 +162,24 @@ class Cache:
             image = pygame.transform.flip(sprite_surface, True, True)
             # Добавляем в словарь словарей класса
             self.stacked_sprite_cache[object_name]['rotated_sprites'][angle] = image
+        mask = layer_array[attrs['mask_layer']]
+        for angle in range(NUMBER_ANGLES):
+            # Создаём повехность для изображение
+            surface = pygame.Surface(mask.get_size())
+            # Поворачиваем поверхность
+            surface = pygame.transform.rotate(surface, angle * self.viewing_angle)
+            # Создаём поверхность, на который поместятся все изображения
+            sprite_surface = pygame.Surface([surface.get_width(), surface.get_height()
+                                             + attrs['number_layers'] * attrs['scale']])
+            # Оптимизация: заполняем ненужным цветом
+            sprite_surface.fill(pygame.Color('khaki'))
+            # Делаем этот цвет прозрачным
+            sprite_surface.set_colorkey(pygame.Color('khaki'))
+            # Поворачиваем слой
+            layer = pygame.transform.rotate(mask, angle * self.viewing_angle)
+            # Размещаем несколько раз для придания большой объёмности
+            sprite_surface.blit(layer, (0, 0))
+            # Отражаем изображение
+            image = pygame.transform.flip(sprite_surface, True, True)
+            # Добавляем в словарь словарей класса
+            self.stacked_sprite_cache[object_name]['masks'][angle] = pygame.mask.from_surface(image)
