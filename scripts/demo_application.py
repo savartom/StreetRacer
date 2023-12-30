@@ -25,8 +25,8 @@ class DemoApp:
 
     def draw(self):
         self.screen.fill(pygame.Color('#004953'))
+        self.screen.set_colorkey(pygame.Color('#004953'))
         self.demo_group.draw(self.screen)
-        pygame.display.flip()
 
     def run(self):
         self.get_time()

@@ -73,47 +73,46 @@ def main_menu(cache, name_car):
     d_width = DEMONSTRATION_SURFACE.get_width()
     DEMONSTRATION_RECT = DEMONSTRATION_SURFACE.get_rect(center=(coor_x, coor_y))
     demo_app = DemoApp(DEMONSTRATION_SURFACE, cache, NAME_CARS[CURRENT_CAR])
+    MENU_LABEL = need_font(38).render("Speed Racer", True, pygame.Color('#ffff66'))
+    CAR_LABEl = need_font(26).render("Ваш автомобиль", True,
+                                     pygame.Color('#ffffff'))
+    CAR_RECT = CAR_LABEl.get_rect(center=(coor_x,
+                                          coor_y - d_height // 2 - CAR_LABEl.get_height() // 2))
+    MENU_RECT = MENU_LABEL.get_rect(center=(MENU_LABEL.get_width() // 2 + 10,
+                                            height // 2))
+    PLAY_BUTTON = Button(None,
+                         (MENU_LABEL.get_width() // 2, height // 2 + MENU_RECT.h + 20),
+                         'Играть',
+                         need_font(33),
+                         pygame.Color('#e6e6fa'),
+                         pygame.Color('white'))
+    OPTIONS_BUTTON = Button(None,
+                            (MENU_LABEL.get_width() // 2,
+                             height // 2 + 2 * MENU_LABEL.get_height() + 40),
+                            'Настройки',
+                            need_font(33),
+                            pygame.Color('#e6e6fa'),
+                            pygame.Color('white'))
+    QUIT_BUTTON = Button(None,
+                         (MENU_LABEL.get_width() // 2,
+                          height // 2 + 3 * MENU_LABEL.get_height() +
+                          OPTIONS_BUTTON.rect.h + 20),
+                         'Выход',
+                         need_font(33),
+                         pygame.Color('#e6e6fa'),
+                         pygame.Color('white'))
+    LEFT_BUTTON = Arrow((width - 2 * LEFT.get_width() - d_width, height // 2),
+                        LEFT, LEFT_HOVER)
+    RIGHT_BUTTON = Arrow((width - LEFT.get_width(), height // 2),
+                         RIGHT, RIGHT_HOVER)
+    arrows = [LEFT_BUTTON, RIGHT_BUTTON]
+    buttons = [PLAY_BUTTON, QUIT_BUTTON, OPTIONS_BUTTON]
     while True:
         screen.blit(BACKGROUND, (0, 0))
-
-        MENU_LABEL = need_font(38).render("Speed Racer", True, pygame.Color('#ffff66'))
-        CAR_LABEl = need_font(26).render("Ваш автомобиль", True,
-                                         pygame.Color('#ffffff'))
-        CAR_RECT = CAR_LABEl.get_rect(center=(coor_x,
-                                              coor_y - d_height // 2 - CAR_LABEl.get_height() // 2))
-        MENU_RECT = MENU_LABEL.get_rect(center=(MENU_LABEL.get_width() // 2 + 10,
-                                                height // 2))
-        PLAY_BUTTON = Button(None,
-                             (MENU_LABEL.get_width() // 2, height // 2 + MENU_RECT.h + 20),
-                             'Играть',
-                             need_font(33),
-                             pygame.Color('#e6e6fa'),
-                             pygame.Color('white'))
-        OPTIONS_BUTTON = Button(None,
-                                (MENU_LABEL.get_width() // 2,
-                                 height // 2 + 2 * MENU_LABEL.get_height() + 40),
-                                'Настройки',
-                                need_font(33),
-                                pygame.Color('#e6e6fa'),
-                                pygame.Color('white'))
-        QUIT_BUTTON = Button(None,
-                             (MENU_LABEL.get_width() // 2,
-                              height // 2 + 3 * MENU_LABEL.get_height() +
-                              OPTIONS_BUTTON.rect.h + 20),
-                             'Выход',
-                             need_font(33),
-                             pygame.Color('#e6e6fa'),
-                             pygame.Color('white'))
-        LEFT_BUTTON = Arrow((width - 2 * LEFT.get_width() - d_width, height // 2),
-                            LEFT, LEFT_HOVER)
-        RIGHT_BUTTON = Arrow((width - LEFT.get_width(), height // 2),
-                             RIGHT, RIGHT_HOVER)
-        arrows = [LEFT_BUTTON, RIGHT_BUTTON]
-        buttons = [PLAY_BUTTON, QUIT_BUTTON, OPTIONS_BUTTON]
         screen.blit(MENU_LABEL, MENU_RECT)
         screen.blit(DEMONSTRATION_SURFACE, DEMONSTRATION_RECT)
         screen.blit(CAR_LABEl, CAR_RECT)
-        # demo_app.run()
+        demo_app.run()
         for button in buttons:
             button.hover()
             button.update(screen)

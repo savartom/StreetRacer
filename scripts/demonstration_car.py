@@ -26,5 +26,6 @@ class DemonstrationSprite(pygame.sprite.Sprite):
         self.get_image()
 
     def get_image(self):
-        self.image = pygame.transform.scale(self.rotated_sprites[self.angle], (150, 150))
+        image = self.rotated_sprites[self.angle]
+        self.image = pygame.transform.scale(image, vec2(image.get_size()) * 2)
         self.rect = self.image.get_rect(center=self.pos)
