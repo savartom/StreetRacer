@@ -4,63 +4,155 @@ import pygame
 vec2 = pygame.math.Vector2
 
 # Размеры экрана
-WINDOW_SIZE = WINDOW_WIDTH, WINDOW_HEIGHT = vec2(1000, 700)
+WINDOW_SIZE = WINDOW_WIDTH, WINDOW_HEIGHT = vec2(600, 360)
 # Центра экрана
 CENTER = CENTER_WIDTH, CENTER_HEIGHT = WINDOW_SIZE // 2
+# Смещение игрока на экране
+PLAYER_OFFSET = CENTER_HEIGHT // 2 + 30
 
 # Размер тайла на карте
-TILE_SIZE = 250
-
-# Скорость игрока
-PLAYER_SPEED = 0.4
-# Скорость поворота игрока
-PLAYER_ROT_SPEED = 0.0015
+TILE_SIZE = 219
 
 # Цвет фона
-BG_COLOR = 'olivedrab'
+BG_COLOR = '#729809'
 # Количество углов обзора
-NUMBER_ANGLES = 60
+NUMBER_ANGLES = 360
 
-# Словарь словарей сущностей
-ENTITY_SPRITE_ATTRIBUTES = {
-    'player': {
-        'path': 'data/images/player.png',
-        'number_layers': 7,
-        'scale': 0.35,
-        'y_offset': 0,
+CARS_ATTRIBUTES = {
+    'volkswagen_golf': {
+        'max_speed': 2,
+        'reverse_speed': 1,
+        'gas': 0.001,
+        'brake': 0.002,
+        'slowdown': 0.0001,
+        'camera_rotation_angle': 0.001,
+        'step_rotation_angle': 0.003,
+    },
+    'ford_f': {
+        'max_speed': 1,
+        'reverse_speed': 0.5,
+        'gas': 0.0004,
+        'brake': 0.0004,
+        'slowdown': 0.00001,
+        'camera_rotation_angle': 0.001,
+        'step_rotation_angle': 0.0024,
+    },
+    'toyota_land_cruiser': {
+        'max_speed': 1.1,
+        'reverse_speed': 0.5,
+        'gas': 0.0004,
+        'brake': 0.0004,
+        'slowdown': 0.00001,
+        'camera_rotation_angle': 0.001,
+        'step_rotation_angle': 0.0024,
+    },
+    'nissan_silvia': {
+        'max_speed': 1.2,
+        'reverse_speed': 0.5,
+        'gas': 0.0003,
+        'brake': 0.0004,
+        'slowdown': 0.00001,
+        'camera_rotation_angle': 0.001,
+        'step_rotation_angle': 0.002,
+    },
+    'dodge_challenger': {
+        'max_speed': 1,
+        'reverse_speed': 0.5,
+        'gas': 0.0004,
+        'brake': 0.0004,
+        'slowdown': 0.00001,
+        'camera_rotation_angle': 0.001,
+        'step_rotation_angle': 0.0024,
+    },
+    'lamborghini_aventador': {
+        'max_speed': 2,
+        'reverse_speed': 1,
+        'gas': 0.001,
+        'brake': 0.002,
+        'slowdown': 0.0001,
+        'camera_rotation_angle': 0.001,
+        'step_rotation_angle': 0.003,
     },
 }
 
 # Словарь словарей объектов
 STACKED_SPRITE_ATTRIBUTES = {
-    'first_car': {
-        'path': 'data/images/first_car.png',
+    'dodge_challenger': {
+        'path': 'data/images/cars/dodge_challenger.png',
         'number_layers': 10,
-        'scale': 7,
+        'scale': 2,
         'y_offset': 0,
+        'outline': False,
+        'mask_layer': 5,
     },
-    'second_car': {
-        'path': 'data/images/second_car.png',
+    'nissan_silvia': {
+        'path': 'data/images/cars/nissan_silvia.png',
         'number_layers': 10,
-        'scale': 7,
+        'scale': 2,
         'y_offset': 0,
+        'outline': False,
+        'mask_layer': 5,
     },
-    'road': {
-        'path': 'data/images/road.png',
-        'number_layers': 1,
-        'scale': 7,
+    'volkswagen_golf': {
+        'path': 'data/images/cars/volkswagen_golf.png',
+        'number_layers': 11,
+        'scale': 2,
         'y_offset': 0,
+        'outline': False,
+        'mask_layer': 3,
     },
-    'grass': {
-        'path': 'data/images/grass.png',
-        'number_layers': 1,
-        'scale': 7,
+    'ford_f': {
+        'path': 'data/images/cars/ford_f.png',
+        'number_layers': 11,
+        'scale': 2,
         'y_offset': 0,
+        'outline': False,
+        'mask_layer': 2,
     },
-    'blue_tree': {
-        'path': 'data/images/blue_tree.png',
-        'number_layers': 43,
-        'scale': 7,
-        'y_offset': -170,
+    'toyota_land_cruiser': {
+        'path': 'data/images/cars/toyota_land_cruiser.png',
+        'number_layers': 13,
+        'scale': 2,
+        'y_offset': 0,
+        'outline': False,
+        'mask_layer': 4,
+    },
+    'lamborghini_aventador': {
+        'path': 'data/images/cars/lamborghini_aventador.png',
+        'number_layers': 9,
+        'scale': 2,
+        'y_offset': 0,
+        'outline': False,
+        'mask_layer': 1,
+    },
+    'birch': {
+        'path': 'data/images/objects/birch.png',
+        'number_layers': 40,
+        'scale': 8,
+        'y_offset': -150,
+        'outline': False,
+        'mask_layer': 1,
+    },
+    'oak': {
+        'path': 'data/images/objects/oak.png',
+        'number_layers': 32,
+        'scale': 8,
+        'y_offset': -120,
+        'outline': False,
+        'mask_layer': 1,
+    },
+}
+
+MAP_ATTRIBUTES = {
+    'green_forest': {
+        'path': 'data/maps/green_forest',
+        'scale': 4,
+        'background': '#639809',
+        'number_layers': 8,
+        'barriers': [0, 2, 4, 6, 8, 17, 18, 20, 22, 24, 26, 35, 36, 37, 38, 39, 40, 41],
+        'barriers_2x2': [0, 2, 4, 6, 18, 20, 22, 24],
+        'barrier_mask_layer': -1,
+        'player_position': (1, 13),
+        'objects': ['birch', 'oak'],
     }
 }
