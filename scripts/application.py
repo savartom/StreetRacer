@@ -1,7 +1,6 @@
 import sys
 
 from scripts.settings import *
-from scripts.cache import Cache
 from scripts.player import Player
 from scripts.scene import Scene
 from scripts.camera import Camera
@@ -9,7 +8,7 @@ from scripts.camera import Camera
 
 # Класс приложения
 class App:
-    def __init__(self):
+    def __init__(self, cache, name_car):
         # Инициализация библиотеки pygame
         pygame.init()
         # Экран
@@ -23,7 +22,7 @@ class App:
         # Время, прошедшее с прошлой работы цикла
         self.delta_time = 0.01
         # Экземпляр класса кеширования
-        self.cache = Cache()
+        self.cache = cache
         # Основная группа спрайтов
         self.main_group = pygame.sprite.LayeredUpdates()
         # Группа тайлов карты
@@ -33,24 +32,20 @@ class App:
         # Камера
         self.camera = Camera()
         # Игрок
-        self.player = Player(self, 'lamborghini_aventador')
+        self.player = Player(self, name_car)
         self.background = None
         # Экземпляр класса карты
         self.scene = Scene(self, 'green_forest')
-
-    # Завершение работы
-    def terminate(self):
-        pygame.quit()
-        sys.exit()
 
     # Просмотр всех событий
     def check_events(self):
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
-                self.terminate()
+                return False
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
-                    self.terminate()
+                    return False
+        return True
 
     # Получение времени, прошедшего с начала запуска
     def get_time(self):
@@ -79,8 +74,9 @@ class App:
 
     # Основной цикл
     def run(self):
-        while True:
-            self.check_events()
+        while self.check_events():
             self.get_time()
             self.update()
             self.draw()
+        pygame.display.flip()
+        return True

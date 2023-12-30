@@ -2,6 +2,7 @@ import pygame
 import sys
 import os
 
+
 pygame.init()
 size = width, height = 800, 600
 screen = pygame.display.set_mode(size)
@@ -35,7 +36,7 @@ def load_font(name):
     return fullname
 
 
-class AnimatedSprite(pygame.sprite.Sprite):
+class GifInPygame(pygame.sprite.Sprite):
     def __init__(self, sheet, columns, rows, x, y):
         super().__init__(start_fon)
         self.frames = []
@@ -78,7 +79,7 @@ def start_screen():
     label = 'Чтобы начать, нажмите любую кнопку.'
     coord_y_name = 250
     coord_y_label = 550
-    AnimatedSprite(load_image('wallpaper.png'), 6, 8, 0, 0)
+    GifInPygame(load_image('wallpaper.png'), 6, 8, 0, 0)
     font = pygame.font.Font(load_font('Gameplay.ttf'), 46)
     while True:
         for event in pygame.event.get():

@@ -4,10 +4,8 @@ import sys
 
 
 class Button:
-    def __init__(self, size, background, position, text, font, peace_color, hover_color):
-        if background:
-            self.background = pygame.Surface(size)
-            self.background.fill(background)
+    def __init__(self, background, position, text, font, peace_color, hover_color):
+        self.background = background
         self.pos_x, self.pos_y = position
         self.font = font
         self.label = text
