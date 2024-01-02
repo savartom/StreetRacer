@@ -1,0 +1,73 @@
+import json
+import socket
+from scripts.game.stacked_sprite import StackedSprite
+from scripts.settings import *
+
+
+# Класс клиента
+class Client:
+    def __init__(self, app, address):
+        # Приложение
+        self.app = app
+        # Создаём сокет
+        self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        # Подключаемся к айпи адресу сервера
+        self.sock.connect(address)
+        # Список для хранения данных об игроках
+        self.players = []
+        # Id игрока
+        self.player_id = self.get_id()
+
+    # Выход из игры
+    def exit_the_game(self):
+        self.sock.sendall(bytes(json.dumps({'request': 'disconnect'}), 'UTF-8'))
+
+    # Получение id игрока
+    def get_id(self):
+        # Отправляем серверу запрос
+        self.sock.sendall(bytes(json.dumps({'request': 'get_id'}), 'UTF-8'))
+        # Получаем информацию
+        received = json.loads(self.sock.recv(1024).decode('UTF-8'))
+        # Возвращаем id
+        return received['response']
+
+    # Получить информацию об игроках
+    def get_players(self):
+        # Отправляем серверу запрос для получения игроков
+        self.sock.sendall(bytes(json.dumps({'request': 'get_players'}), 'UTF-8'))
+        # Получаем информацию об игроках
+        received = json.loads(self.sock.recv(1024).decode('UTF-8'))
+        # Сохраняем результат запроса в переменную
+        self.players = received["response"]
+
+    # Обновить информацию об игроках в приложение
+    def update_players(self):
+        # Просматриваем всех активных игроков
+        for player in self.players:
+            # Если не проверяем самого себя
+            if player['id'] != self.player_id:
+                # Если игрок только зашёл на сервер
+                if player['id'] not in self.app.players.keys():
+                    name, pos, rot = player['name'], vec2(player['pos']), player['rot']
+                    self.app.players[player['id']] = StackedSprite(self.app, name, pos, rot)
+                # Иначе обновляем положение игрока
+                else:
+                    player_id, pos, rot = player['id'], vec2(player['pos']), player['rot']
+                    self.app.players[player_id].pos = pos
+                    self.app.players[player_id].rot = rot
+
+    # Обновить иноформация игрока
+    def update(self, player):
+        # Получить информацию об игроках
+        self.get_players()
+        # Обновить информацию об игроках в приложение
+        self.update_players()
+        # Запрос
+        request = {
+            'request': 'update_position',
+            'pos': tuple(player.pos),
+            'rot': player.rot,
+            'name': player.name,
+        }
+        # Отправляем серверу запрос на изменение положения
+        self.sock.sendall(bytes(json.dumps(request), 'UTF-8'))

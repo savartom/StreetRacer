@@ -1,8 +1,6 @@
-import math
-
 import pytmx
-from scripts.stacked_sprite import *
-from scripts.tile import Tile
+from scripts.game.stacked_sprite import *
+from scripts.game.tile import Tile
 from random import uniform, choice
 
 

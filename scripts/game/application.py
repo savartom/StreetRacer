@@ -1,16 +1,13 @@
-import sys
-
 from scripts.settings import *
-from scripts.player import Player
-from scripts.scene import Scene
-from scripts.camera import Camera
+from scripts.game.player import Player
+from scripts.game.scene import Scene
+from scripts.game.camera import Camera
+from scripts.multiplayer.client import Client
 
 
 # Класс приложения
 class App:
     def __init__(self, cache, name_car):
-        # Инициализация библиотеки pygame
-        pygame.init()
         # Экран
         self.screen = pygame.display.set_mode(WINDOW_SIZE * 2)
         # Поверхность окна
@@ -33,9 +30,14 @@ class App:
         self.camera = Camera()
         # Игрок
         self.player = Player(self, name_car)
+        # Фон карты
         self.background = None
         # Экземпляр класса карты
         self.scene = Scene(self, 'green_forest')
+        # Словарь игроков
+        self.players = {}
+        # Клиент
+        self.client = Client(self, (HOST, PORT))
 
     # Просмотр всех событий
     def check_events(self):
@@ -54,6 +56,7 @@ class App:
     # Изменение объектов
     def update(self):
         pygame.display.set_caption(f'{self.clock.get_fps(): .1f}')
+        self.client.update(self.player)
         self.main_group.update()
         self.tile_group.update()
         self.delta_time = self.clock.tick()
@@ -78,5 +81,6 @@ class App:
             self.get_time()
             self.update()
             self.draw()
+        self.client.exit_the_game()
         pygame.display.flip()
         return True

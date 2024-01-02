@@ -5,9 +5,7 @@ import math
 # Класса спрайта, использующего технику sprite stacking
 class StackedSprite(pygame.sprite.Sprite):
     def __init__(self, app, name, pos, rot=0):
-        super().__init__(app.main_group)
-        if name not in {'birch'}:
-            app.collision_group.add(self)
+        super().__init__(app.main_group, app.collision_group)
         # Приложение
         self.app = app
         # Имя спрайта

@@ -1,6 +1,6 @@
 import pygame.sprite
 from scripts.settings import *
-from scripts.stacked_sprite import StackedSprite
+from scripts.game.stacked_sprite import StackedSprite
 from copy import deepcopy
 import math
 
@@ -107,6 +107,7 @@ class Player(StackedSprite):
         # Ограничиваем смещение от ускорения
         self.acceleration_offset = max(0, min(self.acceleration_offset, 40 * self.speed))
 
+        # Вычисляем вектор движения
         self.movement = vec2(0, -self.speed).rotate_rad(self.steering_angle)
 
     def remember(self):

@@ -1,11 +1,11 @@
 import pygame
 import sys
 import os
-from scripts.button import Button
-from scripts.application import App
-from scripts.arrows import Arrow
+from scripts.gui.button import Button
+from scripts.game.application import App
+from scripts.gui.arrows import Arrow
 from scripts.settings import CARS_ATTRIBUTES
-from scripts.demo_application import DemoApp
+from scripts.gui.demo_application import DemoApp
 
 
 pygame.init()

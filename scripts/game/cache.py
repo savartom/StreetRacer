@@ -1,8 +1,6 @@
-import os
-
 import pygame.mask
 import pytmx
-
+from threading import Thread
 from scripts.settings import *
 
 
@@ -17,10 +15,12 @@ class Cache:
         self.viewing_angle = 360 // NUMBER_ANGLES
         # Толщина обводки
         self.outline_thickness = 2
+        # Получение изображений для объектов
+        t = Thread(target=self.get_stacked_sprite_cache(), daemon=True)
+        t.start()
+        t.join()
         # Получение изображений для тайлов карт
         self.get_map_cache()
-        # Получение изображений для объектов
-        self.get_stacked_sprite_cache()
 
     # Получение изображений для тайлов карт
     def get_map_cache(self):
@@ -37,34 +37,48 @@ class Cache:
             width = tiles.width
             # Создаём словарь для тайлов
             self.map_cache[map_name] = {}
-            # Просматриваем все тайлы
-            for i in range(height):
-                for j in range(width):
-                    # Получаем индекс тайла
-                    tile_id = tiles.get_tile_gid(j, i, 0)
-                    # Получаем изображение тайла
-                    image = tiles.get_tile_image(j, i, 0)
-                    # Создаём словарь для повёрнутых изображений
-                    self.map_cache[map_name][tile_id] = {}
-                    # Получаем повёрнутые изображения
-                    self.run_prerender_tiles(map_name, tile_id, image, attrs)
-                    if tile_id - 1 in attrs['barriers']:
-                        # Создаём новый словарь словарей
-                        self.stacked_sprite_cache[str(tile_id)] = {
-                            'rotated_sprites': {},
-                            'masks': {},
-                        }
-                        # Атрибуты объекта
-                        sprite_attrs = {'path': f'data/maps/{map_name}/barriers/{tile_id - 1}.png',
-                                        'number_layers': attrs['number_layers'],
-                                        'scale': attrs['scale'],
-                                        'mask_layer': attrs['barrier_mask_layer'],
-                                        'y_offset': -50,
-                        }
-                        # Слои 3D модели
-                        layer_array = self.get_layer_array(sprite_attrs)
-                        # Получение повёрнутых изобажений
-                        self.run_prerender_sprite(str(tile_id), layer_array, sprite_attrs)
+
+            k = 2
+            threads = [Thread(target=self.map_processing, daemon=True,
+                              args=(height * i // k, height * (i + 1) // k, 0,
+                                    width, map_name, tiles, attrs))
+                       for i in range(k)]
+            for t in threads:
+                t.start()
+            for t in threads:
+                t.join()
+
+    def map_processing(self, i_0, i_1, j_0, j_1, map_name, tiles, attrs):
+        for i in range(i_0, i_1):
+            for j in range(j_0, j_1):
+                self.tile_processing(i, j, map_name, tiles, attrs)
+
+    def tile_processing(self, i, j, map_name, tiles, attrs):
+        # Получаем индекс тайла
+        tile_id = tiles.get_tile_gid(j, i, 0)
+        # Получаем изображение тайла
+        image = tiles.get_tile_image(j, i, 0)
+        # Создаём словарь для повёрнутых изображений
+        self.map_cache[map_name][tile_id] = {}
+        # Получаем повёрнутые изображения
+        self.run_prerender_tiles(map_name, tile_id, image, attrs)
+        if tile_id - 1 in attrs['barriers']:
+            # Создаём новый словарь словарей
+            self.stacked_sprite_cache[str(tile_id)] = {
+                'rotated_sprites': {},
+                'masks': {},
+            }
+            # Атрибуты объекта
+            sprite_attrs = {'path': f'data/maps/{map_name}/barriers/{tile_id - 1}.png',
+                            'number_layers': attrs['number_layers'],
+                            'scale': attrs['scale'],
+                            'mask_layer': attrs['barrier_mask_layer'],
+                            'y_offset': -50,
+                            }
+            # Слои 3D модели
+            layer_array = self.get_layer_array(sprite_attrs)
+            # Получение повёрнутых изобажений
+            self.run_prerender_sprite(str(tile_id), layer_array, sprite_attrs)
 
     # Получение повёрнутых изображений тайлов
     def run_prerender_tiles(self, map_name, tile_id, image, attr):

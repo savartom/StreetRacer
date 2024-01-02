@@ -3,6 +3,11 @@ import pygame
 # Короткое название для двумерного вектора
 vec2 = pygame.math.Vector2
 
+# Адрес сервера
+HOST, PORT = "192.168.0.86", 55555
+# Максимальное кол-во подключений
+MAX_PLAYERS = 8
+
 # Размеры экрана
 WINDOW_SIZE = WINDOW_WIDTH, WINDOW_HEIGHT = vec2(600, 360)
 # Центра экрана
@@ -20,49 +25,49 @@ NUMBER_ANGLES = 360
 
 CARS_ATTRIBUTES = {
     'volkswagen_golf': {
-        'max_speed': 2,
-        'reverse_speed': 1,
-        'gas': 0.001,
-        'brake': 0.002,
-        'slowdown': 0.0001,
-        'camera_rotation_angle': 0.001,
-        'step_rotation_angle': 0.003,
-    },
-    'ford_f': {
-        'max_speed': 1,
+        'max_speed': 1.0,
         'reverse_speed': 0.5,
         'gas': 0.0004,
-        'brake': 0.0004,
-        'slowdown': 0.00001,
+        'brake': 0.001,
+        'slowdown': 0.0001,
+        'camera_rotation_angle': 0.001,
+        'step_rotation_angle': 0.0026,
+    },
+    'ford_f': {
+        'max_speed': 1.2,
+        'reverse_speed': 0.6,
+        'gas': 0.0005,
+        'brake': 0.001,
+        'slowdown': 0.0001,
         'camera_rotation_angle': 0.001,
         'step_rotation_angle': 0.0024,
     },
     'toyota_land_cruiser': {
-        'max_speed': 1.1,
-        'reverse_speed': 0.5,
-        'gas': 0.0004,
-        'brake': 0.0004,
-        'slowdown': 0.00001,
+        'max_speed': 1.4,
+        'reverse_speed': 0.7,
+        'gas': 0.0006,
+        'brake': 0.001,
+        'slowdown': 0.0001,
         'camera_rotation_angle': 0.001,
-        'step_rotation_angle': 0.0024,
+        'step_rotation_angle': 0.0022,
     },
     'nissan_silvia': {
-        'max_speed': 1.2,
-        'reverse_speed': 0.5,
-        'gas': 0.0003,
-        'brake': 0.0004,
-        'slowdown': 0.00001,
+        'max_speed': 1.6,
+        'reverse_speed': 0.8,
+        'gas': 0.0007,
+        'brake': 0.001,
+        'slowdown': 0.0001,
         'camera_rotation_angle': 0.001,
-        'step_rotation_angle': 0.002,
+        'step_rotation_angle': 0.0019,
     },
     'dodge_challenger': {
-        'max_speed': 1,
-        'reverse_speed': 0.5,
-        'gas': 0.0004,
-        'brake': 0.0004,
-        'slowdown': 0.00001,
+        'max_speed': 1.8,
+        'reverse_speed': 0.9,
+        'gas': 0.0008,
+        'brake': 0.001,
+        'slowdown': 0.0001,
         'camera_rotation_angle': 0.001,
-        'step_rotation_angle': 0.0024,
+        'step_rotation_angle': 0.0018,
     },
     'lamborghini_aventador': {
         'max_speed': 2,

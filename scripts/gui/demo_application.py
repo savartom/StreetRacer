@@ -1,8 +1,5 @@
-import sys
 import pygame
-from scripts.settings import BG_COLOR
-from scripts.demonstration_car import DemonstrationSprite
-from scripts.cache import Cache
+from scripts.gui.demonstration_car import DemonstrationSprite
 
 
 class DemoApp:
