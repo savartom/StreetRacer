@@ -1,10 +1,18 @@
 import pygame
+import socket
+
+
+def get_local_ip():
+    hostname = socket.gethostname()
+    local_ip = socket.gethostbyname(hostname)
+    return local_ip
+
 
 # Короткое название для двумерного вектора
 vec2 = pygame.math.Vector2
 
 # Адрес сервера
-HOST, PORT = "192.168.0.86", 55555
+HOST, PORT = get_local_ip(), 55554
 # Максимальное кол-во подключений
 MAX_PLAYERS = 8
 
@@ -33,7 +41,7 @@ CARS_ATTRIBUTES = {
         'camera_rotation_angle': 0.001,
         'step_rotation_angle': 0.0026,
     },
-    'ford_f': {
+    'ford_f-150': {
         'max_speed': 1.2,
         'reverse_speed': 0.6,
         'gas': 0.0005,
@@ -106,8 +114,8 @@ STACKED_SPRITE_ATTRIBUTES = {
         'outline': False,
         'mask_layer': 3,
     },
-    'ford_f': {
-        'path': 'data/images/cars/ford_f.png',
+    'ford_f-150': {
+        'path': 'data/images/cars/ford_f-150.png',
         'number_layers': 11,
         'scale': 2,
         'y_offset': 0,

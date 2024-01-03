@@ -55,6 +55,14 @@ class Client:
                     player_id, pos, rot = player['id'], vec2(player['pos']), player['rot']
                     self.app.players[player_id].pos = pos
                     self.app.players[player_id].rot = rot
+        all_id = map(lambda el: el['id'], self.players)
+        del_id = []
+        for player_id in self.app.players.keys():
+            if player_id not in all_id:
+                del_id.append(player_id)
+        for player_id in del_id:
+            self.app.players[player_id].kill()
+            del self.app.players[player_id]
 
     # Обновить иноформация игрока
     def update(self, player):
