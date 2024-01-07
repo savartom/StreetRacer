@@ -6,4 +6,4 @@ from scripts.game.cache import Cache
 if __name__ == '__main__':
     cache = Cache()
     if start_screen():
-        main_menu(cache, 'lamborghini_aventador')
+        main_menu(cache, 'nissan_skyline_r34')

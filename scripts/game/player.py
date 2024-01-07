@@ -39,12 +39,12 @@ class Player(StackedSprite):
         self.step_angle = self.cars_attrs['step_rotation_angle']
         # Смещение автомобиля от ускорения
         self.acceleration_offset = 0
-        # Есть ли столкновение сейчас
-        self.collision = False
         # Были ли столкновение до этого
-        self.prev_collision = False
-        self.prev = None
-        self.remember()
+        self.time_collision = 0
+        # Предыдущее состояние
+        self.previous = None
+        # Предпредыдущее состояние
+        self.preprevious = None
 
     # Управление игроком
     def control(self):
@@ -110,51 +110,66 @@ class Player(StackedSprite):
         # Вычисляем вектор движения
         self.movement = vec2(0, -self.speed).rotate_rad(self.steering_angle)
 
+    # Сохранение текущего состояния
     def remember(self):
-        self.prev = {'speed': deepcopy(self.speed),
-                     'acceleration_offset': deepcopy(self.acceleration_offset),
-                     'rot': deepcopy(self.rot),
-                     'steering_angle': deepcopy(self.steering_angle),
-                     'camera_angle': deepcopy(self.camera_angle),
-                     'movement': deepcopy(self.movement),
-                     'pos': deepcopy(self.pos),
-                     'camera_offset': deepcopy(self.camera_offset),
-                     'collision': deepcopy(self.collision),
-                     'screen_pos': deepcopy(self.screen_pos),
-                     'angle': deepcopy(self.angle),
-                     'rect': deepcopy(self.rect),
-                     }
+        # Сохраняем препредыдущее состояние
+        self.preprevious = deepcopy(self.previous)
+        # Сохраняем предыдущее состояние
+        self.previous = {
+                         'rot': deepcopy(self.rot),
+                         'pos': deepcopy(self.pos),
+                         'angle': deepcopy(self.angle),
+                         'speed': deepcopy(self.speed / -2),
+                         'movement': deepcopy(self.movement),
+                         'screen_pos': deepcopy(self.screen_pos),
+                         'camera_angle': deepcopy(self.camera_angle),
+                         'camera_offset': deepcopy(self.camera_offset),
+                         'steering_angle': deepcopy(self.steering_angle),
+                         'acceleration_offset': deepcopy(self.acceleration_offset),
+                        }
 
+    # Возвращение предыдущего состояния
     def return_back(self):
-        self.speed = self.prev['speed']
-        self.acceleration_offset = self.prev['acceleration_offset']
-        self.rot = self.prev['rot']
-        self.steering_angle = self.prev['steering_angle']
-        self.camera_angle = self.prev['camera_angle']
-        self.movement = self.prev['movement']
-        self.pos = self.prev['pos']
-        self.camera_offset = self.prev['camera_offset']
-        self.collision = self.prev['collision']
-        self.screen_pos = self.prev['screen_pos']
-        self.angle = self.prev['angle']
-        self.rect = self.prev['rect']
+        # Будем возвращать в препредыдущее состояние
+        # Это сделано для большей надёжности
+        self.previous = deepcopy(self.preprevious)
+        # Возвращаем в препредыдущее состояние
+        self.speed = deepcopy(self.previous['speed'])
+        self.acceleration_offset = deepcopy(self.previous['acceleration_offset'])
+        self.rot = deepcopy(self.previous['rot'])
+        self.steering_angle = deepcopy(self.previous['steering_angle'])
+        self.camera_angle = deepcopy(self.previous['camera_angle'])
+        self.movement = deepcopy(self.previous['movement'])
+        self.pos = deepcopy(self.previous['pos'])
+        self.camera_offset = deepcopy(self.previous['camera_offset'])
+        self.screen_pos = deepcopy(self.previous['screen_pos'])
+        self.angle = deepcopy(self.previous['angle'])
 
     # Проверка столкновений
     def check_collision(self):
-        self.prev_collision = self.collision
+        # Список объектов, с которыми произошло стокновение
         collide = pygame.sprite.spritecollide(self, self.app.collision_group,
                                               False, pygame.sprite.collide_mask)
-        self.collision = len(collide) > 1
-        if self.collision:
-            ...
-            #self.return_back()
+        # Увеличиваем время без столкновений
+        self.time_collision += 1
+        # Проверяем есть ли столкновение
+        if len(collide) > 1:
+            # Время без столкновений равно 0
+            self.time_collision = 0
+            # Возвращаем состояние назад
+            self.return_back()
+        # Проверяем прошло ли достаточно времени для нового "сохранения"
+        elif self.time_collision >= 20:
+            # Время без столкновений равно 0
+            self.time_collision = 0
+            # Сохраняем новое состояние
+            self.remember()
 
     # Обновление спрайта
     def update(self):
-        self.remember()
+        super().update()
         self.control()
         self.move()
-        super().update()
         self.check_collision()
         self.camera.update()
 

@@ -2,6 +2,7 @@ import pytmx
 from scripts.game.stacked_sprite import *
 from scripts.game.tile import Tile
 from random import uniform, choice
+from copy import deepcopy
 
 
 # Класс карты
@@ -57,3 +58,5 @@ class Scene:
         self.app.player.camera_offset = pos
         self.app.player.pos = pos
         self.app.player.rotate(math.pi)
+        self.app.player.remember()
+        self.app.player.remember()

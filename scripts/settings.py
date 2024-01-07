@@ -41,7 +41,7 @@ def load_font(name):
 def get_local_ip():
     hostname = socket.gethostname()
     local_ip = socket.gethostbyname(hostname)
-    return local_ip
+    return '192.168.0.86'#local_ip
 
 
 # Функция для возврата нужного размера шрифта.
@@ -53,7 +53,7 @@ def need_font(size):
 vec2 = pygame.math.Vector2
 
 # Адрес сервера
-HOST, PORT = get_local_ip(), 55554
+HOST, PORT = get_local_ip(), 55551
 # Максимальное кол-во подключений
 MAX_PLAYERS = 8
 
@@ -73,15 +73,6 @@ BG_COLOR = '#729809'
 NUMBER_ANGLES = 360
 
 CARS_ATTRIBUTES = {
-    'volkswagen_golf': {
-        'max_speed': 1.0,
-        'reverse_speed': 0.5,
-        'gas': 0.0004,
-        'brake': 0.001,
-        'slowdown': 0.0001,
-        'camera_rotation_angle': 0.001,
-        'step_rotation_angle': 0.0026,
-    },
     'ford_f-150': {
         'max_speed': 1.2,
         'reverse_speed': 0.6,
@@ -100,14 +91,14 @@ CARS_ATTRIBUTES = {
         'camera_rotation_angle': 0.001,
         'step_rotation_angle': 0.0022,
     },
-    'nissan_silvia': {
-        'max_speed': 1.6,
-        'reverse_speed': 0.8,
-        'gas': 0.0007,
+    'volkswagen_golf': {
+        'max_speed': 1.0,
+        'reverse_speed': 0.5,
+        'gas': 0.0004,
         'brake': 0.001,
         'slowdown': 0.0001,
         'camera_rotation_angle': 0.001,
-        'step_rotation_angle': 0.0019,
+        'step_rotation_angle': 0.0026,
     },
     'dodge_challenger': {
         'max_speed': 1.8,
@@ -117,6 +108,15 @@ CARS_ATTRIBUTES = {
         'slowdown': 0.0001,
         'camera_rotation_angle': 0.001,
         'step_rotation_angle': 0.0018,
+    },
+    'nissan_skyline_r34': {
+        'max_speed': 1.6,
+        'reverse_speed': 0.8,
+        'gas': 0.0007,
+        'brake': 0.001,
+        'slowdown': 0.0001,
+        'camera_rotation_angle': 0.001,
+        'step_rotation_angle': 0.0019,
     },
     'lamborghini_aventador': {
         'max_speed': 2,
@@ -139,8 +139,8 @@ STACKED_SPRITE_ATTRIBUTES = {
         'outline': False,
         'mask_layer': 5,
     },
-    'nissan_silvia': {
-        'path': 'data/images/cars/nissan_silvia.png',
+    'nissan_skyline_r34': {
+        'path': 'data/images/cars/nissan_skyline_r34.png',
         'number_layers': 10,
         'scale': 2,
         'y_offset': 0,
