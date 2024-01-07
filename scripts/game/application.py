@@ -7,7 +7,7 @@ from scripts.multiplayer.client import Client
 
 # Класс приложения
 class App:
-    def __init__(self, cache, name_car):
+    def __init__(self, cache, name_car, fps_counter, sound):
         # Экран
         self.screen = pygame.display.set_mode(WINDOW_SIZE * 2)
         # Поверхность окна
@@ -38,6 +38,10 @@ class App:
         self.players = {}
         # Клиент
         self.client = Client(self, (HOST, PORT))
+        # Переменная, отвечающая за то, показывать ли фпс или нет.
+        self.fps_counter = fps_counter
+        # Уровень звука
+        self.sound = sound
 
     # Просмотр всех событий
     def check_events(self):
@@ -55,7 +59,11 @@ class App:
 
     # Изменение объектов
     def update(self):
-        pygame.display.set_caption(f'{self.clock.get_fps(): .1f}')
+        # Показываем ФПС или нет.
+        if self.fps_counter:
+            pygame.display.set_caption(f'{self.clock.get_fps(): .1f}')
+        else:
+            pygame.display.set_caption(f'Speed Racer')
         self.client.update(self.player)
         self.main_group.update()
         self.tile_group.update()

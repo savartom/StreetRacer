@@ -1,42 +1,16 @@
 import pygame
 import sys
 import os
+from scripts.settings import *
 
 
 # Инициализируем pygame и создаём экран.
 pygame.init()
 size = width, height = 800, 600
 screen = pygame.display.set_mode(size)
+pygame.display.set_caption('Speed Racer')
 FPS = 30
 start_fon = pygame.sprite.Group()
-
-
-# Функция для загрузки изображений.
-def load_image(name, colorkey=None):
-    fullname = os.path.join('data', 'images', name)
-    if not os.path.isfile(fullname):
-        print(f'Файл с изображением {fullname} не найден')
-        sys.exit()
-    image = pygame.image.load(fullname)
-    if colorkey is not None:
-        image = image.convert()
-        if colorkey == -1:
-            colorkey = image.get_it((0, 0))
-        image.set_colorkey(colorkey)
-    else:
-        image = image.convert_alpha()
-
-    return image
-
-
-# Функция для загрузки шрифтов.
-def load_font(name):
-    fullname = os.path.join('data', 'fonts', name)
-    if not os.path.isfile(fullname):
-        print(f'Файл {fullname} не найден')
-        sys.exit()
-
-    return fullname
 
 
 # Класс для отображения изображения по кадрам.
