@@ -45,6 +45,14 @@ class Player(StackedSprite):
         self.previous = None
         # Предпредыдущее состояние
         self.preprevious = None
+        # Координаты финиша
+        self.finish_line = None
+        # Было ли пересечение финиша
+        self.finish = False
+        # Число пройденных кругов
+        self.number_of_laps = -1
+        # Изменение количества пройденных кругов
+        self.change = 0
 
     # Управление игроком
     def control(self):
@@ -159,11 +167,37 @@ class Player(StackedSprite):
             # Возвращаем состояние назад
             self.return_back()
         # Проверяем прошло ли достаточно времени для нового "сохранения"
-        elif self.time_collision >= 20:
+        elif self.time_collision >= 15:
             # Время без столкновений равно 0
             self.time_collision = 0
             # Сохраняем новое состояние
             self.remember()
+
+    # Проверка перечения финиша
+    def check_finish_collision(self):
+        # Координаты финиша
+        x, y = self.finish_line
+        # Проверка на пересечение
+        collsion = (x - 110 <= self.pos.x <= x + 110 and
+                    y - 20 <= self.pos.y <= y + 20)
+        if collsion:
+            # Проверка на пересечение в верном направление
+            finish = 90 < self.rot % 360 < 270 and self.speed > 0
+            # Если направление правильное, то увеличиваем
+            if finish:
+                self.change = 1
+            # Иначе уменьшаем
+            else:
+                self.change = -1
+            # Перечение было
+            self.finish = True
+        else:
+            # Изменяем количество кругов
+            self.number_of_laps += self.change
+            # Изменений больше нет
+            self.change = 0
+            # Пересечений нет
+            self.finish = False
 
     # Обновление спрайта
     def update(self):
@@ -171,6 +205,7 @@ class Player(StackedSprite):
         self.control()
         self.move()
         self.check_collision()
+        self.check_finish_collision()
         self.camera.update()
 
     # Движение игрока

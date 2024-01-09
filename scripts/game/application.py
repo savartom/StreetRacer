@@ -8,6 +8,8 @@ from scripts.multiplayer.client import Client
 # Класс приложения
 class App:
     def __init__(self, cache, name_car, fps_counter, sound):
+        # Клиент
+        self.client = Client(self, (HOST, PORT))
         # Экран
         self.screen = pygame.display.set_mode(WINDOW_SIZE * 2)
         # Поверхность окна
@@ -36,8 +38,6 @@ class App:
         self.scene = Scene(self, 'green_forest')
         # Словарь игроков
         self.players = {}
-        # Клиент
-        self.client = Client(self, (HOST, PORT))
         # Переменная, отвечающая за то, показывать ли фпс или нет.
         self.fps_counter = fps_counter
         # Уровень звука

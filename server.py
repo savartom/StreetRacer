@@ -1,5 +1,5 @@
 import json
-import socket
+import time
 from threading import Thread
 from scripts.settings import *
 
@@ -15,39 +15,82 @@ class Server:
         self.max_players = max_connections
         # Список игроков на сервере
         self.players = []
-        # Id игроков
-        self.player_id = 0
         # Устанавливаем максимальное кол-во прослушиваний на сервере
         self.socket.listen(self.max_players)
+        # Параметры
+        self.options = {'state': 'waiting',
+                        'time': 10 ** 10,
+                        }
+
+    def run(self):
+        Thread(target=self.game_processing).start()
+        Thread(target=self.listen).start()
+
+    def tick(self):
+        time.sleep(1)
+        self.options['time'] -= 1
+
+    def game_processing(self):
+        while True:
+            self.tick()
+            print(f"state: {self.options['state']}, time: {self.options['time']}")
+            if self.options['state'] == 'waiting':
+                if len(self.players) >= 7:
+                    self.options['time'] = min(self.options['time'], 15)
+                if len(self.players) >= 5:
+                    self.options['time'] = min(self.options['time'], 30)
+                if len(self.players) >= 3:
+                    self.options['time'] = min(self.options['time'], 60)
+                if len(self.players) >= 2:
+                    self.options['time'] = min(self.options['time'], 120)
+                if len(self.players) <= 1:
+                    self.options['time'] = 10 ** 10
+
+                if self.options['time'] == 0:
+                    self.options['time'] = 10
+                    self.options['state'] = 'beginning'
+            elif self.options['state'] == 'beginning':
+                if self.options['time'] == 0:
+                    self.options['time'] = 300
+                    self.options['state'] = 'running'
+            elif self.options['state'] == 'running':
+                if self.options['time'] == 0:
+                    self.options['time'] = 15
+                    self.options['state'] = 'ending'
+            elif self.options['state'] == 'ending':
+                if self.options['time'] == 0:
+                    self.options['time'] = 10 ** 10
+                    self.options['state'] = 'waiting'
 
     # Основной поток сервера
     def listen(self):
         while True:
-            # Проверяем не превышен ли лимит
-            if len(self.players) < self.max_players:
-                # Одобряем подключение, получаем взамен адрес и другую информацию о клиенте
-                connect, address = self.socket.accept()
-                # Выводим информацию о новом подключение
-                print('New connection', address)
-                # Запускаем в новом потоке проверку действий игрока
-                Thread(target=self.handle_client, args=(connect,)).start()
+            if self.options['state'] == 'waiting':
+                # Проверяем не превышен ли лимит
+                if len(self.players) < self.max_players:
+                    # Одобряем подключение, получаем взамен адрес и другую информацию о клиенте
+                    connect, address = self.socket.accept()
+                    # Выводим информацию о новом подключение
+                    print('New connection', address)
+                    # Запускаем в новом потоке проверку действий игрока
+                    Thread(target=self.handle_client, args=(connect,)).start()
 
     # Взаимодействие с игроком
     def handle_client(self, connect):
         # Настраиваем стандартные данные для игрока
         player = {
-            'id': self.player_id,
+            'id': 0,
             'pos': 0,
             'rot': 0,
             'name': '',
+            'car': '',
         }
-        # Увеличиваем id
-        self.player_id += 1
         # Добавляем в список игроков
         self.players.append(player)
         # Переменная для цикла
         run = True
         while run:
+            self.players[self.players.index(player)]['id'] = self.players.index(player)
             # Ждём запросов от клиента
             data = connect.recv(1024)
             # Если запросы перестали поступать, то отключаем игрока от сервера
@@ -67,10 +110,15 @@ class Server:
                     connect.sendall(bytes(json.dumps({
                         'response': player['id']
                     }), 'UTF-8'))
+                if data['request'] == 'get_options':
+                    connect.sendall(bytes(json.dumps({
+                        'response': self.options
+                    }), 'UTF-8'))
                 # Запрос на обновление положения
                 if data['request'] == 'update_position':
                     player['pos'] = data['pos']
                     player['rot'] = data['rot']
+                    player['car'] = data['car']
                     player['name'] = data['name']
                 # Запрос на отключение
                 if data['request'] == 'disconnect':
@@ -82,4 +130,4 @@ class Server:
 
 if __name__ == "__main__":
     server = Server((HOST, PORT), MAX_PLAYERS)
-    server.listen()
+    server.run()

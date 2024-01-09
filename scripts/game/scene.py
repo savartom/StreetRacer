@@ -2,7 +2,6 @@ import pytmx
 from scripts.game.stacked_sprite import *
 from scripts.game.tile import Tile
 from random import uniform, choice
-from copy import deepcopy
 
 
 # Класс карты
@@ -23,6 +22,7 @@ class Scene:
         self.name = map_name
         # Атрибуты карты
         self.attr = MAP_ATTRIBUTES[map_name]
+        # Задний фон
         self.app.background = self.attr['background']
         # Карта
         self.map = pytmx.load_pygame(f'data/maps/{map_name}/road.tmx')
@@ -54,9 +54,16 @@ class Scene:
                     StackedSprite(self.app, choice(self.attr['objects']),
                                   random_position(pos), random_rotate())
         # Положение игрока
-        pos = vec2(self.attr['player_position']) * TILE_SIZE
+        pos = vec2(self.attr['player_position'][self.app.client.get_id()]) * TILE_SIZE
+        # Положение финиша
+        self.app.player.finish_line = vec2(self.attr['finish_line']) * TILE_SIZE
+        # Смещение камеры
         self.app.player.camera_offset = pos
+        # Положение игрока
         self.app.player.pos = pos
+        # Поворачиваем игрока в нужном направление
         self.app.player.rotate(math.pi)
+        # Запоминаем состояние
         self.app.player.remember()
+        # Запоминаем состояние второй раз
         self.app.player.remember()
