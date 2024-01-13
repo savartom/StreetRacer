@@ -86,7 +86,7 @@ class Cache:
         image = pygame.transform.scale(image, vec2(image.get_size()) * attr['scale'])
         # Перебираем углы
         for angle in range(NUMBER_ANGLES):
-            # Создаём повехность для изображение
+            # Создаём поверхность для изображение
             surface = pygame.Surface(image.get_size())
             # Поворачиваем поверхность
             surface = pygame.transform.rotate(surface, angle * self.viewing_angle)
@@ -149,7 +149,7 @@ class Cache:
         outline = attrs.get('outline', False)
         # Перебираем углы
         for angle in range(NUMBER_ANGLES):
-            # Создаём повехность для изображение
+            # Создаём поверхность для изображение
             surface = pygame.Surface(layer_array[0].get_size())
             # Поворачиваем поверхность
             surface = pygame.transform.rotate(surface, angle * self.viewing_angle)

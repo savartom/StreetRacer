@@ -46,14 +46,19 @@ def get_local_ip():
 
 # Функция для возврата нужного размера шрифта.
 def need_font(size):
-    return pygame.font.Font(load_font('Gameplay.ttf'), size)
+    return pygame.font.Font(load_font('Minecraft Rus NEW.otf'), size)
 
+
+# Обновление клиента
+CLIENT_UPDATE = pygame.USEREVENT + 1
+# Конец старта
+END_BEGINNING = pygame.USEREVENT + 2
 
 # Короткое название для двумерного вектора
 vec2 = pygame.math.Vector2
 
 # Адрес сервера
-HOST, PORT = get_local_ip(), 55551
+HOST, PORT = get_local_ip(), 55555
 # Максимальное кол-во подключений
 MAX_PLAYERS = 8
 
@@ -62,7 +67,7 @@ WINDOW_SIZE = WINDOW_WIDTH, WINDOW_HEIGHT = vec2(600, 360)
 # Центра экрана
 CENTER = CENTER_WIDTH, CENTER_HEIGHT = WINDOW_SIZE // 2
 # Смещение игрока на экране
-PLAYER_OFFSET = CENTER_HEIGHT // 2 + 30
+PLAYER_OFFSET = CENTER_HEIGHT // 2 + 15
 
 # Размер тайла на карте
 TILE_SIZE = 219
@@ -74,56 +79,56 @@ NUMBER_ANGLES = 360
 
 CARS_ATTRIBUTES = {
     'ford_f-150': {
-        'max_speed': 1.2,
-        'reverse_speed': 0.6,
-        'gas': 0.0005,
-        'brake': 0.001,
-        'slowdown': 0.0001,
+        'max_speed': 2.4,
+        'reverse_speed': 1.2,
+        'gas': 0.001,
+        'brake': 0.002,
+        'slowdown': 0.0002,
         'camera_rotation_angle': 0.001,
         'step_rotation_angle': 0.003,
     },
     'toyota_land_cruiser': {
-        'max_speed': 1.4,
-        'reverse_speed': 0.7,
-        'gas': 0.0006,
-        'brake': 0.001,
-        'slowdown': 0.0001,
+        'max_speed': 2.8,
+        'reverse_speed': 1.4,
+        'gas': 0.0012,
+        'brake': 0.002,
+        'slowdown': 0.0002,
         'camera_rotation_angle': 0.001,
         'step_rotation_angle': 0.0026,
     },
     'hyundai_creta': {
-        'max_speed': 1.5,
-        'reverse_speed': 0.75,
-        'gas': 0.00065,
-        'brake': 0.001,
-        'slowdown': 0.0001,
+        'max_speed': 3,
+        'reverse_speed': 1.5,
+        'gas': 0.0013,
+        'brake': 0.002,
+        'slowdown': 0.0002,
         'camera_rotation_angle': 0.001,
         'step_rotation_angle': 0.0024,
     },
     'dodge_challenger': {
-        'max_speed': 1.6,
-        'reverse_speed': 0.9,
-        'gas': 0.0007,
-        'brake': 0.001,
-        'slowdown': 0.0001,
+        'max_speed': 3.2,
+        'reverse_speed': 1.8,
+        'gas': 0.0014,
+        'brake': 0.002,
+        'slowdown': 0.0002,
         'camera_rotation_angle': 0.001,
         'step_rotation_angle': 0.0022,
     },
     'nissan_skyline_r34': {
-        'max_speed': 1.8,
-        'reverse_speed': 0.8,
-        'gas': 0.0008,
-        'brake': 0.001,
-        'slowdown': 0.0001,
+        'max_speed': 3.6,
+        'reverse_speed': 1.6,
+        'gas': 0.0016,
+        'brake': 0.002,
+        'slowdown': 0.0002,
         'camera_rotation_angle': 0.001,
         'step_rotation_angle': 0.0018,
     },
     'lamborghini_aventador': {
-        'max_speed': 2,
-        'reverse_speed': 1,
-        'gas': 0.001,
-        'brake': 0.002,
-        'slowdown': 0.0001,
+        'max_speed': 4,
+        'reverse_speed': 2,
+        'gas': 0.002,
+        'brake': 0.004,
+        'slowdown': 0.0002,
         'camera_rotation_angle': 0.001,
         'step_rotation_angle': 0.0016,
     },

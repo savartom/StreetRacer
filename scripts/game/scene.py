@@ -67,3 +67,5 @@ class Scene:
         self.app.player.remember()
         # Запоминаем состояние второй раз
         self.app.player.remember()
+        self.app.player.return_back()
+        self.app.player.remember()

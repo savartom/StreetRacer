@@ -50,7 +50,7 @@ class Player(StackedSprite):
         # Было ли пересечение финиша
         self.finish = False
         # Число пройденных кругов
-        self.number_of_laps = -1
+        self.number_of_laps = 0
         # Изменение количества пройденных кругов
         self.change = 0
 
@@ -80,13 +80,13 @@ class Player(StackedSprite):
             self.speed -= brake
             self.acceleration_offset -= 80 * gas
         # Поворот налево
-        if (pressed_keys[pygame.K_a] and self.speed > 0.0001 or
-                pressed_keys[pygame.K_d] and self.speed < -0.0001):
+        if ((pressed_keys[pygame.K_a] or pressed_keys[pygame.K_LEFT]) and self.speed > 0.0001 or
+                (pressed_keys[pygame.K_d] or pressed_keys[pygame.K_RIGHT]) and self.speed < -0.0001):
             self.rot += math.degrees(step_angle)
             self.steering_angle -= step_angle
         # Поворот направо
-        if (pressed_keys[pygame.K_a] and self.speed < -0.0001 or
-                pressed_keys[pygame.K_d] and self.speed > 0.0001):
+        if ((pressed_keys[pygame.K_a] or pressed_keys[pygame.K_LEFT]) and self.speed < -0.0001 or
+                (pressed_keys[pygame.K_d] or pressed_keys[pygame.K_RIGHT]) and self.speed > 0.0001):
             self.rot -= math.degrees(step_angle)
             self.steering_angle += step_angle
 
@@ -113,10 +113,13 @@ class Player(StackedSprite):
             self.speed = 0
 
         # Ограничиваем смещение от ускорения
-        self.acceleration_offset = max(0, min(self.acceleration_offset, 40 * self.speed))
+        self.acceleration_offset = 15 * self.speed
 
         # Вычисляем вектор движения
         self.movement = vec2(0, -self.speed).rotate_rad(self.steering_angle)
+
+        # Скорость игрока в км/ч
+        self.app.speed = abs(round(60 * self.speed))
 
     # Сохранение текущего состояния
     def remember(self):
@@ -127,7 +130,7 @@ class Player(StackedSprite):
                          'rot': deepcopy(self.rot),
                          'pos': deepcopy(self.pos),
                          'angle': deepcopy(self.angle),
-                         'speed': deepcopy(self.speed / -2),
+                         'speed': deepcopy(self.speed / -4),
                          'movement': deepcopy(self.movement),
                          'screen_pos': deepcopy(self.screen_pos),
                          'camera_angle': deepcopy(self.camera_angle),
@@ -142,16 +145,16 @@ class Player(StackedSprite):
         # Это сделано для большей надёжности
         self.previous = deepcopy(self.preprevious)
         # Возвращаем в препредыдущее состояние
-        self.speed = deepcopy(self.previous['speed'])
-        self.acceleration_offset = deepcopy(self.previous['acceleration_offset'])
         self.rot = deepcopy(self.previous['rot'])
-        self.steering_angle = deepcopy(self.previous['steering_angle'])
-        self.camera_angle = deepcopy(self.previous['camera_angle'])
-        self.movement = deepcopy(self.previous['movement'])
         self.pos = deepcopy(self.previous['pos'])
-        self.camera_offset = deepcopy(self.previous['camera_offset'])
-        self.screen_pos = deepcopy(self.previous['screen_pos'])
         self.angle = deepcopy(self.previous['angle'])
+        self.speed = deepcopy(self.previous['speed'])
+        self.movement = deepcopy(self.previous['movement'])
+        self.screen_pos = deepcopy(self.previous['screen_pos'])
+        self.camera_angle = deepcopy(self.previous['camera_angle'])
+        self.camera_offset = deepcopy(self.previous['camera_offset'])
+        self.steering_angle = deepcopy(self.previous['steering_angle'])
+        self.acceleration_offset = deepcopy(self.previous['acceleration_offset'])
 
     # Проверка столкновений
     def check_collision(self):
@@ -167,7 +170,7 @@ class Player(StackedSprite):
             # Возвращаем состояние назад
             self.return_back()
         # Проверяем прошло ли достаточно времени для нового "сохранения"
-        elif self.time_collision >= 15:
+        elif self.time_collision >= 20:
             # Время без столкновений равно 0
             self.time_collision = 0
             # Сохраняем новое состояние
@@ -198,11 +201,14 @@ class Player(StackedSprite):
             self.change = 0
             # Пересечений нет
             self.finish = False
+        self.app.number_of_laps = max(self.app.number_of_laps, self.number_of_laps)
 
     # Обновление спрайта
     def update(self):
         super().update()
-        self.control()
+        # Движение возможно только после старта и до окончания заезда
+        if self.app.state == 'running':
+            self.control()
         self.move()
         self.check_collision()
         self.check_finish_collision()
