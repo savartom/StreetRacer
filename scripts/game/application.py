@@ -4,11 +4,12 @@ from scripts.game.scene import Scene
 from scripts.game.camera import Camera
 from scripts.multiplayer.client import Client
 from scripts.game.game_interface import GameInterface
+from scripts.game.minimap import Minimap
 
 
 # Класс приложения
 class App:
-    def __init__(self, cache, name_car, fps_counter, sound):
+    def __init__(self, cache, name_car, fps_counter, sound, map_name='green_forest'):
         # Клиент
         self.client = Client(self, (HOST, PORT))
         # Экран
@@ -38,7 +39,7 @@ class App:
         # Фон карты
         self.background = None
         # Экземпляр класса карты
-        self.scene = Scene(self, 'green_forest')
+        self.scene = Scene(self, map_name)
         # Словарь игроков
         self.players = {}
         # Переменная, отвечающая за то, показывать ли фпс или нет.
@@ -47,10 +48,14 @@ class App:
         self.sound = sound
         # Число кругов
         self.number_of_laps = 0
+        # Всего кругов
+        self.max_number_of_laps = MAP_ATTRIBUTES[map_name]['number_of_laps']
         # Скорость
         self.speed = 0
         # Интерфейс в игре
         self.labels = GameInterface(self)
+        # Миникарта
+        self.minimap = Minimap(self, map_name)
         # Состояние игры
         self.state = 'beginning'
         # Обновление положение других игроков
@@ -58,6 +63,9 @@ class App:
         # Окончание начала гонки
         pygame.time.set_timer(END_BEGINNING, 10000)
 
+    # Проверка окончания заезда
+    def check_end_race(self):
+        return self.number_of_laps > self.max_number_of_laps
 
     # Просмотр всех событий
     def check_events(self):
@@ -73,6 +81,9 @@ class App:
                 self.state = 'running'
                 self.start_time = pygame.time.get_ticks() * 0.001
                 pygame.time.set_timer(END_BEGINNING, 0)
+        # Проверка окончания заезда
+        if self.check_end_race():
+            self.state = 'ending'
         return True
 
     # Получение времени, прошедшего с начала запуска
@@ -104,6 +115,7 @@ class App:
         self.screen.blit(large_window, (0, 0))
         # Рисуем всю информацию
         self.labels.draw()
+        self.minimap.draw()
         pygame.display.flip()
 
     # Основной цикл

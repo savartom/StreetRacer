@@ -11,10 +11,11 @@ class GameInterface:
         self.laps = {'pos': vec2(10, 10), 'font': need_font(50), 'offset': vec2(3)}
         # Время с начала гонки
         self.time = {'pos': vec2(10, 70), 'font': need_font(30), 'offset': vec2(2)}
+        self.race_time = 0
         # Скорость
-        self.speed = {'pos': vec2(920, 670), 'font': need_font(50), 'offset': vec2(3)}
+        self.speed = {'pos': vec2(920, 665), 'font': need_font(50), 'offset': vec2(3)}
         # Сообщение по центру
-        self.message = {'pos': vec2(600, 360), 'font': need_font(200), 'offset': vec2(10)}
+        self.message = {'pos': vec2(600, 380), 'font': need_font(180), 'offset': vec2(10)}
 
     # Размещение элемента
     def blit(self, font, text, pos, offset, centre=False):
@@ -27,12 +28,16 @@ class GameInterface:
     # Отрисовка всех элиментов
     def draw(self):
         # Количество кругов
-        self.blit(self.laps['font'], f'Круг {self.app.number_of_laps}/3',
+        laps = min(self.app.number_of_laps, self.app.max_number_of_laps)
+        self.blit(self.laps['font'], f'Круг {laps}/{self.app.max_number_of_laps}',
                   self.laps['pos'], self.laps['offset'])
 
         # Время с начала гонки
         if self.app.state == 'running':
-            self.blit(self.time['font'], f'{self.app.time:.2f} c',
+            self.race_time = int(self.app.time * 100)
+        if self.app.state != 'beginning':
+            m, s, ms = self.race_time // 6000, self.race_time % 6000 // 100, self.race_time % 100
+            self.blit(self.time['font'], f'{m // 10}{m % 10}:{s // 10}{s % 10}:{ms // 10}{ms % 10}',
                       self.time['pos'], self.time['offset'])
 
         # Скорость
@@ -41,9 +46,12 @@ class GameInterface:
                   self.speed['pos'], self.speed['offset'])
 
         # Сообщение по центру
+        message = ''
         if self.app.state == 'beginning':
-            self.blit(self.message['font'], f'{max(1, ceil(10 - self.app.time))}',
-                      self.message['pos'], self.message['offset'], True)
+            message = f'{max(1, ceil(10 - self.app.time))}'
         elif self.app.time < 1:
-            self.blit(self.message['font'], 'ПОЕХАЛИ',
-                      self.message['pos'], self.message['offset'], True)
+            message = 'ПОЕХАЛИ'
+        elif self.app.state == 'ending':
+            message = 'ФИНИШ'
+        self.blit(self.message['font'], message,
+                  self.message['pos'], self.message['offset'], True)

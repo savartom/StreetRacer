@@ -70,25 +70,30 @@ class Player(StackedSprite):
         # Угол поворота камеры
         camera_rot = self.camera_rotation_angle * self.app.delta_time
 
-        # Обработка движения игрока
-        # Движение вперёд
-        if pressed_keys[pygame.K_w] or pressed_keys[pygame.K_UP]:
-            self.speed += gas
-            self.acceleration_offset += 40 * gas
-        # Движение назад
-        if pressed_keys[pygame.K_s] or pressed_keys[pygame.K_DOWN]:
-            self.speed -= brake
-            self.acceleration_offset -= 80 * gas
-        # Поворот налево
-        if ((pressed_keys[pygame.K_a] or pressed_keys[pygame.K_LEFT]) and self.speed > 0.0001 or
-                (pressed_keys[pygame.K_d] or pressed_keys[pygame.K_RIGHT]) and self.speed < -0.0001):
-            self.rot += math.degrees(step_angle)
-            self.steering_angle -= step_angle
-        # Поворот направо
-        if ((pressed_keys[pygame.K_a] or pressed_keys[pygame.K_LEFT]) and self.speed < -0.0001 or
-                (pressed_keys[pygame.K_d] or pressed_keys[pygame.K_RIGHT]) and self.speed > 0.0001):
-            self.rot -= math.degrees(step_angle)
-            self.steering_angle += step_angle
+        # Если заезд не окончен
+        if self.app.state == 'running':
+            # Обработка движения игрока
+            # Движение вперёд
+            if pressed_keys[pygame.K_w] or pressed_keys[pygame.K_UP]:
+                self.speed += gas
+                self.acceleration_offset += 40 * gas
+            # Движение назад
+            if pressed_keys[pygame.K_s] or pressed_keys[pygame.K_DOWN]:
+                self.speed -= brake
+                self.acceleration_offset -= 80 * gas
+            # Поворот налево
+            if ((pressed_keys[pygame.K_a] or pressed_keys[pygame.K_LEFT]) and self.speed > 0.0001 or
+                    (pressed_keys[pygame.K_d] or pressed_keys[
+                        pygame.K_RIGHT]) and self.speed < -0.0001):
+                self.rot += math.degrees(step_angle)
+                self.steering_angle -= step_angle
+            # Поворот направо
+            if ((pressed_keys[pygame.K_a] or pressed_keys[
+                pygame.K_LEFT]) and self.speed < -0.0001 or
+                    (pressed_keys[pygame.K_d] or pressed_keys[
+                        pygame.K_RIGHT]) and self.speed > 0.0001):
+                self.rot -= math.degrees(step_angle)
+                self.steering_angle += step_angle
 
         # Знак числа
         sign = lambda x : 0 if x == 0 else abs(x) // x
@@ -207,8 +212,7 @@ class Player(StackedSprite):
     def update(self):
         super().update()
         # Движение возможно только после старта и до окончания заезда
-        if self.app.state == 'running':
-            self.control()
+        self.control()
         self.move()
         self.check_collision()
         self.check_finish_collision()

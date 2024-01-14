@@ -31,37 +31,47 @@ class Cache:
             path = attrs['path']
             # Загружаем тайлы
             tiles = pytmx.load_pygame(f'{path}/tiles.tmx')
+            # Загружыем миникарту
+            minimap = pytmx.load_pygame(f'{path}/minimap.tmx')
             # Высота
             height = tiles.height
             # Ширина
             width = tiles.width
             # Создаём словарь для тайлов
             self.map_cache[map_name] = {}
+            # Тайлы карты
+            self.map_cache[map_name]['map'] = {}
+            # Тайлы миникарты
+            self.map_cache[map_name]['minimap'] = {}
 
             k = 2
             threads = [Thread(target=self.map_processing, daemon=True,
                               args=(height * i // k, height * (i + 1) // k, 0,
-                                    width, map_name, tiles, attrs))
+                                    width, map_name, tiles, minimap, attrs))
                        for i in range(k)]
             for t in threads:
                 t.start()
             for t in threads:
                 t.join()
 
-    def map_processing(self, i_0, i_1, j_0, j_1, map_name, tiles, attrs):
+    def map_processing(self, i_0, i_1, j_0, j_1, map_name, tiles, minimap, attrs):
         for i in range(i_0, i_1):
             for j in range(j_0, j_1):
-                self.tile_processing(i, j, map_name, tiles, attrs)
+                self.tile_processing(i, j, map_name, tiles, minimap, attrs)
 
-    def tile_processing(self, i, j, map_name, tiles, attrs):
+    def tile_processing(self, i, j, map_name, tiles, minimap, attrs):
         # Получаем индекс тайла
         tile_id = tiles.get_tile_gid(j, i, 0)
         # Получаем изображение тайла
         image = tiles.get_tile_image(j, i, 0)
+        # Получаем изображение тайла миникарты
+        minimap_image = minimap.get_tile_image(j, i, 0)
         # Создаём словарь для повёрнутых изображений
-        self.map_cache[map_name][tile_id] = {}
+        self.map_cache[map_name]['map'][tile_id] = {}
         # Получаем повёрнутые изображения
         self.run_prerender_tiles(map_name, tile_id, image, attrs)
+        # Получаем тайл для миникарты
+        self.run_prerender_minimap_tiles(map_name, tile_id, minimap_image, attrs)
         if tile_id - 1 in attrs['barriers']:
             # Создаём новый словарь словарей
             self.stacked_sprite_cache[str(tile_id)] = {
@@ -79,6 +89,20 @@ class Cache:
             layer_array = self.get_layer_array(sprite_attrs)
             # Получение повёрнутых изобажений
             self.run_prerender_sprite(str(tile_id), layer_array, sprite_attrs)
+
+    def run_prerender_minimap_tiles(self, map_name, tile_id, image, attr):
+        # Изменяем размер тайла
+        image = pygame.transform.scale(image, vec2(image.get_size()) * attr['minimap_scale'])
+        # Создаём поверхность для изображение
+        sprite_surface = pygame.Surface(image.get_size())
+        # Оптимизация: заполняем ненужным цветом
+        sprite_surface.fill(pygame.Color('khaki'))
+        # Делаем этот цвет прозрачным
+        sprite_surface.set_colorkey(pygame.Color('khaki'))
+        # Переносим изображение
+        sprite_surface.blit(image, (0, 0))
+        # Добавляем в словарь словарей класса
+        self.map_cache[map_name]['minimap'][tile_id] = sprite_surface
 
     # Получение повёрнутых изображений тайлов
     def run_prerender_tiles(self, map_name, tile_id, image, attr):
@@ -101,7 +125,7 @@ class Cache:
             # Переносим изображение
             sprite_surface.blit(layer, (0, 0))
             # Добавляем в словарь словарей класса
-            self.map_cache[map_name][tile_id][angle] = sprite_surface
+            self.map_cache[map_name]['map'][tile_id][angle] = sprite_surface
 
     # Получение изображений для объектов
     def get_stacked_sprite_cache(self):

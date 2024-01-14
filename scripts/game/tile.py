@@ -21,7 +21,7 @@ class Tile(pygame.sprite.Sprite):
         # Угол обзора
         self.viewing_angle = app.cache.viewing_angle
         # Словарь изображений
-        self.rotated_sprites = self.cache[map_name][tile_id]
+        self.rotated_sprites = self.cache[map_name]['map'][tile_id]
         # Угол поворота
         self.angle = 0
         # Позиция на экране

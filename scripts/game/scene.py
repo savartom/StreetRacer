@@ -37,7 +37,7 @@ class Scene:
         random_position = lambda pos: pos + vec2(uniform(-0.25, 0.25))
 
         # ID пустой клетки (всегда последняя в наборе тайлов)
-        void_tile = len(self.app.cache.map_cache[map_name])
+        void_tile = len(self.app.cache.map_cache[map_name]['map'])
         # Проходим по всем клеткам
         for i in range(self.height):
             for j in range(self.width):
@@ -67,5 +67,6 @@ class Scene:
         self.app.player.remember()
         # Запоминаем состояние второй раз
         self.app.player.remember()
+        # Костыль, который исправляет баг "разбитой машины"
         self.app.player.return_back()
         self.app.player.remember()

@@ -58,7 +58,7 @@ END_BEGINNING = pygame.USEREVENT + 2
 vec2 = pygame.math.Vector2
 
 # Адрес сервера
-HOST, PORT = get_local_ip(), 55555
+HOST, PORT = get_local_ip(), 55553
 # Максимальное кол-во подключений
 MAX_PLAYERS = 8
 
@@ -143,6 +143,7 @@ STACKED_SPRITE_ATTRIBUTES = {
         'y_offset': 0,
         'outline': False,
         'mask_layer': 5,
+        'color': '#ff7501',
     },
     'nissan_skyline_r34': {
         'path': 'data/images/cars/nissan_skyline_r34.png',
@@ -151,6 +152,7 @@ STACKED_SPRITE_ATTRIBUTES = {
         'y_offset': 0,
         'outline': False,
         'mask_layer': 5,
+        'color': '#acacac',
     },
     'hyundai_creta': {
         'path': 'data/images/cars/hyundai_creta.png',
@@ -159,6 +161,7 @@ STACKED_SPRITE_ATTRIBUTES = {
         'y_offset': 0,
         'outline': False,
         'mask_layer': 3,
+        'color': '#2f89f1',
     },
     'ford_f-150': {
         'path': 'data/images/cars/ford_f-150.png',
@@ -167,6 +170,7 @@ STACKED_SPRITE_ATTRIBUTES = {
         'y_offset': 0,
         'outline': False,
         'mask_layer': 2,
+        'color': '#4e74c6',
     },
     'toyota_land_cruiser': {
         'path': 'data/images/cars/toyota_land_cruiser.png',
@@ -175,6 +179,7 @@ STACKED_SPRITE_ATTRIBUTES = {
         'y_offset': 0,
         'outline': False,
         'mask_layer': 4,
+        'color': '#dbd9f7',
     },
     'lamborghini_aventador': {
         'path': 'data/images/cars/lamborghini_aventador.png',
@@ -183,6 +188,7 @@ STACKED_SPRITE_ATTRIBUTES = {
         'y_offset': 0,
         'outline': False,
         'mask_layer': 1,
+        'color': '#5521ff',
     },
     'birch': {
         'path': 'data/images/objects/birch.png',
@@ -206,6 +212,8 @@ MAP_ATTRIBUTES = {
     'green_forest': {
         'path': 'data/maps/green_forest',
         'scale': 4,
+        'minimap_scale': 0.25,
+        'number_of_laps': 3,
         'background': '#639809',
         'number_layers': 8,
         'finish_line': [1, 13.6],

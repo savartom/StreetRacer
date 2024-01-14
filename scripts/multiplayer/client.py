@@ -48,7 +48,7 @@ class Client:
         # Получаем информацию об игроках
         received = json.loads(self.sock.recv(1024).decode('UTF-8'))
         # Сохраняем результат запроса в переменную
-        self.players = received["response"]
+        self.players = received['response']
 
     # Обновить информацию об игроках в приложение
     def update_players(self):
