@@ -1,6 +1,7 @@
 import pygame_widgets
 from pygame_widgets.slider import Slider
 from scripts.settings import *
+from scripts.base_function import *
 
 
 # Класс Модифицированной Кнопки.
@@ -46,19 +47,19 @@ class Options:
                              min=0, max=100, step=1)
         self.slider.value = 100
         # Надпись НАСТРОЙКИ и ее размещение на экране
-        self.label_settings = need_font(36).render("Настройки", True,
+        self.label_settings = need_font(50).render("Настройки", True,
                                                    pygame.Color('#ffffff'))
         label_x = self.width // 2
         label_y = self.label_settings.get_height() // 2 + 10
         self.label_settings_rect = self.label_settings.get_rect(center=(label_x, label_y))
         # Надпись ЗВУК и ее размещение на экране
-        self.label_sound = need_font(34).render("Звук", True,
+        self.label_sound = need_font(48).render("Звук", True,
                                                 pygame.Color('#ffffff'))
         label_x = self.label_sound.get_width() + 50
         label_y = int(self.height * 0.425)
         self.label_sound_rect = self.label_settings.get_rect(center=(label_x, label_y))
         # Надпись СЧЕТЧИК ФПС и ее размещение на экране
-        self.label_fps = need_font(34).render("Счетчик фпс", True,
+        self.label_fps = need_font(48).render("Счетчик фпс", True,
                                               pygame.Color('#ffffff'))
         label_x = self.label_sound.get_width() + 50
         label_y = int(self.height * 0.625)
@@ -87,7 +88,7 @@ class Options:
     def draw(self):
         # Показываем ФПС или нет.
         if self.fps_counter:
-            pygame.display.set_caption(f'{self.clock.get_fps(): .1f}')
+            pygame.display.set_caption(f'FPS: {self.clock.get_fps(): .1f}')
         else:
             pygame.display.set_caption(f'Speed Racer')
         # Заполняем фоновым цветом
@@ -98,17 +99,17 @@ class Options:
         self.screen.blit(self.label_fps, self.label_fps_rect)
         pygame.draw.rect(self.screen, pygame.Color('#A5A5A5'), self.button_fps_check.rect, 5)
         self.button_fps_check.update(self.screen)
-        pygame_widgets.update(pygame.event.get())
-        pygame.display.flip()
 
     # Основной цикл
     def run(self):
         while self.check_events():
             self.draw()
             self.clock.tick()
+            pygame_widgets.update(pygame.event.get())
+            pygame.display.flip()
 
 
 # Создаем объект класса Options
-OPTIONS_APP = Options((800, 600), pygame.Color('#464451'))
+OPTIONS_APP = Options(WINDOW_SIZE * 2, pygame.Color('#464451'))
 # while OPTIONS_APP.run():
 #     ...

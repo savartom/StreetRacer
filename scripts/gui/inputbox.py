@@ -1,0 +1,31 @@
+import pygame
+
+
+class LineEdit:
+    def __init__(self, x, y, font, color_active, color_inactive):
+        self.rect = pygame.Rect(x, y, 1, 1)
+        self.text = ''
+        self.font = font
+        self.ed_width = font.render('W', True, 'white').get_width()
+        self.ed_height = font.render('W', True, 'white').get_height()
+        self.max_width, self.min_width = self.ed_width * 20, 700
+        self.colors_activity = [color_inactive, color_active]
+        self.active = False
+        self.update('')
+
+    def is_active(self):
+        if self.rect.collidepoint(pygame.mouse.get_pos()):
+            self.active = not self.active
+            self.text_surface = self.font.render(self.text, True,
+                                                 self.colors_activity[int(self.active)])
+
+    def update(self, text):
+        self.text = text
+        self.text_surface = self.font.render(self.text, True,
+                                             self.colors_activity[int(self.active)])
+        self.rect.w = min(max(self.min_width, self.text_surface.get_width()), self.max_width) + 30
+        self.rect.h = self.ed_height + 30
+
+    def draw(self, screen):
+        screen.blit(self.text_surface, (self.rect.x + 15, self.rect.y + 15))
+        pygame.draw.rect(screen, self.colors_activity[int(self.active)], self.rect, 8)

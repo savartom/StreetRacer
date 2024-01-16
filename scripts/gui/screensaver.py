@@ -2,14 +2,15 @@ import pygame
 import sys
 import os
 from scripts.settings import *
+from scripts.base_function import *
 
 
 # Инициализируем pygame и создаём экран.
 pygame.init()
-size = width, height = 800, 600
+size = width, height = WINDOW_SIZE * 2
 screen = pygame.display.set_mode(size)
 pygame.display.set_caption('Speed Racer')
-FPS = 30
+FPS = 18
 start_fon = pygame.sprite.Group()
 
 
@@ -52,10 +53,10 @@ def draw_text(text, coord_y, size_font):
     # Получаем нужный шрифт нужного размера.
     font = pygame.font.Font(load_font('Gameplay.ttf'), size_font)
     # Рендерим наш текст.
-    draw_line = font.render(text, True, pygame.Color('white'))
+    draw_line = font.render(text, True, pygame.Color('#bc13fe'))
     # Размещаем наш текст по указанным координатам.
     line_rect = draw_line.get_rect()
-    line_rect.top = coord_y
+    line_rect.top = coord_y * height
     line_rect.x = width // 2 - draw_line.get_width() // 2
     screen.blit(draw_line, line_rect)
 
@@ -66,10 +67,11 @@ def start_screen():
     name = 'Speed Racer'
     label = 'Чтобы начать, нажмите любую кнопку.'
     # Координаты размещения на экране указанного выше текста.
-    coord_y_name = 250
-    coord_y_label = 550
+    coord_y_name = 100 / 600
+    coord_y_label = 550 / 600
     # Устанавливаем Гиф-изображение на задний фон.
-    GifInPygame(load_image('wallpaper.png'), 6, 8, 0, 0)
+    GifInPygame(pygame.transform.scale(load_image('wallpaper.png'), (width * 7, height * 1.4)),
+                7, 1, 0, -height*0.3)
     # Основной цикл.
     while True:
         # Обработка событий
@@ -85,7 +87,10 @@ def start_screen():
         start_fon.update()
         start_fon.draw(screen)
         # Отрисовываем нужный текст.
-        draw_text(name, coord_y_name, 46)
-        draw_text(label, coord_y_label, 28)
+        draw_text(name, coord_y_name, 90)
+        draw_text(label, coord_y_label, 34)
         pygame.display.flip()
         clock.tick(FPS)
+
+
+start_screen()
