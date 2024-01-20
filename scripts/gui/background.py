@@ -2,6 +2,7 @@ import pygame.sprite
 from scripts.settings import *
 
 
+# Камера для смещения по диагонали.
 class Camera:
     def __init__(self):
         self.dx = 0
@@ -17,6 +18,7 @@ class Camera:
         self.dy = (WINDOW_HEIGHT * 3) // 2 - target.rect.y - target.rect.h // 2
 
 
+# Класс для создания цели для камеры.
 class Target(pygame.sprite.Sprite):
     def __init__(self, pos_x, pos_y, main_group):
         super().__init__(main_group)
@@ -30,6 +32,7 @@ class Target(pygame.sprite.Sprite):
         self.rect.y += 5
 
 
+# Тайл для главного меню.
 class SquareMain(pygame.sprite.Sprite):
     def __init__(self, pos_x, pos_y, size, color, main_group):
         super().__init__(main_group)
@@ -41,6 +44,7 @@ class SquareMain(pygame.sprite.Sprite):
         self.rect.y = pos_y * size
 
 
+# Тайл для лобби.
 class SquareLobby(pygame.sprite.Sprite):
     def __init__(self, pos_x, pos_y, size, color, main_group):
         super().__init__(main_group)
@@ -51,6 +55,7 @@ class SquareLobby(pygame.sprite.Sprite):
         self.rect.y = pos_y * size
 
 
+# Задний фон для главного меню.
 class BackgroundMain:
     def __init__(self, size, color):
         self.size = size
@@ -73,6 +78,7 @@ class BackgroundMain:
         self.main_group.draw(self.image)
 
 
+# Задний фон для лобби.
 class BackgroundLobby(BackgroundMain):
     def __init__(self, size, colors):
         super().__init__(size, colors[0])

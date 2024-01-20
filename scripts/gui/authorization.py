@@ -17,7 +17,7 @@ pygame.display.set_caption('Speed Racer')
 def authorization():
     text = ''
     line_edit = LineEdit(100 / 1200 * width, height // 3, need_font(65), pygame.Color('white'),
-                         pygame.Color('grey'))
+                         pygame.Color('grey'), text)
     label_authorization = need_font(65).render("Придумайте себе имя", True,
                                                pygame.Color('#ffffff'))
     label_x = 100 / 1200 * width + label_authorization.get_width() // 2
@@ -41,21 +41,17 @@ def authorization():
                 line_edit.is_active()
                 if button_next.click():
                     if len(text) != 0:
-                        with open('players.json') as file:
-                            list_players = json.load(file)
-                            list_players['players'] = list_players['players'] + [text]
-                        with open('players.json', 'w') as file:
-                            json.dump(list_players, file, ensure_ascii=True)
+                        player = {'name': [text]}
+                        with open('player.json', 'w') as file:
+                            json.dump(player, file, ensure_ascii=True)
                         return True
             if event.type == pygame.KEYDOWN:
                 key_p = pygame.key.get_pressed()
                 if key_p[pygame.K_RETURN]:
                     if len(text) != 0:
-                        with open('players.json') as file:
-                            list_players = json.load(file)
-                            list_players['players'] = list_players['players'] + [text]
-                        with open('players.json', 'w') as file:
-                            json.dump(list_players, file, ensure_ascii=True)
+                        player = {'name': [text]}
+                        with open('player.json', 'w') as file:
+                            json.dump(player, file, ensure_ascii=True)
                         return True
                 if key_p[pygame.K_BACKSPACE]:
                     text = text[:-1]
@@ -69,6 +65,3 @@ def authorization():
         line_edit.draw(screen)
         screen.blit(label_authorization, label_authorization_rect)
         pygame.display.flip()
-
-
-authorization()

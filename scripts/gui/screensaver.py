@@ -93,4 +93,4 @@ def start_screen():
         clock.tick(FPS)
 
 
-start_screen()
+# start_screen()

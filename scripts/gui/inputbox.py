@@ -2,9 +2,9 @@ import pygame
 
 
 class LineEdit:
-    def __init__(self, x, y, font, color_active, color_inactive):
+    def __init__(self, x, y, font, color_active, color_inactive, text):
         self.rect = pygame.Rect(x, y, 1, 1)
-        self.text = ''
+        self.text = text
         self.font = font
         self.ed_width = font.render('W', True, 'white').get_width()
         self.ed_height = font.render('W', True, 'white').get_height()

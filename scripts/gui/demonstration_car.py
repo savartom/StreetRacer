@@ -42,5 +42,5 @@ class DemonstrationSprite(pygame.sprite.Sprite):
     def get_image(self):
         # Получаем повернутое изображение и его размеры.
         image = self.rotated_sprites[self.angle]
-        self.image = pygame.transform.scale(image, vec2(image.get_size()) * 2)
+        self.image = pygame.transform.scale(image, vec2(image.get_size()) * 3)
         self.rect = self.image.get_rect(center=self.pos)
