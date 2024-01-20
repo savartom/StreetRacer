@@ -1,7 +1,10 @@
+import pygame
 import pygame_widgets
 from pygame_widgets.slider import Slider
+from pygame_widgets.textbox import TextBox
 from scripts.settings import *
 from scripts.base_function import *
+import json
 
 
 # Класс Модифицированной Кнопки.
@@ -46,9 +49,20 @@ class Options:
                              int(self.width * 0.6), int(self.height * 0.05),
                              min=0, max=100, step=1)
         self.slider.value = 100
+        # Объект TextBox
+        self.textbox = TextBox(self.screen, int(self.width * 0.286), int(self.height * 0.2),
+                               int(self.width * 0.64), int(self.height * 0.08),
+                               onSubmit=self.change_name, font=need_font(40),
+                               colour=pygame.Color('#464451'),
+                               borderColour=pygame.Color('white'),
+                               textColour=pygame.Color('yellow'))
+        with open('player.json', 'r', encoding='utf-8') as file:
+            name = json.load(file)['name'][0]
+        self.textbox.setText(name)
         # Надпись НАСТРОЙКИ и ее размещение на экране
         self.label_settings = need_font(50).render("Настройки", True,
                                                    pygame.Color('#ffffff'))
+        self.name = self.textbox.getText()
         label_x = self.width // 2
         label_y = self.label_settings.get_height() // 2 + 10
         self.label_settings_rect = self.label_settings.get_rect(center=(label_x, label_y))
@@ -58,6 +72,11 @@ class Options:
         label_x = self.label_sound.get_width() + 50
         label_y = int(self.height * 0.425)
         self.label_sound_rect = self.label_settings.get_rect(center=(label_x, label_y))
+        # Надпись Имя и ее размещение на экране
+        self.label_name = need_font(48).render("Никнейм:", True,
+                                                pygame.Color('#ffffff'))
+        label_y = int(self.height * 0.286) - int(self.height * 0.08) // 2
+        self.label_name_rect = self.label_settings.get_rect(center=(label_x, label_y))
         # Надпись СЧЕТЧИК ФПС и ее размещение на экране
         self.label_fps = need_font(48).render("Счетчик фпс", True,
                                               pygame.Color('#ffffff'))
@@ -75,13 +94,25 @@ class Options:
         events = pygame.event.get()
         for event in events:
             if event.type == pygame.QUIT:
+                self.change_name()
                 return False
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
+                    self.change_name()
                     return False
             if event.type == pygame.MOUSEBUTTONDOWN:
                 if self.button_fps_check.click():
                     self.fps_counter = not self.fps_counter
+        pygame_widgets.update(events)
+        if len(self.textbox.getText()) > 20:
+            self.textbox.setText(self.textbox.getText()[:-1])
+        return True
+
+    def change_name(self):
+        self.name = self.textbox.getText()
+        player = {'name': [self.name]}
+        with open('player.json', 'w') as file:
+            json.dump(player, file, ensure_ascii=True)
         return True
 
     # Рисование объектов
@@ -97,6 +128,7 @@ class Options:
         self.screen.blit(self.label_settings, self.label_settings_rect)
         self.screen.blit(self.label_sound, self.label_sound_rect)
         self.screen.blit(self.label_fps, self.label_fps_rect)
+        self.screen.blit(self.label_name, self.label_name_rect)
         pygame.draw.rect(self.screen, pygame.Color('#A5A5A5'), self.button_fps_check.rect, 5)
         self.button_fps_check.update(self.screen)
 
@@ -107,6 +139,11 @@ class Options:
             self.clock.tick()
             pygame_widgets.update(pygame.event.get())
             pygame.display.flip()
+
+    def start(self):
+        with open('player.json', 'r', encoding='utf-8') as file:
+            name = json.load(file)['name'][0]
+        self.textbox.setText(name)
 
 
 # Создаем объект класса Options

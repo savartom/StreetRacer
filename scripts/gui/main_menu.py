@@ -1,3 +1,7 @@
+import json
+
+import pygame
+
 from scripts.gui.button import ButtonEllipse, Arrow
 from scripts.game.application import App
 from scripts.gui.platform_car import Platform
@@ -5,6 +9,7 @@ from scripts.gui.options import OPTIONS_APP
 from scripts.gui.background import BackgroundMain, BackgroundLobby
 from scripts.settings import *
 from scripts.base_function import *
+from math import ceil
 
 
 # Инициализируем pygame и создаём экран.
@@ -38,6 +43,7 @@ def play(cache, name_car):
 def options(cache, name_car):
     global SOUND, FPS_COUNTER
     # Запускаем основной цикл.
+    OPTIONS_APP.start()
     while OPTIONS_APP.run():
         ...
     # После закрытия окна настроек возвращаемся в главное меню.
@@ -49,6 +55,9 @@ def options(cache, name_car):
 # Лобби
 def lobby(cache, name_car):
     global SOUND, FPS_COUNTER
+    pygame.time.set_timer(WAITING, 25000)
+    start_time = pygame.time.get_ticks() * 0.001
+    time = 0
     # Задний фон.
     BACKGROUND = BackgroundLobby(90, [pygame.Color('#262B44'), pygame.Color('#181425')])
     # Получаем список машин и узнаем индекс текущей машинки.
@@ -84,6 +93,11 @@ def lobby(cache, name_car):
                          RIGHT, RIGHT_HOVER)
     # Объединяем кнопки в соответствующие группы для дальнейшей работы над ними.
     arrows = [LEFT_BUTTON, RIGHT_BUTTON]
+    message = f'starting in {max(0, ceil(25 - time))}'
+    with open('player.json', 'r', encoding='utf-8') as file:
+        name = json.load(file)['name'][0]
+    players = [name] + ['savartom'] * 7
+    EX_LABEL = need_font(33).render('W' * 20, True, pygame.Color('white'))
     while True:
         # Показываем ФПС или нет.
         if FPS_COUNTER:
@@ -94,6 +108,20 @@ def lobby(cache, name_car):
         screen.blit(BACKGROUND.image, (-90, -360))
         screen.blit(DEMONSTRATION_SURFACE, DEMONSTRATION_RECT)
         screen.blit(CAR_LABEl, CAR_RECT)
+        step_y = 40
+        for el in players:
+            LABEL_NAME = need_font(30).render(el, True, pygame.Color('white'))
+            BG_LABEL = pygame.Surface((EX_LABEL.get_width(), EX_LABEL.get_height() + 20))
+            BG_LABEL.fill('black')
+            pygame.draw.rect(BG_LABEL, 'white', (0, 0, BG_LABEL.get_width(),
+                                                 BG_LABEL.get_height()), 5)
+            screen.blit(BG_LABEL, (60, step_y - 10))
+            screen.blit(LABEL_NAME, (80, step_y))
+            step_y += LABEL_NAME.get_height() + 40
+        message = f'starting in {max(0, ceil(25 - time))}'
+        MESSAGE = need_font(26).render(message, True, pygame.Color('#ffffff'))
+        MESSAGE_RECT = MESSAGE.get_rect(center=(50 + MESSAGE.get_width() // 2, 650))
+        screen.blit(MESSAGE, MESSAGE_RECT)
         # Запускаем цикл платформы для вращения демоверсии машинки.
         demo_app.run()
         # Обработка действий над кнопками.
@@ -104,6 +132,9 @@ def lobby(cache, name_car):
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
                 main_menu(cache, NAME_CARS[CURRENT_CAR])
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_ESCAPE:
+                    main_menu(cache, NAME_CARS[CURRENT_CAR])
             if event.type == DIAGONAl_MOVE_EVENT:
                 BACKGROUND.update()
             # Меняем текущую машинку в зависимости от нажатой клавиши или
@@ -123,6 +154,11 @@ def lobby(cache, name_car):
                 if keys[pygame.K_RIGHT] or keys[pygame.K_d]:
                     CURRENT_CAR = (CURRENT_CAR + 1) % len(NAME_CARS)
                     demo_app = Platform(DEMONSTRATION_SURFACE, cache, NAME_CARS[CURRENT_CAR])
+            if event.type == WAITING:
+                # Запускаем игру.
+                play(cache, NAME_CARS[CURRENT_CAR])
+                return
+        time = pygame.time.get_ticks() * 0.001 - start_time
         clock.tick()
         pygame.display.flip()
 
@@ -143,25 +179,25 @@ def main_menu(cache, name_car):
     # Создаем надписи и кнопки нужных размеров.
     MENU_RECT = MENU_BORDER.get_rect(center=(WINDOW_WIDTH, WINDOW_WIDTH * 0.2))
     PLAY_BUTTON = ButtonEllipse(pygame.Color('grey'),
-                         (WINDOW_WIDTH, MENU_RECT.bottom + 100),
-                         'Играть',
-                         need_font(55),
-                         pygame.Color('#09b2c2'),
-                         pygame.Color('#00416a'))
+                                (WINDOW_WIDTH, MENU_RECT.bottom + 100),
+                                'Играть',
+                                need_font(55),
+                                pygame.Color('#09b2c2'),
+                                pygame.Color('#00416a'))
     OPTIONS_BUTTON = ButtonEllipse(pygame.Color('grey'),
-                            (WINDOW_WIDTH,
-                             PLAY_BUTTON.rect.bottom + 75),
-                            'Настройки',
-                            need_font(55),
-                            pygame.Color('#09b2c2'),
-                            pygame.Color('#00416a'))
+                                   (WINDOW_WIDTH,
+                                    PLAY_BUTTON.rect.bottom + 75),
+                                   'Настройки',
+                                   need_font(55),
+                                   pygame.Color('#09b2c2'),
+                                   pygame.Color('#00416a'))
     QUIT_BUTTON = ButtonEllipse(pygame.Color('grey'),
-                         (WINDOW_WIDTH,
-                          OPTIONS_BUTTON.rect.bottom + 75),
-                         'Выход',
-                         need_font(55),
-                         pygame.Color('#09b2c2'),
-                         pygame.Color('#00416a'))
+                                (WINDOW_WIDTH,
+                                 OPTIONS_BUTTON.rect.bottom + 75),
+                                'Выход',
+                                need_font(55),
+                                pygame.Color('#09b2c2'),
+                                pygame.Color('#00416a'))
     buttons = [PLAY_BUTTON, QUIT_BUTTON, OPTIONS_BUTTON]
     while True:
         # Показываем ФПС или нет.
@@ -190,8 +226,6 @@ def main_menu(cache, name_car):
                 if PLAY_BUTTON.click():
                     # Запускаем лобби.
                     lobby(cache, name_car)
-                    # Запускаем игру.
-                    # play(cache, NAME_CARS[CURRENT_CAR])
                     return
                 if OPTIONS_BUTTON.click():
                     # Запускаем окно настроек.

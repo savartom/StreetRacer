@@ -21,7 +21,10 @@ PLAYER_OFFSET = CENTER_HEIGHT // 2 + 30
 TILE_SIZE = 219
 
 # Событие: Движениe по диагонали
-DIAGONAl_MOVE_EVENT = pygame.USEREVENT + 1
+DIAGONAl_MOVE_EVENT = pygame.USEREVENT + 3
+
+# Событие: Начало игры
+WAITING = pygame.USEREVENT + 4
 
 # Цвет фона
 BG_COLOR = '#729809'
