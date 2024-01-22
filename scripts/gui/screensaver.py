@@ -91,6 +91,3 @@ def start_screen():
         draw_text(label, coord_y_label, 34)
         pygame.display.flip()
         clock.tick(FPS)
-
-
-# start_screen()

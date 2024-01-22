@@ -6,7 +6,6 @@ import math
 class DemonstrationSprite(pygame.sprite.Sprite):
     def __init__(self, app, name, pos):
         super().__init__(app.demo_group)
-
         # Приложение.
         self.app = app
         # Имя спрайта.

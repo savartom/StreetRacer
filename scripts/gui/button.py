@@ -13,12 +13,14 @@ class ButtonEllipse:
         self.label = text
         self.text = self.font.render(text, True, peace_color)
         self.colors = peace_color, hover_color
+        # Нужно для общего стандарта размера кнопки.
         self.standart = self.font.render('YFCNHJQRВВDB', True, peace_color)
         self.standart_rect = self.standart.get_rect()
         self.text_rect = self.text.get_rect(center=(self.pos_x, self.pos_y))
         if background is None:
             self.background = self.text
         else:
+            # Делаем задний фон эллипсом.
             self.background = pygame.Surface((self.standart_rect.w + 60,
                                               self.standart_rect.h + 40))
             self.background.fill('#f75394')
@@ -63,6 +65,7 @@ class ButtonRect(ButtonEllipse):
         self.label = text
         self.text = self.font.render(text, True, peace_color)
         self.colors = peace_color, hover_color
+        # Нужно для обшего размера кнопок.
         self.standart = self.font.render('YFCNHJQRВВDB', True, peace_color)
         self.standart_rect = self.standart.get_rect()
         self.text_rect = self.text.get_rect(center=(self.pos_x, self.pos_y))

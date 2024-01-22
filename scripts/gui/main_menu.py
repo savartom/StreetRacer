@@ -55,6 +55,7 @@ def options(cache, name_car):
 # Лобби
 def lobby(cache, name_car):
     global SOUND, FPS_COUNTER
+    # Устанавливаем таймер до начала игры.
     pygame.time.set_timer(WAITING, 25000)
     start_time = pygame.time.get_ticks() * 0.001
     time = 0
@@ -96,7 +97,9 @@ def lobby(cache, name_car):
     message = f'starting in {max(0, ceil(25 - time))}'
     with open('player.json', 'r', encoding='utf-8') as file:
         name = json.load(file)['name'][0]
+    # Вот сюда список игроков!!!
     players = [name] + ['savartom'] * 7
+    # Для вычисления нужных размеров полей никнеймов игроков.
     EX_LABEL = need_font(33).render('W' * 20, True, pygame.Color('white'))
     while True:
         # Показываем ФПС или нет.
@@ -109,6 +112,7 @@ def lobby(cache, name_car):
         screen.blit(DEMONSTRATION_SURFACE, DEMONSTRATION_RECT)
         screen.blit(CAR_LABEl, CAR_RECT)
         step_y = 40
+        # Выводим список игроков.
         for el in players:
             LABEL_NAME = need_font(30).render(el, True, pygame.Color('white'))
             BG_LABEL = pygame.Surface((EX_LABEL.get_width(), EX_LABEL.get_height() + 20))
@@ -118,6 +122,7 @@ def lobby(cache, name_car):
             screen.blit(BG_LABEL, (60, step_y - 10))
             screen.blit(LABEL_NAME, (80, step_y))
             step_y += LABEL_NAME.get_height() + 40
+        # Выводим сообщение сколько осталось до начала игры.
         message = f'starting in {max(0, ceil(25 - time))}'
         MESSAGE = need_font(26).render(message, True, pygame.Color('#ffffff'))
         MESSAGE_RECT = MESSAGE.get_rect(center=(50 + MESSAGE.get_width() // 2, 650))
@@ -135,6 +140,7 @@ def lobby(cache, name_car):
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
                     main_menu(cache, NAME_CARS[CURRENT_CAR])
+            # Движение заднего фона по диагонали.
             if event.type == DIAGONAl_MOVE_EVENT:
                 BACKGROUND.update()
             # Меняем текущую машинку в зависимости от нажатой клавиши или
@@ -239,6 +245,3 @@ def main_menu(cache, name_car):
                 BACKGROUND.update()
         clock.tick()
         pygame.display.flip()
-
-
-# main_menu(None, 'lamborghini_aventador')

@@ -9,7 +9,6 @@ pygame.init()
 
 # Функция для загрузки изображений.
 def load_image(name, colorkey=None):
-    # fullname = os.path.join('..', '..', 'data', 'images', 'gui', name)
     fullname = os.path.join('data', 'images', 'gui', name)
     if not os.path.isfile(fullname):
         print(f'Файл с изображением {fullname} не найден')
@@ -29,7 +28,6 @@ def load_image(name, colorkey=None):
 # Функция для загрузки шрифтов.
 def load_font(name):
     fullname = os.path.join('data', 'fonts', name)
-    # fullname = os.path.join('..', '..', 'data', 'fonts', name)
     if not os.path.isfile(fullname):
         print(f'Файл {fullname} не найден')
         sys.exit()
