@@ -94,7 +94,7 @@ class App:
     def update(self):
         # Показываем ФПС или нет.
         if self.fps_counter:
-            pygame.display.set_caption(f'{self.clock.get_fps(): .1f}')
+            pygame.display.set_caption(f'FPS: {self.clock.get_fps(): .1f}')
         else:
             pygame.display.set_caption(f'Speed Racer')
         self.main_group.update()
