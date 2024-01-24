@@ -9,6 +9,7 @@ pygame.init()
 size = width, height = WINDOW_SIZE * 2
 screen = pygame.display.set_mode(size)
 pygame.display.set_caption('Speed Racer')
+pygame.display.set_icon(load_image('logo.png'))
 
 
 # Игрок должен придумать себе никнейм. Данная функция создает форму для этого.
@@ -48,7 +49,7 @@ def authorization():
                 if button_next.click():
                     if len(text) != 0:
                         player = {'name': [text]}
-                        with open('player.json', 'w') as file:
+                        with open('data/files/settings.json', 'w') as file:
                             json.dump(player, file, ensure_ascii=True)
                         return True
             if event.type == pygame.KEYDOWN:
@@ -59,7 +60,7 @@ def authorization():
                 if key_p[pygame.K_RETURN]:
                     if len(text) != 0:
                         player = {'name': [text]}
-                        with open('player.json', 'w') as file:
+                        with open('data/files/settings.json', 'w') as file:
                             json.dump(player, file, ensure_ascii=True)
                         return True
                 if key_p[pygame.K_BACKSPACE]:

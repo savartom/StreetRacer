@@ -59,12 +59,13 @@ class Player(StackedSprite):
         # Словарь клавиш
         pressed_keys = pygame.key.get_pressed()
 
+        k = 170 / self.app.clock.get_fps() if self.app.clock.get_fps() else 1
         # Газ
-        gas = self.gas * self.app.delta_time
+        gas = self.gas * self.app.delta_time * k
         # Тормоз
-        brake = self.brake * self.app.delta_time
+        brake = self.brake * self.app.delta_time * k
         # Замедление
-        slowdown = self.slowdown * self.app.delta_time
+        slowdown = self.slowdown * self.app.delta_time * k
         # Угол поворота руля
         step_angle = self.step_angle * self.app.delta_time
         # Угол поворота камеры
@@ -124,7 +125,7 @@ class Player(StackedSprite):
         self.movement = vec2(0, -self.speed).rotate_rad(self.steering_angle)
 
         # Скорость игрока в км/ч
-        self.app.speed = abs(round(60 * self.speed))
+        self.app.speed = abs(round(20 * self.speed))
 
     # Сохранение текущего состояния
     def remember(self):
@@ -190,7 +191,8 @@ class Player(StackedSprite):
                     y - 20 <= self.pos.y <= y + 20)
         if collsion:
             # Проверка на пересечение в верном направление
-            finish = 90 < self.rot % 360 < 270 and self.speed > 0
+            finish = (90 < self.rot % 360 < 270 and self.speed > 0 or
+                      (0 < self.rot % 360 < 90 or 270 < self.rot % 360 < 360) and self.speed < 0)
             # Если направление правильное, то увеличиваем
             if finish:
                 self.change = 1

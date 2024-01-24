@@ -1,4 +1,5 @@
 import json
+import socket
 from scripts.game.stacked_sprite import StackedSprite
 from scripts.settings import *
 
@@ -16,8 +17,22 @@ class Client:
         self.players = []
         # Id игрока
         self.player_id = self.get_id()
+        # Место в гонке
+        self.place = 0
         # Параметры
-        self.options = {'state': 'waiting', 'time': 10 ** 10,}
+        self.options = {'state': 'waiting', 'time': 10 ** 10}
+
+    def finish(self):
+        # Отправляем серверу запрос
+        self.sock.sendall(bytes(json.dumps({'request': 'finish'}), 'UTF-8'))
+        # Получаем информацию
+        received = json.loads(self.sock.recv(1024).decode('UTF-8'))
+        # Возвращаем id
+        self.place = received['response']
+
+    # Установить приложение
+    def set_app(self, app):
+        self.app = app
 
     # Выход из игры
     def exit_the_game(self):
@@ -39,7 +54,7 @@ class Client:
         # Получаем информацию о параметрах
         received = json.loads(self.sock.recv(1024).decode('UTF-8'))
         # Сохраняем результат запроса в переменную
-        self.options = received["response"]
+        self.options = received['response']
 
     # Получить информацию об игроках
     def get_players(self):
@@ -77,6 +92,15 @@ class Client:
 
     def get_state(self):
         return self.options['state']
+
+    def update_name(self, name):
+        # Запрос
+        request = {
+            'request': 'update_name',
+            'name': name,
+        }
+        # Отправляем серверу запрос на изменение положения
+        self.sock.sendall(bytes(json.dumps(request), 'UTF-8'))
 
     # Обновить иноформация игрока
     def update(self, player):

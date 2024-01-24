@@ -9,9 +9,10 @@ from scripts.game.minimap import Minimap
 
 # Класс приложения
 class App:
-    def __init__(self, cache, name_car, fps_counter, sound, map_name='green_forest'):
+    def __init__(self, client, cache, name_car, fps_counter, sound, map_name='green_forest'):
         # Клиент
-        self.client = Client(self, (HOST, PORT))
+        self.client = client
+        self.client.set_app(self)
         # Экран
         self.screen = pygame.display.set_mode(WINDOW_SIZE * 2)
         # Поверхность окна
@@ -36,10 +37,6 @@ class App:
         self.camera = Camera()
         # Игрок
         self.player = Player(self, name_car)
-        # Фон карты
-        self.background = None
-        # Экземпляр класса карты
-        self.scene = Scene(self, map_name)
         # Словарь игроков
         self.players = {}
         # Переменная, отвечающая за то, показывать ли фпс или нет.
@@ -58,10 +55,17 @@ class App:
         self.minimap = Minimap(self, map_name)
         # Состояние игры
         self.state = 'beginning'
+        # Фон карты
+        self.background = None
+        self.client.update(self.player)
+        # Экземпляр класса карты
+        self.scene = Scene(self, map_name)
         # Обновление положение других игроков
         pygame.time.set_timer(CLIENT_UPDATE, 100)
         # Окончание начала гонки
         pygame.time.set_timer(END_BEGINNING, 10000)
+        # Окончание заезда
+        pygame.time.set_timer(END_GAME, 420000)
 
     # Проверка окончания заезда
     def check_end_race(self):
@@ -81,8 +85,11 @@ class App:
                 self.state = 'running'
                 self.start_time = pygame.time.get_ticks() * 0.001
                 pygame.time.set_timer(END_BEGINNING, 0)
+            if event.type == END_GAME:
+                return False
         # Проверка окончания заезда
-        if self.check_end_race():
+        if self.check_end_race() and self.state != 'ending':
+            self.client.finish()
             self.state = 'ending'
         return True
 
@@ -92,11 +99,7 @@ class App:
 
     # Изменение объектов
     def update(self):
-        # Показываем ФПС или нет.
-        if self.fps_counter:
-            pygame.display.set_caption(f'FPS: {self.clock.get_fps(): .1f}')
-        else:
-            pygame.display.set_caption(f'Speed Racer')
+        pygame.display.set_caption(f'Speed Racer')
         self.main_group.update()
         self.tile_group.update()
         self.delta_time = self.clock.tick()
@@ -125,5 +128,7 @@ class App:
             self.update()
             self.draw()
         self.client.exit_the_game()
+        pygame.time.set_timer(CLIENT_UPDATE, 0)
+        pygame.time.set_timer(END_BEGINNING, 0)
         pygame.display.flip()
         return True

@@ -9,6 +9,7 @@ from scripts.gui.options import OPTIONS_APP
 from scripts.gui.background import BackgroundMain, BackgroundLobby
 from scripts.settings import *
 from scripts.base_function import *
+from scripts.multiplayer.client import Client
 from math import ceil
 
 
@@ -17,6 +18,7 @@ pygame.init()
 clock = pygame.time.Clock()
 size = width, height = WINDOW_SIZE * 2
 screen = pygame.display.set_mode(size)
+pygame.display.set_icon(load_image('logo.png'))
 
 # Переменная, отвечающая за то, показывать ли фпс или нет.
 FPS_COUNTER = False
@@ -28,10 +30,10 @@ pygame.time.set_timer(DIAGONAl_MOVE_EVENT, 50)
 
 
 # Функция для запуска игры.
-def play(cache, name_car):
+def play(client, cache, name_car):
     global FPS_COUNTER, SOUND
     # Создаем объект класса Арр и запускаем игровой цикл.
-    app = App(cache, name_car, FPS_COUNTER, SOUND)
+    app = App(client, cache, name_car, FPS_COUNTER, SOUND)
     while not app.run():
         ...
     del app
@@ -53,26 +55,24 @@ def options(cache, name_car):
 
 
 # Лобби
-def lobby(cache, name_car):
+def lobby(client, cache, name_car):
     global SOUND, FPS_COUNTER
     # Устанавливаем таймер до начала игры.
-    pygame.time.set_timer(WAITING, 25000)
     start_time = pygame.time.get_ticks() * 0.001
-    time = 0
     # Задний фон.
     BACKGROUND = BackgroundLobby(90, [pygame.Color('#262B44'), pygame.Color('#181425')])
     # Получаем список машин и узнаем индекс текущей машинки.
     NAME_CARS = list(CARS_ATTRIBUTES.keys())
     CURRENT_CAR = NAME_CARS.index(name_car)
     # Загружаем нужные картинки для кнопок.
-    LEFT = pygame.transform.scale(load_image('LEFT.png'), (int(175 / 800 * WINDOW_WIDTH),
+    LEFT = pygame.transform.scale(load_image('left.png'), (int(175 / 800 * WINDOW_WIDTH),
                                                            int(175 / 600 * WINDOW_HEIGHT)))
-    RIGHT = pygame.transform.scale(load_image('RIGHT.png'), (int(175 / 800 * WINDOW_WIDTH),
+    RIGHT = pygame.transform.scale(load_image('right.png'), (int(175 / 800 * WINDOW_WIDTH),
                                                              int(175 / 600 * WINDOW_HEIGHT)))
-    LEFT_HOVER = pygame.transform.scale(load_image('LEFT_HOVER.png'),
+    LEFT_HOVER = pygame.transform.scale(load_image('left_hover.png'),
                                         (int(175 / 800 * WINDOW_WIDTH),
                                          int(175 / 600 * WINDOW_HEIGHT)))
-    RIGHT_HOVER = pygame.transform.scale(load_image('RIGHT_HOVER.png'),
+    RIGHT_HOVER = pygame.transform.scale(load_image('right_hover.png'),
                                          (int(175 / 800 * WINDOW_WIDTH),
                                           int(175 / 600 * WINDOW_HEIGHT)))
     # Создаем платформу для отображения выбранной машинки.
@@ -94,19 +94,19 @@ def lobby(cache, name_car):
                          RIGHT, RIGHT_HOVER)
     # Объединяем кнопки в соответствующие группы для дальнейшей работы над ними.
     arrows = [LEFT_BUTTON, RIGHT_BUTTON]
-    message = f'starting in {max(0, ceil(25 - time))}'
-    with open('player.json', 'r', encoding='utf-8') as file:
+    with open('data/files/settings.json', 'r', encoding='utf-8') as file:
         name = json.load(file)['name'][0]
+    client.update_name(name)
     # Вот сюда список игроков!!!
-    players = [name] + ['savartom'] * 7
+    players = list(map(lambda el: el['name'], client.players))
+    time = client.options['time']
+    message = ''
+    if client.options['state'] == 'waiting' and time < 10 ** 9:
+        message = f'начало через {time} секунд'
     # Для вычисления нужных размеров полей никнеймов игроков.
     EX_LABEL = need_font(33).render('W' * 20, True, pygame.Color('white'))
     while True:
-        # Показываем ФПС или нет.
-        if FPS_COUNTER:
-            pygame.display.set_caption(f'FPS: {clock.get_fps(): .1f}')
-        else:
-            pygame.display.set_caption(f'Speed Racer')
+        pygame.display.set_caption(f'Speed Racer')
         # Размещаем объекты на экране.
         screen.blit(BACKGROUND.image, (-90, -360))
         screen.blit(DEMONSTRATION_SURFACE, DEMONSTRATION_RECT)
@@ -123,7 +123,9 @@ def lobby(cache, name_car):
             screen.blit(LABEL_NAME, (80, step_y))
             step_y += LABEL_NAME.get_height() + 40
         # Выводим сообщение сколько осталось до начала игры.
-        message = f'starting in {max(0, ceil(25 - time))}'
+        message = ''
+        if client.options['state'] == 'waiting' and time < 10 ** 9:
+            message = f'начало через {time} секунд'
         MESSAGE = need_font(26).render(message, True, pygame.Color('#ffffff'))
         MESSAGE_RECT = MESSAGE.get_rect(center=(50 + MESSAGE.get_width() // 2, 650))
         screen.blit(MESSAGE, MESSAGE_RECT)
@@ -139,10 +141,16 @@ def lobby(cache, name_car):
                 main_menu(cache, NAME_CARS[CURRENT_CAR])
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
+                    client.exit_the_game()
                     main_menu(cache, NAME_CARS[CURRENT_CAR])
             # Движение заднего фона по диагонали.
             if event.type == DIAGONAl_MOVE_EVENT:
                 BACKGROUND.update()
+            if event.type == CLIENT_UPDATE:
+                client.get_id()
+                client.get_options()
+                client.get_players()
+                players = list(map(lambda el: el['name'], client.players))
             # Меняем текущую машинку в зависимости от нажатой клавиши или
             # кнопки на экране.
             if event.type == pygame.MOUSEBUTTONDOWN and event.button in [1, 3]:
@@ -160,11 +168,11 @@ def lobby(cache, name_car):
                 if keys[pygame.K_RIGHT] or keys[pygame.K_d]:
                     CURRENT_CAR = (CURRENT_CAR + 1) % len(NAME_CARS)
                     demo_app = Platform(DEMONSTRATION_SURFACE, cache, NAME_CARS[CURRENT_CAR])
-            if event.type == WAITING:
+            if client.options['state'] == 'running':
                 # Запускаем игру.
-                play(cache, NAME_CARS[CURRENT_CAR])
+                play(client, cache, NAME_CARS[CURRENT_CAR])
                 return
-        time = pygame.time.get_ticks() * 0.001 - start_time
+        time = client.options['time']
         clock.tick()
         pygame.display.flip()
 
@@ -207,10 +215,7 @@ def main_menu(cache, name_car):
     buttons = [PLAY_BUTTON, QUIT_BUTTON, OPTIONS_BUTTON]
     while True:
         # Показываем ФПС или нет.
-        if FPS_COUNTER:
-            pygame.display.set_caption(f'FPS: {clock.get_fps(): .1f}')
-        else:
-            pygame.display.set_caption(f'Speed Racer')
+        pygame.display.set_caption(f'Speed Racer')
         # Размещаем объекты на экране.
         screen.blit(BACKGROUND.image, (-90, -360))
         screen.blit(MENU_BORDER, MENU_RECT)
@@ -230,8 +235,11 @@ def main_menu(cache, name_car):
                 # или же
                 # совершения определенных действий.
                 if PLAY_BUTTON.click():
+                    client = Client(None, (HOST, PORT))
                     # Запускаем лобби.
-                    lobby(cache, name_car)
+                    pygame.time.set_timer(CLIENT_UPDATE, 100)
+                    lobby(client, cache, name_car)
+                    pygame.time.set_timer(CLIENT_UPDATE, 0)
                     return
                 if OPTIONS_BUTTON.click():
                     # Запускаем окно настроек.

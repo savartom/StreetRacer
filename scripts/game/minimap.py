@@ -45,15 +45,15 @@ class Minimap:
     # Рисование миникарты на экран
     def draw(self):
         self.app.screen.blit(self.minimap, self.pos)
-        pos = self.app.player.pos * self.tile_size / TILE_SIZE
-        pos = pos + vec2(2.5) + self.pos
-        color = STACKED_SPRITE_ATTRIBUTES[self.app.player.name]['color']
-        pygame.draw.ellipse(self.app.screen, pygame.Color(color), (*pos, 10, 10), 0)
-        pygame.draw.ellipse(self.app.screen, pygame.Color('black'), (*pos, 10, 10), 2)
 
         for player in self.app.players.values():
             pos = player.pos * self.tile_size / TILE_SIZE
             pos = pos + vec2(2.5) + self.pos
             color = STACKED_SPRITE_ATTRIBUTES[player.name]['color']
             pygame.draw.ellipse(self.app.screen, pygame.Color(color), (*pos, 10, 10), 0)
-            #pygame.draw.ellipse(self.app.screen, pygame.Color('grey'), (*pos, 10, 10), 2)
+
+        pos = self.app.player.pos * self.tile_size / TILE_SIZE
+        pos = pos + vec2(2.5) + self.pos
+        color = STACKED_SPRITE_ATTRIBUTES[self.app.player.name]['color']
+        pygame.draw.ellipse(self.app.screen, pygame.Color(color), (*pos, 10, 10), 0)
+        pygame.draw.ellipse(self.app.screen, pygame.Color('black'), (*pos, 10, 10), 2)

@@ -2,9 +2,14 @@ import pygame
 import os
 import sys
 import socket
+import csv
 
 # Инициализируем pygame
 pygame.init()
+# Загружаем фоновую музыку
+pygame.mixer.music.load('data/music/background_music.mp3')
+# Запускаем фоновую музыку
+pygame.mixer.music.play(loops=-1, start=30)
 
 
 # Функция для загрузки изображений.
@@ -41,6 +46,14 @@ def get_local_ip():
     return local_ip
 
 
+# Функция для получения ip и порта
+def get_host_port():
+    with open('data/files/host_and_port.csv', encoding='utf-8') as csvfile:
+        reader = csv.reader(csvfile, delimiter=';', quotechar='"')
+        host, port = list(reader)[0]
+    return host, int(port)
+
+
 # Функция для возврата нужного размера шрифта.
 def need_font(size):
-    return pygame.font.Font(load_font('Gameplay.ttf'), size)
+    return pygame.font.Font(load_font('Minecraft Rus NEW.otf'), size)

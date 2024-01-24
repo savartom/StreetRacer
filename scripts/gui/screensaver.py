@@ -10,6 +10,7 @@ pygame.init()
 size = width, height = WINDOW_SIZE * 2
 screen = pygame.display.set_mode(size)
 pygame.display.set_caption('Speed Racer')
+pygame.display.set_icon(load_image('logo.png'))
 FPS = 18
 start_fon = pygame.sprite.Group()
 

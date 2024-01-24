@@ -56,7 +56,7 @@ class Options:
                                borderColour=pygame.Color('white'),
                                textColour=pygame.Color('yellow'))
         # Получаем текущее имя игрока.
-        with open('player.json', 'r', encoding='utf-8') as file:
+        with open('data/files/settings.json', 'r', encoding='utf-8') as file:
             name = json.load(file)['name'][0]
         # Устанавливаем текущее имя в поле никнейм.
         self.textbox.setText(name)
@@ -106,6 +106,7 @@ class Options:
             if event.type == pygame.MOUSEBUTTONDOWN:
                 if self.button_fps_check.click():
                     self.fps_counter = not self.fps_counter
+        pygame.mixer.music.set_volume(self.slider.getValue() / 100)
         pygame_widgets.update(events)
         # Ограничение по длине имени 20.
         if len(self.textbox.getText()) > 20:
@@ -116,17 +117,13 @@ class Options:
     def change_name(self):
         self.name = self.textbox.getText()
         player = {'name': [self.name]}
-        with open('player.json', 'w') as file:
+        with open('data/files/settings.json', 'w') as file:
             json.dump(player, file, ensure_ascii=True)
         return True
 
     # Рисование объектов
     def draw(self):
-        # Показываем ФПС или нет.
-        if self.fps_counter:
-            pygame.display.set_caption(f'FPS: {self.clock.get_fps(): .1f}')
-        else:
-            pygame.display.set_caption(f'Speed Racer')
+        pygame.display.set_caption(f'Speed Racer')
         # Заполняем фоновым цветом
         self.screen.fill(self.background)
         # Размещаем надписи
@@ -147,7 +144,7 @@ class Options:
 
     # Функция нужна, чтобы установить корректный никнейм в поле ввода для редактиовоания имени.
     def start(self):
-        with open('player.json', 'r', encoding='utf-8') as file:
+        with open('data/files/settings.json', 'r', encoding='utf-8') as file:
             name = json.load(file)['name'][0]
         self.textbox.setText(name)
 
