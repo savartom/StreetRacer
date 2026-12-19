@@ -16,7 +16,8 @@ STEP = 1 / HZ
 class App:
     def __init__(self, client, cache, name_car, fps_counter, sound, map_name='green_forest'):
         self.client = client
-        client.set_app(self)
+        if client:
+            client.set_app(self)
         self.screen = pygame.display.set_mode(WINDOW_SIZE * 2)
         self.renderer = Renderer()
         self.clock = pygame.time.Clock()
@@ -37,10 +38,12 @@ class App:
         self.state = 'beginning'
         self.time = self.accumulator = self.network_time = 0.0
         self.delta_time = STEP * 1000
+        self.countdown = 10 if client else 3
         self.ticks = 0
         self.scene = Scene(self, map_name)
         self.camera.update()
-        client.update(self.player)
+        if client:
+            client.update(self.player)
         pygame.display.set_caption('Speed Racer')
 
     def advance(self, elapsed):
@@ -50,15 +53,16 @@ class App:
             self.accumulator -= STEP
             self.ticks += 1
             self.time = self.ticks * STEP
-            if self.state == 'beginning' and self.ticks >= 10 * HZ:
+            if self.state == 'beginning' and self.ticks >= self.countdown * HZ:
                 self.state = 'running'
                 self.time = self.ticks = 0
             self.player.update()
             if self.state == 'running' and self.number_of_laps > self.max_number_of_laps:
-                self.client.finish()
+                if self.client:
+                    self.client.finish()
                 self.state = 'ending'
         self.network_time += elapsed
-        if self.network_time >= 0.1:
+        if self.client and self.network_time >= 0.1:
             self.network_time %= 0.1
             self.client.update(self.player)
 
@@ -77,8 +81,9 @@ class App:
                         return True
                 self.advance(self.clock.tick(120) / 1000)
                 self.render()
-                if self.time >= 410:
+                if self.client and self.time >= 410:
                     return True
         finally:
-            self.client.exit_the_game()
+            if self.client:
+                self.client.exit_the_game()
 

@@ -56,7 +56,7 @@ class Options:
                                borderColour=pygame.Color('white'),
                                textColour=pygame.Color('yellow'))
         # Получаем текущее имя игрока.
-        with open('data/files/settings.json', 'r', encoding='utf-8') as file:
+        with open(PROFILE if os.path.exists(PROFILE) else 'data/files/settings.json', 'r', encoding='utf-8') as file:
             name = json.load(file)['name'][0]
         # Устанавливаем текущее имя в поле никнейм.
         self.textbox.setText(name)
@@ -118,7 +118,7 @@ class Options:
     def change_name(self):
         self.name = self.textbox.getText()
         player = {'name': [self.name]}
-        with open('data/files/settings.json', 'w') as file:
+        with open(PROFILE, 'w') as file:
             json.dump(player, file, ensure_ascii=True)
         return True
 
@@ -145,7 +145,7 @@ class Options:
 
     # Функция нужна, чтобы установить корректный никнейм в поле ввода для редактиовоания имени.
     def start(self):
-        with open('data/files/settings.json', 'r', encoding='utf-8') as file:
+        with open(PROFILE if os.path.exists(PROFILE) else 'data/files/settings.json', 'r', encoding='utf-8') as file:
             name = json.load(file)['name'][0]
         self.textbox.setText(name)
 

@@ -62,12 +62,12 @@ class GameInterface:
         # Сообщение по центру
         message = ''
         if self.app.state == 'beginning':
-            message = f'{max(1, ceil(10 - self.app.time))}'
+            message = f'{max(1, ceil(self.app.countdown - self.app.time))}'
         elif self.app.time < 1:
             message = 'ПОЕХАЛИ'
         elif self.app.state == 'ending':
             place = {1: '1-ый', 2: '2-ой', 3: '3-ий', 4: '4-ый',
-                     5: '5-ый', 6: '6-ой', 7: '7-ой', 8: '8-ой'}[self.app.client.place]
+                     5: '5-ый', 6: '6-ой', 7: '7-ой', 8: '8-ой'}.get(self.app.client.place, 'ФИНИШ') if self.app.client else 'ФИНИШ'
             message = f'{place}'
         self.blit(self.message['font'], message,
                   self.message['pos'], self.message['offset'], True)

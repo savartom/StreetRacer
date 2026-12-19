@@ -12,6 +12,7 @@ class Client:
         # Создаём сокет
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         # Подключаемся к айпи адресу сервера
+        self.sock.settimeout(3)
         self.sock.connect(address)
         # Список для хранения данных об игроках
         self.players = []

@@ -1,3 +1,5 @@
+from scripts.gui.garage import garage
+from scripts.gui.authorization import authorization
 import json
 
 import pygame
@@ -34,9 +36,7 @@ def play(client, cache, name_car):
     global FPS_COUNTER, SOUND
     # Создаем объект класса Арр и запускаем игровой цикл.
     app = App(client, cache, name_car, FPS_COUNTER, SOUND)
-    while not app.run():
-        ...
-    del app
+    app.run()
     # После завершения игры возвращаемся в главное меню.
 
 
@@ -45,8 +45,7 @@ def options(cache, name_car):
     global SOUND, FPS_COUNTER
     # Запускаем основной цикл.
     OPTIONS_APP.start()
-    while OPTIONS_APP.run():
-        ...
+    OPTIONS_APP.run()
     # После закрытия окна настроек возвращаемся в главное меню.
     SOUND = OPTIONS_APP.slider.getValue()
     FPS_COUNTER = OPTIONS_APP.fps_counter
@@ -92,7 +91,7 @@ def lobby(client, cache, name_car):
                          RIGHT, RIGHT_HOVER)
     # Объединяем кнопки в соответствующие группы для дальнейшей работы над ними.
     arrows = [LEFT_BUTTON, RIGHT_BUTTON]
-    with open('data/files/settings.json', 'r', encoding='utf-8') as file:
+    with open(PROFILE if os.path.exists(PROFILE) else 'data/files/settings.json', 'r', encoding='utf-8') as file:
         name = json.load(file)['name'][0]
     client.update_name(name)
     # Вот сюда список игроков!!!
@@ -190,64 +189,46 @@ def main_menu(cache, name_car):
                      4)
     # Создаем надписи и кнопки нужных размеров.
     MENU_RECT = MENU_BORDER.get_rect(center=(WINDOW_WIDTH, WINDOW_WIDTH * 0.2))
-    PLAY_BUTTON = ButtonEllipse(pygame.Color('grey'),
-                                (WINDOW_WIDTH, MENU_RECT.bottom + 100),
-                                'Играть',
-                                need_font(55),
-                                pygame.Color('#09b2c2'),
-                                pygame.Color('#00416a'))
-    OPTIONS_BUTTON = ButtonEllipse(pygame.Color('grey'),
-                                   (WINDOW_WIDTH,
-                                    PLAY_BUTTON.rect.bottom + 75),
-                                   'Настройки',
-                                   need_font(55),
-                                   pygame.Color('#09b2c2'),
-                                   pygame.Color('#00416a'))
-    QUIT_BUTTON = ButtonEllipse(pygame.Color('grey'),
-                                (WINDOW_WIDTH,
-                                 OPTIONS_BUTTON.rect.bottom + 75),
-                                'Выход',
-                                need_font(55),
-                                pygame.Color('#09b2c2'),
-                                pygame.Color('#00416a'))
-    buttons = [PLAY_BUTTON, QUIT_BUTTON, OPTIONS_BUTTON]
+    buttons = [ButtonEllipse('grey', (600, y), label, need_font(44), '#00416a', 'white')
+               for y, label in zip((245, 350, 455, 560),
+                                   ('Одиночная', 'По сети', 'Настройки', 'Выход'))]
+    error = None
     while True:
-        # Показываем ФПС или нет.
-        pygame.display.set_caption(f'Speed Racer')
-        # Размещаем объекты на экране.
         screen.blit(BACKGROUND.image, (-90, -360))
         screen.blit(MENU_BORDER, MENU_RECT)
         screen.blit(MENU_LABEL, (MENU_RECT.x + 10, MENU_RECT.y + 10))
-        # Обработка действий над кнопками.
         for button in buttons:
             button.hover()
             button.update(screen)
-        # Просмотр событий.
+        if error:
+            screen.blit(error, error.get_rect(center=(600, 660)))
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
-                pygame.quit()
-                sys.exit()
-            if event.type == pygame.MOUSEBUTTONDOWN and event.button in [1, 3]:
-                # Обработка нажатых клавиш
-                # для открытия соответствующих окон
-                # или же
-                # совершения определенных действий.
-                if PLAY_BUTTON.click():
-                    client = Client(None, (HOST, PORT))
-                    # Запускаем лобби.
-                    pygame.time.set_timer(CLIENT_UPDATE, 100)
-                    name_car = lobby(client, cache, name_car)
-                    pygame.time.set_timer(CLIENT_UPDATE, 0)
-                    break
-                if OPTIONS_BUTTON.click():
-                    # Запускаем окно настроек.
-                    options(cache, name_car)
-                    break
-                if QUIT_BUTTON.click():
-                    # Завершение работы приложения.
-                    pygame.quit()
-                    sys.exit()
+                raise SystemExit
             if event.type == DIAGONAl_MOVE_EVENT:
                 BACKGROUND.update()
+            if event.type == pygame.KEYDOWN and event.key == pygame.K_RETURN:
+                name_car = garage(cache, name_car, play)
+                break
+            if event.type != pygame.MOUSEBUTTONDOWN or event.button != 1:
+                continue
+            error = None
+            if buttons[0].rect.collidepoint(event.pos):
+                name_car = garage(cache, name_car, play)
+            elif buttons[1].rect.collidepoint(event.pos):
+                if authorization():
+                    try:
+                        client = Client(None, (HOST, PORT))
+                        pygame.time.set_timer(CLIENT_UPDATE, 100)
+                        name_car = lobby(client, cache, name_car)
+                    except (OSError, ValueError):
+                        error = need_font(28).render('Нет связи с сервером', True, 'white')
+                    finally:
+                        pygame.time.set_timer(CLIENT_UPDATE, 0)
+            elif buttons[2].rect.collidepoint(event.pos):
+                options(cache, name_car)
+            elif buttons[3].rect.collidepoint(event.pos):
+                raise SystemExit
+            break
         clock.tick(60)
         pygame.display.flip()

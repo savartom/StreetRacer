@@ -4,6 +4,9 @@ import sys
 import socket
 import csv
 
+PROFILE = 'data/files/local.json'
+
+
 def start_music():
     if pygame.mixer.get_init():
         pygame.mixer.music.load('data/music/background_music.mp3')

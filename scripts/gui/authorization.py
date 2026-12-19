@@ -34,7 +34,9 @@ def authorization():
                              'Продолжить',
                              need_font(65), pygame.Color('#e6e6fa'), pygame.Color('#ffffff'))
     # Основной цикл.
+    clock = pygame.time.Clock()
     while True:
+        clock.tick(60)
         screen.fill(pygame.Color('#09b2c2'))
         # Просмотр всех событий
         for event in pygame.event.get():
@@ -49,18 +51,20 @@ def authorization():
                 if button_next.click():
                     if len(text) != 0:
                         player = {'name': [text]}
-                        with open('data/files/settings.json', 'w') as file:
+                        with open(PROFILE, 'w') as file:
                             json.dump(player, file, ensure_ascii=True)
                         return True
             if event.type == pygame.KEYDOWN:
                 # Проверяем нажат ли ENTER и введен ли текст в соответствующее поле
                 # ввода. В зависимости от этого сохраняем никнейм в json файл и переходим к
                 # следующему окну.
+                if event.key == pygame.K_ESCAPE:
+                    return False
                 key_p = pygame.key.get_pressed()
                 if key_p[pygame.K_RETURN]:
                     if len(text) != 0:
                         player = {'name': [text]}
-                        with open('data/files/settings.json', 'w') as file:
+                        with open(PROFILE, 'w') as file:
                             json.dump(player, file, ensure_ascii=True)
                         return True
                 if key_p[pygame.K_BACKSPACE]:
