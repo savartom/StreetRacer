@@ -23,7 +23,7 @@ def set_mode(full):
         settings['fullscreen'] = False
         save()
     settings['fullscreen'] = full
-    viewport = screen.get_rect().fit(display.get_rect())
+    viewport = display.get_rect()
     display.fill('black')
 
 
