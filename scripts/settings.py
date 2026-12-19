@@ -176,6 +176,7 @@ MAP_ATTRIBUTES = {
         'number_of_laps': 3,
         'background': '#639809',
         'number_layers': 8,
+        'checkpoints': [(11.5, 17), (16, 1), (8, 4), (1, 10)],
         'finish_line': [1, 13.6],
         'objects': ['birch', 'oak'],
         'barrier_mask_layer': -1,

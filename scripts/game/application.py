@@ -3,6 +3,7 @@ import pygame
 
 from scripts.settings import MAP_ATTRIBUTES, WINDOW_SIZE
 from scripts.game.camera import Camera
+from scripts.game.physics import Track
 from scripts.game.game_interface import GameInterface
 from scripts.game.minimap import Minimap
 from scripts.game.player import Player
@@ -22,7 +23,7 @@ class App:
         self.renderer = Renderer()
         self.clock = pygame.time.Clock()
         self.cache = cache
-        self.main_group = pygame.sprite.LayeredUpdates()
+        self.main_group = pygame.sprite.Group()
         self.tile_group = pygame.sprite.Group()
         self.collision_group = pygame.sprite.Group()
         self.camera = Camera()
@@ -37,16 +38,18 @@ class App:
         self.minimap = Minimap(self, map_name)
         self.state = 'beginning'
         self.time = self.accumulator = self.network_time = 0.0
-        self.delta_time = STEP * 1000
         self.countdown = 10 if client else 3
         self.ticks = 0
         self.scene = Scene(self, map_name)
+        self.track = Track(self)
         self.camera.update()
         if client:
             client.update(self.player)
         pygame.display.set_caption('Speed Racer')
 
-    def advance(self, elapsed):
+    def advance(self, elapsed, keys=None):
+        if keys is None:
+            keys = pygame.key.get_pressed()
         # Bound catch-up after a window drag or breakpoint.
         self.accumulator += min(elapsed, 0.1)
         while self.accumulator + 1e-10 >= STEP:
@@ -56,7 +59,7 @@ class App:
             if self.state == 'beginning' and self.ticks >= self.countdown * HZ:
                 self.state = 'running'
                 self.time = self.ticks = 0
-            self.player.update()
+            self.player.step(STEP, keys)
             if self.state == 'running' and self.number_of_laps > self.max_number_of_laps:
                 if self.client:
                     self.client.finish()

@@ -1,0 +1,75 @@
+"""World-space contacts. All distances are map pixels, all times seconds."""
+import math
+from functools import lru_cache
+
+import pygame
+from pygame.math import Vector2 as Vec
+
+from scripts.settings import TILE_SIZE
+
+
+@lru_cache(maxsize=720)
+def body(surface, degrees):
+    return pygame.mask.from_surface(pygame.transform.rotate(surface, degrees))
+
+
+class Track:
+    def __init__(self, app):
+        self.app = app
+        self.pad = Vec(TILE_SIZE, TILE_SIZE)
+        size = ((app.scene.width + 2) * TILE_SIZE, (app.scene.height + 2) * TILE_SIZE)
+        self.walls = pygame.Mask(size)
+        for obj in app.collision_group:
+            if obj is app.player:
+                continue
+            mask = self.shape(obj)
+            self.walls.draw(mask, self.offset(obj.pos + self.pad, mask))
+
+    @staticmethod
+    def shape(obj):
+        return body(obj.cache[obj.name]['footprint'], round(obj.rot) % 360)
+
+    @staticmethod
+    def offset(pos, mask):
+        w, h = mask.get_size()
+        return round(pos.x - w / 2), round(pos.y - h / 2)
+
+    def contact(self, pos, mask):
+        x, y = self.offset(pos + self.pad, mask)
+        if self.walls.overlap(mask, (x, y)):
+            return self.walls, x, y
+        for other in self.app.players.values():
+            if other.pos.distance_squared_to(pos) < 120 ** 2:
+                target = self.shape(other)
+                ox, oy = self.offset(other.pos + self.pad, target)
+                if target.overlap(mask, (x - ox, y - oy)):
+                    return target, x - ox, y - oy
+        return None
+
+    def move(self, car, dt):
+        mask = self.shape(car)
+        # Sample at most two pixels apart, including at maximum speed.
+        distance = car.velocity.length() * dt
+        steps = max(1, math.ceil(distance / 2))
+        for _ in range(steps):
+            delta = car.velocity * (dt / steps)
+            candidate = car.pos + delta
+            hit = self.contact(candidate, mask)
+            if not hit:
+                car.pos = candidate
+                continue
+            target, x, y = hit
+            area = target.overlap_area
+            normal = Vec(area(mask, (x - 2, y)) - area(mask, (x + 2, y)),
+                         area(mask, (x, y - 2)) - area(mask, (x, y + 2)))
+            if not normal:
+                car.velocity *= 0
+                break
+            normal.normalize_ip()
+            impact = car.velocity.dot(normal)
+            if impact < 0:
+                car.velocity -= 1.18 * impact * normal
+            slide = delta - normal * delta.dot(normal)
+            if not self.contact(car.pos + slide, mask):
+                car.pos += slide
+

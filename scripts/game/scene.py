@@ -1,5 +1,6 @@
 import pytmx
-from scripts.game.stacked_sprite import *
+from scripts.game.stacked_sprite import StackedSprite
+from scripts.settings import MAP_ATTRIBUTES, TILE_SIZE, vec2
 from scripts.game.tile import Tile
 from random import Random
 
@@ -59,16 +60,4 @@ class Scene:
         pos = vec2(self.attr['player_position'][self.app.client.get_id() if self.app.client else 0]) * TILE_SIZE
         # Положение финиша
         self.app.player.finish_line = vec2(self.attr['finish_line']) * TILE_SIZE
-        # Смещение камеры
-        self.app.player.camera_offset = pos
-        # Положение игрока
         self.app.player.pos = pos
-        # Поворачиваем игрока в нужном направление
-        self.app.player.rotate(math.pi)
-        # Запоминаем состояние
-        self.app.player.remember()
-        # Запоминаем состояние второй раз
-        self.app.player.remember()
-        # Костыль, который исправляет баг "разбитой машины"
-        self.app.player.return_back()
-        self.app.player.remember()

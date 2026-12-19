@@ -29,28 +29,9 @@ class Tile(pygame.sprite.Sprite):
         self.screen_pos = vec2(0)
 
     # Перемещение спрайта
-    def transform(self):
-        pos = self.pos - self.camera.offset
-        pos = pos.rotate_rad(self.camera.angle)
-        pos.y += PLAYER_OFFSET - self.app.player.acceleration_offset
-        self.screen_pos = pos + CENTER
-
-    # Получение угла поворота
     def get_angle(self):
-        # Вычисляем угол в градусах
-        self.angle = -math.degrees(self.camera.angle) // self.viewing_angle
-        # Преобразуем угол в число в диапазоне [0;NUMBER_ANGLES)
-        self.angle = int(self.angle % NUMBER_ANGLES) % NUMBER_ANGLES
+        self.angle = round(-math.degrees(self.camera.angle)) % 360
 
-    # Получение изображения
     def get_image(self):
-        # Получаем изображение
         self.image = self.rotated_sprites[self.angle]
-        # Меняем размеры спрайта
         self.rect = self.image.get_rect(center=self.screen_pos)
-
-    # Изменение спрайта
-    def update(self):
-        self.transform()
-        self.get_angle()
-        self.get_image()

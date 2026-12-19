@@ -76,13 +76,13 @@ class Client:
                 if player['id'] not in self.app.players.keys():
                     name, pos, rot, car = player['name'], vec2(player['pos']), player['rot'], player['car']
                     if car != '':
-                        self.app.players[player['id']] = StackedSprite(self.app, car, pos, rot)
+                        self.app.players[player['id']] = StackedSprite(self.app, car, pos / TILE_SIZE, rot)
                 # Иначе обновляем положение игрока
                 else:
                     player_id, pos, rot = player['id'], vec2(player['pos']), player['rot']
                     self.app.players[player_id].pos = pos
                     self.app.players[player_id].rot = rot
-        all_id = map(lambda el: el['id'], self.players)
+        all_id = {el['id'] for el in self.players}
         del_id = []
         for player_id in self.app.players.keys():
             if player_id not in all_id:

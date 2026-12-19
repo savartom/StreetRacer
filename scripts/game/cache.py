@@ -85,7 +85,6 @@ class Cache:
             'rotated_sprites': Views(self.pool, partial(stack, layers, scale),
                                      5 if name in ('oak', 'birch') else 1),
             'footprint': footprint,
-            'masks': {0: pygame.mask.from_surface(footprint)},
         }
 
     def load_map(self, name, attrs):
