@@ -1,0 +1,84 @@
+"""Seeded scenery shared by the Tiled forest and procedural circuits."""
+from random import Random
+import pygame as pg
+from scripts.settings import TILE_SIZE
+from scripts.game.stacked_sprite import StackedSprite
+
+
+def decorate(app, ground):
+    rng = Random(app.map_name)
+    w, h = ground.get_size()
+    scene = app.scene
+    generated = hasattr(scene, 'course')
+    grass = ground.map_rgb(pg.Color('#668837' if generated else app.background))
+    def field(x, y):
+        return 0 <= x < w and 0 <= y < h and ground.get_at_mapped((x,y)) == grass
+
+    def place(kind, x, y, angle=0):
+        obj = StackedSprite(app, kind, pg.Vector2(x,y)/TILE_SIZE, angle)
+        app.collision_group.remove(obj)
+
+    if generated:
+        for x in range(60, w-60, 113):
+            for y in range(60, h-60, 113):
+                u,v = x+rng.randrange(-27,28), y+rng.randrange(-27,28)
+                if not all(field(u+i,v+j) for i,j in [(0,0),(-45,0),(45,0),(0,-45),(0,45)]):
+                    continue
+                if scene.free:
+                    if min(u,v,w-u,h-v)<155:
+                        place('pine',u,v,rng.randrange(360))
+                    continue
+                kind = rng.choice(('pine','pine','pine','rock','birch','oak','maple'))
+                place(kind,u,v,rng.randrange(360))
+        for x,y in scene.cones:
+            place('cone',x,y)
+        for side in (-1,1):
+            x = int(scene.course.points[0][0] + side*(scene.course.width/2+56))
+            for y in (1250,1510):
+                place('flag',x,y,0 if side<0 else 180)
+            if not scene.free:
+                place('tent',x+side*95,1030,90)
+                for y in (1490,1565,1640):
+                    place('tire',x,y,90)
+        if not scene.free:
+            line=list(scene.course.samples())
+            for i in range(len(line)):
+                pt=line[i]
+                normal=(line[(i+1)%len(line)]-line[i-1]).normalize().rotate(90)
+                for sign in (-1,1):
+                    edge=pt+normal*sign*(scene.course.width/2-5)
+                    next_pt = line[(i+1)%len(line)]
+                    n2 = (line[(i+2)%len(line)]-pt).normalize().rotate(90)
+                    end = next_pt+n2*sign*(scene.course.width/2-5)
+                    a,b = normal*6,n2*6
+                    pg.draw.polygon(ground, '#f2e7ca' if (i//4)%2 else '#dc5340',
+                                    (edge-a,edge+a,end+b,end-b))
+    else:
+        for x in (68,370):
+            for y in (2980,3180):
+                place('flag',x,y)
+    # Tiny clusters of meadow flowers, grasses and flecks of aggregate.
+    for _ in range(26000):
+        x,y=rng.randrange(w),rng.randrange(h)
+        if field(x,y):
+            c=rng.choice(('#709449','#799d42','#527d43','#81a740'))
+            ground.fill(c,(x,y,rng.randrange(5,20),4))
+            ground.fill(c,(x+4,y-4,5,4))
+            if rng.randrange(9)==0:
+                ground.fill(rng.choice(('#ffca49','#fff1c6','#fc8965')),(x+4,y-7,4,4))
+        elif generated and scene.asphalt.get_at((x,y)) and ground.get_at((x,y))[:3]==(80,84,97):
+            ground.fill(rng.choice(('#585b67','#484c5a')),(x,y,5,3))
+    if not generated:
+        for x in (-65, w+65):
+            for y in range(0,h,115):
+                place(rng.choice(('pine','oak','birch')),x,y,rng.randrange(360))
+    for obj in app.main_group:
+        if obj.name in ('oak','maple','pine','birch','tent'):
+            x,y=obj.pos
+            # Shadows stay fixed to the terrain while the camera turns.
+            if not field(int(x),int(y)):
+                continue
+            for i in range(6):
+                if field(int(x)+i*7+30,int(y)+i*6):
+                    pg.draw.ellipse(ground,'#385a40',(x-30+i*7,y-24+i*6,59,48))
+    pg.draw.rect(ground,pg.Color('#668837' if generated else app.background),ground.get_rect(),2)

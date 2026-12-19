@@ -48,6 +48,24 @@ class Track:
                     return target, x - ox, y - oy
         return None
 
+    def can_turn(self, car):
+        mask = self.shape(car)
+        hit = self.contact(car.pos, mask)
+        if not hit:
+            return True
+        target, x, y = hit
+        area = target.overlap_area
+        n = Vec(area(mask,(x-3,y))-area(mask,(x+3,y)),
+                area(mask,(x,y-3))-area(mask,(x,y+3)))
+        if n:
+            n.normalize_ip()
+            for step in (1, 2):
+                new = car.pos + n*step
+                if not self.contact(new, mask):
+                    car.pos = new
+                    return True
+        return False
+
     def move(self, car, dt):
         mask = self.shape(car)
         # Sample at most two pixels apart, including at maximum speed.
@@ -68,7 +86,15 @@ class Track:
                 car.velocity *= 0
                 break
             normal.normalize_ip()
+            # Leave clearance for steering on the next step, including glancing hits.
+            for separation in (2.5, 1.0):
+                safe = car.pos + normal * separation
+                if not self.contact(safe, mask):
+                    car.pos = safe
+                    break
             impact = car.velocity.dot(normal)
+            if impact < -80:
+                self.app.effects.impact(car.pos-normal*20, normal, self.app.time)
             if impact < 0:
                 restitution = car.motion.profile.bounce * min(1, -impact / 160)
                 car.velocity -= (1 + restitution) * impact * normal
@@ -81,5 +107,5 @@ class Track:
             if not self.contact(car.pos + slide, mask):
                 car.pos += slide
             else:
-                car.velocity.update(0, 0)
+                car.velocity -= normal * car.velocity.dot(normal)
                 break

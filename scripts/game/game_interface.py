@@ -16,14 +16,14 @@ class GameInterface:
         self.app = app
         self.small = need_font(23)
         # Количество кругов
-        self.laps = {'pos': vec2(10, 10), 'font': need_font(50), 'offset': vec2(3)}
+        self.laps = {'pos': vec2(32, 24), 'font': need_font(30), 'offset': vec2(3)}
         # Время с начала гонки
-        self.time = {'pos': vec2(10, 70), 'font': need_font(30), 'offset': vec2(2)}
+        self.time = {'pos': vec2(32, 64), 'font': need_font(24), 'offset': vec2(2)}
         self.race_time = 0
         # Количество кадров в секунду
         self.fps = {'pos': vec2(945, 10), 'font': need_font(40), 'offset': vec2(2.5)}
         # Скорость
-        self.speed = {'pos': vec2(900, 650), 'font': need_font(50), 'offset': vec2(3)}
+        self.speed = {'pos': vec2(958, 645), 'font': need_font(36), 'offset': vec2(3)}
         # Сообщение по центру
         self.message = {'pos': vec2(600, 380), 'font': need_font(180), 'offset': vec2(10)}
 
@@ -37,19 +37,26 @@ class GameInterface:
 
     # Отрисовка всех элиментов
     def draw(self):
+        screen = self.app.screen
+        for rect in ((16,16,226,88),(930,629,254,64)):
+            screen.fill('#142033',rect)
+            screen.fill('#76eedc',(rect[0],rect[1],5,rect[3]))
         if self.app.opponent:
-            self.blit(self.small, self.app.opponent.status(self.app), (600, 100), (2, 2), True)
+            screen.fill('#142033',(385,16,430,45))
+            self.blit(self.small, self.app.opponent.status(self.app), (600, 39), (2, 2), True)
         if pygame.time.get_ticks() < self.app.notice_until:
             value = self.app.renderer.projection.value
-            self.blit(self.small, f'Камера {value:.0f}%', (600, 42), (2, 2), True)
+            self.blit(self.small, f'Камера {value:.0f}%', (600, 88), (2, 2), True)
         # Количество кругов
-        laps = min(self.app.number_of_laps, self.app.max_number_of_laps)
+        laps = max(1, min(self.app.number_of_laps, self.app.max_number_of_laps))
         self.blit(self.laps['font'], 'Полигон' if self.app.free else f'Круг {laps}/{self.app.max_number_of_laps}',
                   self.laps['pos'], self.laps['offset'])
 
         # Время с начала гонки
         if self.app.state == 'running':
-            self.race_time = int(self.app.time * 100)
+            self.race_time = round(self.app.time * 100)
+        elif self.app.state == "ending":
+            self.race_time = round(self.app.finish_time * 100)
         if self.app.state != 'beginning':
             m, s, ms = self.race_time // 6000, self.race_time % 6000 // 100, self.race_time % 100
             self.blit(self.time['font'], f'{m // 10}{m % 10}:{s // 10}{s % 10}:{ms // 10}{ms % 10}',

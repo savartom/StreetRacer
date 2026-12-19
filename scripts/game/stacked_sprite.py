@@ -29,7 +29,7 @@ class StackedSprite(pygame.sprite.Sprite):
         self.screen_pos = vec2()
         self.rot = rot
         self.radius = math.ceil(vec2(self.cache[name]['footprint'].get_size()).length() / 2 +
-                                (160 if name in ('oak', 'birch') else 16))
+                                (160 if name in ('oak', 'birch', 'maple', 'pine', 'tent', 'flag') else 16))
 
     def get_angle(self):
         self.angle = round(self.rot - math.degrees(self.camera.angle)) % 360

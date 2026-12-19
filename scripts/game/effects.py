@@ -8,8 +8,14 @@ class Effects:
     def __init__(self):
         self.marks = deque(maxlen=240)
         self.puffs = deque(maxlen=45)
+        self.sparks = deque(maxlen=50)
         self.last = None
         self.rng = random.Random(86)
+
+    def impact(self, point, normal, now):
+        for i in range(10):
+            direction = normal.rotate(self.rng.uniform(-85,85))
+            self.sparks.append((point, direction * self.rng.uniform(40,250), now))
 
     def update(self, car, now):
         dirt = car.motion.surface != 'asphalt'
@@ -31,6 +37,24 @@ class Effects:
             rel = (p-app.camera.offset).rotate_rad(app.camera.angle)
             if rel.y < 140:
                 return renderer.projection.project(rel)[0]
+        if not app.free:
+            # Small leaves move across the verge, anchored in track coordinates.
+            for i in range(28):
+                t = app.time + i*11
+                world = pg.Vector2((i*97+t*9-app.camera.offset.x)%720-360,
+                                   (i*163+t*4-app.camera.offset.y)%720-360)
+                pos = project(app.camera.offset+world)
+                if pos is not None:
+                    pos.y -= 90 - (t*23)%90
+                    color = ('#f39c38','#db6b30','#d4ce59')[i%3]
+                    renderer.target.fill(color,(pos.x,pos.y,2+int(t*4)%3,2))
+        for point, velocity, birth in self.sparks:
+            age = app.time-birth
+            if 0 <= age < .32:
+                start = project(point+velocity*age)
+                end = project(point+velocity*(age+.037))
+                if start is not None and end is not None:
+                    pg.draw.line(renderer.target, '#ffefac' if age < .13 else '#ff922e', start, end, 2)
         for a,b in self.marks:
             x,y = project(a),project(b)
             if x is not None and y is not None:

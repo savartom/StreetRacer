@@ -6,7 +6,7 @@ from scripts.game.course import TrainingScene
 from scripts.settings import MAP_ATTRIBUTES, WINDOW_SIZE
 from scripts.game.camera import Camera
 from scripts.game.effects import Effects
-from scripts.game.opponents import Ghost, Rival
+from scripts.game.opponents import Ghost
 from scripts.game.physics import Track
 from scripts.game.game_interface import GameInterface
 from scripts.game.minimap import Minimap
@@ -20,6 +20,8 @@ STEP = 1 / HZ
 
 class App:
     def __init__(self, client, cache, name_car, fps_counter, sound, map_name='green_forest'):
+        self.map_name, _, self.mode = map_name.partition(':')
+        map_name = self.map_name
         self.client = client
         if client:
             client.set_app(self)
@@ -48,13 +50,13 @@ class App:
         self.countdown = 10 if client else 3
         self.ticks = 0
         self.scene = (Scene(self, map_name) if map_name in MAP_ATTRIBUTES
-                      else TrainingScene(self, self.free))
+                      else TrainingScene(self, self.free, technical=map_name == 'pass'))
         self.minimap = Minimap(self, map_name)
         self.track = Track(self)
         self.opponent = None
-        if map_name in ('duel', 'ghost'):
+        if self.mode in ('personal', 'overall'):
             self.max_number_of_laps = 1
-            self.opponent = Rival(self) if map_name == 'duel' else Ghost(self)
+            self.opponent = Ghost(self)
         self.camera.update()
         if client:
             client.update(self.player)
@@ -99,7 +101,9 @@ class App:
                         raise SystemExit
                     if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
                         return True
-                    if self.free and event.type == pygame.KEYDOWN and event.key == pygame.K_r:
+                    if not self.client and event.type == pygame.KEYDOWN and event.key == pygame.K_r:
+                        if not self.free:
+                            return 'retry'
                         self.player.pos = self.scene.start[0].copy()
                         self.player.velocity.update(0, 0)
                         self.player.heading = self.player.camera_angle = math.pi

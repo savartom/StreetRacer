@@ -37,6 +37,15 @@ TRAINING = Course(((600, 1250), (600, 2600), (600, 3400), (950, 3740),
                    (2180, 850), (1420, 450), (820, 390), (600, 700)), 320)
 
 
+PASS = Course(((480, 1150), (480, 1700), (1000, 2170), (480, 2720),
+               (480, 3520), (960, 3690), (1390, 3190), (1860, 3680),
+               (2650, 3700), (3660, 3700), (3740, 3260), (2380, 3030),
+               (2340, 2640), (3540, 2490), (3640, 2110), (2510, 1820),
+               (2560, 1450), (3650, 1240), (3660, 530), (2920, 410),
+               (2020, 800), (1900, 2090), (1500, 2090), (1390, 600),
+               (820, 390), (480, 660)), 174)
+
+
 def ribbon(surface, line, color, width):
     pg.draw.lines(surface, color, True, line, width)
     for pt in line:
@@ -44,10 +53,10 @@ def ribbon(surface, line, color, width):
 
 
 class TrainingScene:
-    def __init__(self, app, free, course=TRAINING):
+    def __init__(self, app, free, course=TRAINING, technical=False):
         self.free = free
         if not free:
-            course = Course(course.points, 246, course.size)
+            course = PASS if technical else Course(course.points, 246, course.size)
         self.course = course
         self.width = self.height = ceil(course.size / TILE_SIZE)
         self.attr = {'finish_width': course.width + 32, 'checkpoints': [V(course.points[i]) / TILE_SIZE

@@ -56,7 +56,7 @@ class Dynamics:
         self.yaw += (target * math.sqrt(grip) - self.yaw) * (1 - math.exp(-tune.front * dt))
         angle = car.heading + self.yaw * dt
         car.rot = -math.degrees(angle)
-        if car.app.track.contact(car.pos, car.app.track.shape(car)):
+        if not car.app.track.can_turn(car):
             self.yaw = 0.
             car.rot = -math.degrees(car.heading)
         else:

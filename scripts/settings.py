@@ -99,8 +99,12 @@ CARS_ATTRIBUTES = {
 
 # Словарь словарей объектов
 STACKED_SPRITE_ATTRIBUTES = {
-    'toyota_ae86': dict(path='data/images/cars/toyota_ae86.png', number_layers=25,
-                        scale=1, y_offset=0, mask_layer=7, color='#f7f3e5'),
+    **{kind: dict(path=f'data/images/objects/{kind}.png', number_layers=n,
+                  scale=scale, y_offset=-n*scale//2, mask_layer=0)
+       for kind,n,scale in [('pine',40,4),('tent',24,4),('rock',10,3),
+                            ('flag',22,4),('tire',8,3),('cone',12,3)]},
+    'toyota_ae86': dict(path='data/images/cars/toyota_ae86.png', number_layers=12,
+                        scale=2, y_offset=0, mask_layer=4, color='#f7f3e5'),
     'dodge_challenger': {
         'path': 'data/images/cars/dodge_challenger.png',
         'number_layers': 10,
@@ -155,22 +159,9 @@ STACKED_SPRITE_ATTRIBUTES = {
         'mask_layer': 1,
         'color': '#5521ff',
     },
-    'birch': {
-        'path': 'data/images/objects/birch.png',
-        'number_layers': 40,
-        'scale': 8,
-        'y_offset': -150,
-        'outline': False,
-        'mask_layer': 1,
-    },
-    'oak': {
-        'path': 'data/images/objects/oak.png',
-        'number_layers': 32,
-        'scale': 8,
-        'y_offset': -120,
-        'outline': False,
-        'mask_layer': 1,
-    },
+    **{kind: dict(path=f'data/images/objects/{kind}.png', number_layers=37,
+                 scale=4, y_offset=-68, mask_layer=1)
+       for kind in ('birch', 'oak', 'maple')},
 }
 
 MAP_ATTRIBUTES = {
@@ -183,7 +174,7 @@ MAP_ATTRIBUTES = {
         'number_layers': 8,
         'checkpoints': [(11.5, 17), (16, 1), (8, 4), (1, 10)],
         'finish_line': [1, 13.6],
-        'objects': ['birch', 'oak'],
+        'objects': ['birch', 'oak', 'oak', 'maple'],
         'barrier_mask_layer': -1,
         'barriers': [0, 2, 4, 6, 8, 17, 18, 20, 22, 24, 26, 35, 36, 37, 38, 39, 40, 41],
         'barriers_2x2': [0, 2, 4, 6, 18, 20, 22, 24],

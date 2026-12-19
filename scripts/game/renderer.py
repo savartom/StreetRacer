@@ -4,7 +4,8 @@ import math
 import numpy as np
 import pygame
 
-from scripts.settings import TILE_SIZE, WINDOW_SIZE
+from scripts.settings import TILE_SIZE, WINDOW_SIZE, CARS_ATTRIBUTES
+from scripts.game.decor import decorate
 
 
 class Projection:
@@ -23,7 +24,7 @@ class Projection:
         self.k = .79 * fraction / 265
         self.origin = pygame.Vector2(300, 265)
         # Invert y = pitch*d / (1 - pitch*k*d), once per adjustment.
-        rows = np.arange(360, dtype=np.float32)[:, None] - self.origin.y
+        rows = np.arange(386, dtype=np.float32)[:, None] - self.origin.y
         inv = 1 / (1 + self.k * rows)
         self.x = (np.arange(600, dtype=np.float32) - self.origin.x) * inv
         self.y = rows * inv / self.pitch
@@ -42,15 +43,19 @@ class Projection:
         np.clip(y, 0, h - 1, out=y)
         pixels = pygame.surfarray.pixels2d(target)
         plane = texture[y, x]
-        pixels.T[:] = plane
-        # The rail material marks the wall footprint in both track formats.
+        pixels.T[:] = plane[:360]
+        # Include the unseen road under the lower edge so rail tops fade out last.
         rows, cols = np.nonzero(plane == 0xaeb8bf)
         if rows.size:
-            rise = np.maximum(2, (13 * (1 + self.k * (rows-265))).astype(int))
-            for level in range(1, int(rise.max()) + 1):
-                keep = (rows >= level) & (rise >= level)
-                pixels[cols[keep], rows[keep]-level] = 0x554331
-            pixels[cols, np.maximum(0, rows-rise)] = 0xe7bd74
+            rise = np.maximum(2, (12 * (1 + self.k * (rows-265))).astype(int))
+            top = rows-rise
+            stripe = ((x[rows,cols]//60 + y[rows,cols]//60) % 2).astype(bool)
+            for level in range(1, int(rise.max())+1):
+                dest = rows-level
+                keep = (dest >= 0) & (dest < 360) & (rise >= level)
+                pixels[cols[keep],dest[keep]] = 0x343448 if level<4 else 0x73788a
+            keep = (top>=0) & (top<360)
+            pixels[cols[keep],top[keep]] = np.where(stripe[keep],0xe4523c,0xffefcf)
 
 
 def forest_ground(app):
@@ -81,7 +86,7 @@ class Renderer:
             if obj.name.isdigit():
                 continue
             delta = (obj.pos - camera.offset).rotate_rad(camera.angle)
-            if delta.y > 340:
+            if abs(delta.x)>1600 or delta.y < -2000 or delta.y > 340:
                 continue
             point, scale = p.project(delta)
             r = obj.radius * scale
@@ -90,19 +95,30 @@ class Renderer:
             obj.screen_pos = point
             obj.get_angle()
             image = obj.rotated_sprites[obj.angle]
-            tree = obj.name in ('oak', 'birch')
+            tree = obj.name not in CARS_ATTRIBUTES
             height = scale if tree else scale * p.pitch
             if scale != 1 or height != 1:
                 image = pygame.transform.scale_by(image, (scale, height))
             rect = image.get_rect(center=point + obj.y_offset * height)
             if getattr(obj, 'ghost', False):
-                image = pygame.mask.from_surface(image).to_surface(setcolor='#66eaff', unsetcolor=None)
-                image.set_alpha(108)
+                tint = pygame.Surface(image.get_size(), pygame.SRCALPHA)
+                tint.blit(image,(0,0))
+                tint.fill((0,100,150,0),special_flags=pygame.BLEND_RGBA_ADD)
+                tint.set_alpha(136)
+                image = tint
             yield delta.y, image, rect, tree, getattr(obj, "ghost", False)
 
     def draw(self, app):
         if self.texture is None:
             ground = getattr(app.scene, 'ground', None) or forest_ground(app)
+            # Keep decoration out of the rail material used by the projection.
+            raw = pygame.surfarray.pixels2d(ground)
+            rails = raw == 0xaeb8bf
+            del raw
+            decorate(app, ground)
+            raw = pygame.surfarray.pixels2d(ground)
+            raw[rails] = 0xaeb8bf
+            del raw, rails
             self.texture = pygame.surfarray.pixels2d(ground).T
         self.projection.sample(self.texture, app.camera, self.target)
         app.effects.draw(app, self)

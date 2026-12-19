@@ -10,7 +10,10 @@ class Minimap:
         # Тайлы миникарты
         if hasattr(app.scene, 'ground'):
             self.pos = pos + (0, 45)
-            self.minimap = pygame.transform.scale(app.scene.ground, (210, 210))
+            road = app.scene.asphalt.to_surface(setcolor='#f6edd1', unsetcolor='#18283c')
+            self.minimap = pygame.transform.scale(road, (210, 210))
+            for x,y in app.scene.cones:
+                pygame.draw.circle(self.minimap, '#ff7628', (x/20, y/20), 2)
             self.tile_size = 210 * TILE_SIZE / app.scene.course.size
             return
         self.tiles = self.app.cache.map_cache[map_name]['minimap']
@@ -32,7 +35,7 @@ class Minimap:
     # Инициализация миникарты
     def init_minimap(self):
         # Заполняем цветом
-        self.minimap.fill(pygame.Color('khaki'))
+        self.minimap.fill('#18283c')
         # Делаем его прозрачным
         self.minimap.set_colorkey(pygame.Color('khaki'))
         # Просматриваем все тайлы
@@ -49,8 +52,16 @@ class Minimap:
 
     # Рисование миникарты на экран
     def draw(self):
+        pygame.draw.rect(self.app.screen,'#86eedb',self.minimap.get_rect(topleft=self.pos).inflate(4,4),2)
         self.app.screen.blit(self.minimap, self.pos)
 
+        ghost = getattr(self.app.opponent, 'car', None)
+        if ghost and ghost.alive():
+            pt = self.pos + ghost.pos * self.tile_size / TILE_SIZE
+            if not hasattr(self.app.scene, 'ground'):
+                pt += (7, 7)
+            pygame.draw.circle(self.app.screen, '#102232', pt, 10)
+            pygame.draw.circle(self.app.screen, '#56ffff', pt, 8, 4)
         for player in self.app.players.values():
             pos = player.pos * self.tile_size / TILE_SIZE
             pos = pos + (vec2(-5) if hasattr(self.app.scene, "ground") else vec2(2.5)) + self.pos

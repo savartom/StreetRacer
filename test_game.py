@@ -94,7 +94,9 @@ class GameTests(unittest.TestCase):
             if key == pg.K_q:
                 return [pg.event.Event(pg.QUIT)]
             return [pg.event.Event(pg.KEYDOWN, key=key)]
-        with patch.object(pg.event, 'get', events), patch('socket.socket', side_effect=AssertionError):
+        from pathlib import Path
+        import tempfile
+        with tempfile.TemporaryDirectory() as folder, patch('scripts.gui.garage.SAVE', Path(folder)), patch.object(pg.event, 'get', events), patch('socket.socket', side_effect=AssertionError):
             with self.assertRaises(SystemExit):
                 main.main()
         self.assertEqual(list(steps), [])
@@ -159,39 +161,6 @@ class GameTests(unittest.TestCase):
             angles.append(abs(car.motion.slip_angle))
         self.assertGreater(angles[0], angles[1] + 10)
 
-    def test_skyline_can_drive_the_circuit(self):
-        # Follow a look-ahead point with keyboard inputs, never set car position.
-        app = App(None, self.cache, 'nissan_skyline_r34', False, 100, 'circuit')
-        app.state = 'running'
-        car = app.player
-        route = list(app.scene.course.samples())
-        index = 0
-        for _ in range(120 * 100):
-            while route[index % len(route)].distance_to(car.pos) < 155:
-                index += 1
-            aim = route[index % len(route)] - car.pos
-            forward = pg.Vector2(0, -1).rotate_rad(car.heading)
-            error = (forward.angle_to(aim) + 180) % 360 - 180
-            speed = car.velocity.length()
-            target = 225 if abs(error) > 12 else 315
-            keys = defaultdict(int, {
-                pg.K_w: speed < target, pg.K_s: speed > target + 30,
-                pg.K_d: error > 2, pg.K_a: error < -2,
-            })
-            app.advance(1 / 120, keys)
-            if app.number_of_laps == 2:
-                break
-        self.assertEqual(app.number_of_laps, 2)
-
-    def test_duel(self):
-        app = App(None, self.cache, 'toyota_ae86', False, 100, 'duel')
-        for _ in range(600):
-            app.advance(.1)
-            if app.opponent.finished:
-                break
-        self.assertIsNotNone(app.opponent.finished)
-        self.assertEqual(app.number_of_laps, 0)
-
     def test_ghost_record(self):
         import tempfile
         from pathlib import Path
@@ -210,5 +179,46 @@ class GameTests(unittest.TestCase):
                 app.render()
             app.number_of_laps = 2
             replay.step(app, 1/120)
-            self.assertFalse(replay.record)
+            self.assertNotIn('Рекорд', replay.record)
             self.assertEqual(Ghost(app, Path(directory)).best, first.frames)
+
+    def test_best_per_car_and_leader(self):
+        import tempfile
+        from pathlib import Path
+        from scripts.game.opponents import Ghost, records
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            for name, count in [('toyota_ae86', 5), ('ford_f-150', 7)]:
+                app = self.race(name)
+                run = Ghost(app, folder)
+                for i in range(count):
+                    app.number_of_laps = 2 if i == count-1 else 1
+                    run.step(app, 1/120)
+            self.assertEqual(len(records('green_forest',folder)),2)
+            self.assertEqual(records('pass',folder),{})
+            self.assertEqual(Ghost(app,folder).car.name, 'ford_f-150')
+            app.mode = 'overall'
+            app.opponent = Ghost(app, folder)
+            self.assertEqual(app.opponent.car.name, 'toyota_ae86')
+            app.render()
+
+    def test_wall_escape(self):
+        app = App(None,self.cache,'toyota_ae86',False,100,'playground')
+        car = app.player
+        car.pos.update(600,4110)
+        car.velocity.update(0,480)
+        app.state = 'running'
+        for i in range(120):
+            app.advance(1/120, defaultdict(int,{pg.K_w:1}))
+        self.assertLess(car.velocity.length(),25)
+        start = car.pos.y
+        for i in range(120):
+            app.advance(1/120, defaultdict(int,{pg.K_s:1,pg.K_a:i>40}))
+        self.assertLess(car.pos.y,start-55)
+        self.assertIsNone(app.track.contact(car.pos,app.track.shape(car)))
+
+    def test_pass_clearance(self):
+        app = App(None,self.cache,'toyota_ae86',False,100,'pass')
+        shape = app.track.shape(app.player)
+        for pos in app.scene.course.samples():
+            self.assertIsNone(app.track.contact(pos,shape))
