@@ -101,4 +101,3 @@ class Renderer:
         app.labels.draw()
         app.minimap.draw()
         pygame.display.flip()
-

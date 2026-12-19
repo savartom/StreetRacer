@@ -126,4 +126,3 @@ class TrainingScene:
                     cone.set_at((x, y))
         for pos in self.cones:
             walls.draw(cone, pad + pos - (16, 16))
-

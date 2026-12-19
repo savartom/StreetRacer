@@ -86,4 +86,3 @@ class Dynamics:
         top = spec['max_speed'] if car.velocity.dot(forward) >= 0 else spec['reverse_speed']
         if car.velocity.length_squared() > (top * SPEED_UNIT)**2:
             car.velocity.scale_to_length(top * SPEED_UNIT)
-
