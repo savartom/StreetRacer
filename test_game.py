@@ -182,3 +182,33 @@ class GameTests(unittest.TestCase):
             if app.number_of_laps == 2:
                 break
         self.assertEqual(app.number_of_laps, 2)
+
+    def test_duel(self):
+        app = App(None, self.cache, 'toyota_ae86', False, 100, 'duel')
+        for _ in range(600):
+            app.advance(.1)
+            if app.opponent.finished:
+                break
+        self.assertIsNotNone(app.opponent.finished)
+        self.assertEqual(app.number_of_laps, 0)
+
+    def test_ghost_record(self):
+        import tempfile
+        from pathlib import Path
+        from scripts.game.opponents import Ghost
+        app = self.race('toyota_ae86')
+        with tempfile.TemporaryDirectory() as directory:
+            first = Ghost(app, Path(directory))
+            first.step(app, 1/120)
+            app.number_of_laps = 2
+            first.step(app, 1/120)
+            replay = Ghost(app, Path(directory))
+            self.assertEqual(replay.best, first.frames)
+            app.number_of_laps = 0
+            for _ in range(3):
+                replay.step(app, 1/120)
+                app.render()
+            app.number_of_laps = 2
+            replay.step(app, 1/120)
+            self.assertFalse(replay.record)
+            self.assertEqual(Ghost(app, Path(directory)).best, first.frames)

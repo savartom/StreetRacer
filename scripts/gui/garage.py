@@ -13,7 +13,11 @@ def garage(cache, selected, play):
     cars = list(CARS_ATTRIBUTES)
     index = cars.index(selected)
     routes = [('green_forest', 'Green Forest'), ('playground', 'Полигон'), ('circuit', 'Тестовое кольцо')]
-    route = 0
+    from scripts.game.opponents import SAVE
+    routes.extend([('duel', 'Кольцо + бот'), ('ghost', 'Кольцо + тень')])
+    selection = SAVE / 'route.txt'
+    last = selection.read_text() if selection.exists() else ''
+    route = next((i for i, item in enumerate(routes) if item[0] == last), 0)
     selector = pygame.Rect(300, 137, 600, 56)
     background = BackgroundLobby(90, [pygame.Color('#262B44'), pygame.Color('#181425')])
     preview = pygame.Surface((300, 300))
@@ -58,6 +62,8 @@ def garage(cache, selected, play):
             if key == pygame.K_ESCAPE:
                 return cars[index]
             if key in (pygame.K_RETURN, pygame.K_SPACE):
+                SAVE.mkdir(parents=True, exist_ok=True)
+                selection.write_text(routes[route][0])
                 play(None, cache, cars[index], routes[route][0])
                 return cars[index]
             if key in (pygame.K_a, pygame.K_LEFT, pygame.K_d, pygame.K_RIGHT):

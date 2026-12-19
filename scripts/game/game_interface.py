@@ -37,6 +37,8 @@ class GameInterface:
 
     # Отрисовка всех элиментов
     def draw(self):
+        if self.app.opponent:
+            self.blit(self.small, self.app.opponent.status(self.app), (600, 100), (2, 2), True)
         if pygame.time.get_ticks() < self.app.notice_until:
             value = self.app.renderer.projection.value
             self.blit(self.small, f'Камера {value:.0f}%', (600, 42), (2, 2), True)

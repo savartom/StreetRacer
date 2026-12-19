@@ -41,7 +41,16 @@ class Projection:
         np.clip(x, 0, w - 1, out=x)
         np.clip(y, 0, h - 1, out=y)
         pixels = pygame.surfarray.pixels2d(target)
-        pixels.T[:] = texture[y, x]
+        plane = texture[y, x]
+        pixels.T[:] = plane
+        # The rail material marks the wall footprint in both track formats.
+        rows, cols = np.nonzero(plane == 0xaeb8bf)
+        if rows.size:
+            rise = np.maximum(2, (13 * (1 + self.k * (rows-265))).astype(int))
+            for level in range(1, int(rise.max()) + 1):
+                keep = (rows >= level) & (rise >= level)
+                pixels[cols[keep], rows[keep]-level] = 0x554331
+            pixels[cols, np.maximum(0, rows-rise)] = 0xe7bd74
 
 
 def forest_ground(app):
@@ -53,7 +62,9 @@ def forest_ground(app):
     for obj in app.main_group:
         if obj.name.isdigit():
             base = obj.cache[obj.name]['footprint']
-            ground.blit(base, base.get_rect(center=obj.pos))
+            mask = pygame.mask.from_surface(base)
+            mask.to_surface(ground, setcolor='#aeb8bf', unsetcolor=None,
+                            dest=base.get_rect(center=obj.pos).topleft)
     return ground
 
 
@@ -84,18 +95,26 @@ class Renderer:
             if scale != 1 or height != 1:
                 image = pygame.transform.scale_by(image, (scale, height))
             rect = image.get_rect(center=point + obj.y_offset * height)
-            yield delta.y, image, rect, tree
+            if getattr(obj, 'ghost', False):
+                image = pygame.mask.from_surface(image).to_surface(setcolor='#66eaff', unsetcolor=None)
+                image.set_alpha(108)
+            yield delta.y, image, rect, tree, getattr(obj, "ghost", False)
 
     def draw(self, app):
         if self.texture is None:
             ground = getattr(app.scene, 'ground', None) or forest_ground(app)
             self.texture = pygame.surfarray.pixels2d(ground).T
         self.projection.sample(self.texture, app.camera, self.target)
+        app.effects.draw(app, self)
         car = self.projection.origin
-        for _, image, rect, tree in sorted(self.visible(app), key=lambda item: item[0]):
+        for _, image, rect, tree, ghost in sorted(self.visible(app), key=lambda item: item[0]):
             if tree and rect.colliderect(pygame.Rect(car.x - 42, car.y - 48, 84, 96)):
                 image = image.copy()
                 image.set_alpha(75)
+            if not tree and not ghost:
+                shadow = pygame.mask.from_surface(image).to_surface(setcolor='#171926', unsetcolor=None)
+                shadow.set_alpha(90)
+                self.target.blit(shadow, rect.move(4, 6))
             self.target.blit(image, rect)
         pygame.transform.scale(self.target, app.screen.get_size(), app.screen)
         app.labels.draw()

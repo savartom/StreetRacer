@@ -46,6 +46,8 @@ def ribbon(surface, line, color, width):
 class TrainingScene:
     def __init__(self, app, free, course=TRAINING):
         self.free = free
+        if not free:
+            course = Course(course.points, 246, course.size)
         self.course = course
         self.width = self.height = ceil(course.size / TILE_SIZE)
         self.attr = {'finish_width': course.width + 32, 'checkpoints': [V(course.points[i]) / TILE_SIZE
@@ -99,7 +101,8 @@ class TrainingScene:
 
     def draw_grid(self):
         x, y = self.course.points[0]
-        for i in range(-10, 10):
+        half = self.course.width // 32
+        for i in range(-half, half):
             for j in range(2):
                 pg.draw.rect(self.ground, ('white', '#181826')[(i+j)%2],
                              (x + i*16, y + j*16, 16, 16))

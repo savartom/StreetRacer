@@ -15,6 +15,7 @@ class Handling:
 
 
 PROFILES = {
+    'toyota_ae86': Handling('RWD', 10, 9.5, 1.15, .37, .13),
     'ford_f-150': Handling('RWD', 6, 9, 1.0, .30, .11),
     'toyota_land_cruiser': Handling('AWD', 7, 14, .65, .12, .10),
     'hyundai_creta': Handling('FWD', 10, 15, .55, .08, .14),

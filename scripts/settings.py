@@ -38,6 +38,9 @@ BG_COLOR = '#729809'
 NUMBER_ANGLES = 360
 
 CARS_ATTRIBUTES = {
+    'toyota_ae86': dict(max_speed=3.05, reverse_speed=1.4, gas=.00145,
+                        brake=.0026, slowdown=.00016, camera_rotation_angle=.001,
+                        step_rotation_angle=.00265),
     'ford_f-150': {
         'max_speed': 2.4,
         'reverse_speed': 1.2,
@@ -96,6 +99,8 @@ CARS_ATTRIBUTES = {
 
 # Словарь словарей объектов
 STACKED_SPRITE_ATTRIBUTES = {
+    'toyota_ae86': dict(path='data/images/cars/toyota_ae86.png', number_layers=25,
+                        scale=1, y_offset=0, mask_layer=7, color='#f7f3e5'),
     'dodge_challenger': {
         'path': 'data/images/cars/dodge_challenger.png',
         'number_layers': 10,

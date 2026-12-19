@@ -5,6 +5,8 @@ from scripts.game.course import TrainingScene
 
 from scripts.settings import MAP_ATTRIBUTES, WINDOW_SIZE
 from scripts.game.camera import Camera
+from scripts.game.effects import Effects
+from scripts.game.opponents import Ghost, Rival
 from scripts.game.physics import Track
 from scripts.game.game_interface import GameInterface
 from scripts.game.minimap import Minimap
@@ -22,6 +24,7 @@ class App:
         if client:
             client.set_app(self)
         self.screen = pygame.display.set_mode(WINDOW_SIZE * 2)
+        self.effects = Effects()
         self.renderer = Renderer()
         self.renderer.projection.set(getattr(cache, 'camera_value', 70))
         self.notice_until = 0
@@ -48,6 +51,10 @@ class App:
                       else TrainingScene(self, self.free))
         self.minimap = Minimap(self, map_name)
         self.track = Track(self)
+        self.opponent = None
+        if map_name in ('duel', 'ghost'):
+            self.max_number_of_laps = 1
+            self.opponent = Rival(self) if map_name == 'duel' else Ghost(self)
         self.camera.update()
         if client:
             client.update(self.player)
@@ -66,6 +73,9 @@ class App:
                 self.state = 'running'
                 self.time = self.ticks = 0
             self.player.step(STEP, keys)
+            self.effects.update(self.player, self.time)
+            if self.opponent and self.state == 'running':
+                self.opponent.step(self, STEP)
             if self.state == 'running' and self.number_of_laps > self.max_number_of_laps:
                 if self.client:
                     self.client.finish()

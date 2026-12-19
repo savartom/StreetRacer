@@ -83,7 +83,7 @@ class Cache:
         footprint = pygame.transform.scale_by(footprint, scale)
         self.stacked_sprite_cache[name] = {
             'rotated_sprites': Views(self.pool, partial(stack, layers, scale),
-                                     5 if name in ('oak', 'birch') else 1),
+                                     1),
             'footprint': footprint,
         }
 

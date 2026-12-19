@@ -72,6 +72,14 @@ class Track:
             if impact < 0:
                 restitution = car.motion.profile.bounce * min(1, -impact / 160)
                 car.velocity -= (1 + restitution) * impact * normal
+                alignment = abs(normal.dot(Vec(0, -1).rotate_rad(car.heading)))
+                if alignment > .9 and car.velocity.length() < 15:
+                    car.velocity.update(0, 0)
+                    break
+                car.velocity *= 1 - min(.22, abs(impact) / 1800)
             slide = delta - normal * delta.dot(normal)
             if not self.contact(car.pos + slide, mask):
                 car.pos += slide
+            else:
+                car.velocity.update(0, 0)
+                break
