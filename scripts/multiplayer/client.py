@@ -37,7 +37,10 @@ class Client:
 
     # Выход из игры
     def exit_the_game(self):
-        self.sock.sendall(bytes(json.dumps({'request': 'disconnect'}), 'UTF-8'))
+        try:
+            self.sock.sendall(bytes(json.dumps({'request': 'disconnect'}), 'UTF-8'))
+        finally:
+            self.sock.close()
 
     # Получение id игрока
     def get_id(self):

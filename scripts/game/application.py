@@ -64,6 +64,7 @@ class App:
                 if self.client:
                     self.client.finish()
                 self.state = 'ending'
+                self.finish_time = self.time
         self.network_time += elapsed
         if self.client and self.network_time >= 0.1:
             self.network_time %= 0.1
@@ -84,9 +85,10 @@ class App:
                         return True
                 self.advance(self.clock.tick(120) / 1000)
                 self.render()
+                if not self.client and self.state == 'ending' and self.time - self.finish_time >= 4:
+                    return True
                 if self.client and self.time >= 410:
                     return True
         finally:
             if self.client:
                 self.client.exit_the_game()
-

@@ -19,6 +19,7 @@ def authorization():
     line_edit = LineEdit(100 / 1200 * width, height // 3, need_font(65), pygame.Color('white'),
                          pygame.Color('grey'), text)
     # Создаем надписи и вычисляем нужные координаты для их размещения.
+    line_edit.active = True
     label_authorization = need_font(65).render("Придумайте себе имя", True,
                                                pygame.Color('#ffffff'))
     label_x = 100 / 1200 * width + label_authorization.get_width() // 2
@@ -60,17 +61,16 @@ def authorization():
                 # следующему окну.
                 if event.key == pygame.K_ESCAPE:
                     return False
-                key_p = pygame.key.get_pressed()
-                if key_p[pygame.K_RETURN]:
+                if event.key == pygame.K_RETURN:
                     if len(text) != 0:
                         player = {'name': [text]}
                         with open(PROFILE, 'w') as file:
                             json.dump(player, file, ensure_ascii=True)
                         return True
-                if key_p[pygame.K_BACKSPACE]:
+                if event.key == pygame.K_BACKSPACE:
                     # Если нажимаем BACKSPACE, то удаляем последний введенный символ.
                     text = text[:-1]
-                if not key_p[pygame.K_BACKSPACE] and not key_p[pygame.K_RETURN]:
+                if event.unicode.isprintable():
                     # Обновляем поле ввода, если вводим какой-то текст.
                     if len(text) < 20:
                         if line_edit.active:

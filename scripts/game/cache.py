@@ -105,4 +105,3 @@ class Cache:
                     self.model(str(gid), dict(path=f'{path}/barriers/{gid - 1}.png',
                                               scale=attrs['scale'], number_layers=attrs['number_layers'],
                                               mask_layer=attrs['barrier_mask_layer']))
-

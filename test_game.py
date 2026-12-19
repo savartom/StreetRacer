@@ -46,6 +46,17 @@ class GameTests(unittest.TestCase):
         self.assertEqual(results[0], results[1])
         self.assertEqual(results[0], results[2])
 
+    def test_finish_and_new_session(self):
+        app = self.race()
+        app.state = 'running'
+        app.number_of_laps = app.max_number_of_laps + 1
+        app.advance(0.1)
+        self.assertEqual(app.state, 'ending')
+        app.render()
+        new = self.race()
+        self.assertEqual(new.number_of_laps, 0)
+        self.assertEqual(new.state, 'beginning')
+
     def test_wall_slide(self):
         app = self.race()
         car = app.player
@@ -87,4 +98,3 @@ class GameTests(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 main.main()
         self.assertEqual(list(steps), [])
-

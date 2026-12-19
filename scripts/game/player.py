@@ -69,4 +69,3 @@ class Player(StackedSprite):
         elif old.y < self.finish_line.y <= self.pos.y and abs(self.pos.x - self.finish_line.x) < TILE_SIZE / 2:
             self.app.number_of_laps += 1
             self.next_gate = 1
-

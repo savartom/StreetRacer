@@ -72,4 +72,3 @@ class Track:
             slide = delta - normal * delta.dot(normal)
             if not self.contact(car.pos + slide, mask):
                 car.pos += slide
-

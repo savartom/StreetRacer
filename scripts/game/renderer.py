@@ -23,17 +23,25 @@ class Renderer:
             obj.get_image()
             if obj.rect.colliderect(self.bounds):
                 yield obj
+            else:
+                obj.image = None
+
+    def paint(self, sprites):
+        projected = []
+        for obj in sprites:
+            projected.append((obj.image, obj.rect))
+            obj.image = None  # The LRU pool owns surface lifetimes between frames.
+        self.target.blits(projected, False)
 
     def draw(self, app):
         origin = CENTER + (0, PLAYER_OFFSET - app.player.acceleration_offset)
         self.target.fill(app.background)
         ground = self.visible(app.tile_group, app.camera, origin)
         objects = self.visible(app.main_group, app.camera, origin)
-        self.target.blits([(s.image, s.rect) for s in ground], False)
+        self.paint(ground)
         ordered = sorted(objects, key=lambda s: s.screen_pos.y)
-        self.target.blits([(s.image, s.rect) for s in ordered], False)
+        self.paint(ordered)
         pygame.transform.scale(self.target, app.screen.get_size(), app.screen)
         app.labels.draw()
         app.minimap.draw()
         pygame.display.flip()
-

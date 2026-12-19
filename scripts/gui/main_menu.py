@@ -105,7 +105,7 @@ def lobby(client, cache, name_car):
     while True:
         pygame.display.set_caption(f'Speed Racer')
         # Размещаем объекты на экране.
-        screen.blit(BACKGROUND.image, (-90, -360))
+        BACKGROUND.draw(screen)
         screen.blit(DEMONSTRATION_SURFACE, DEMONSTRATION_RECT)
         screen.blit(CAR_LABEl, CAR_RECT)
         step_y = 40
@@ -135,7 +135,8 @@ def lobby(client, cache, name_car):
         # Просмотр событий.
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
-                return NAME_CARS[CURRENT_CAR]
+                client.exit_the_game()
+                raise SystemExit
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
                     client.exit_the_game()
@@ -178,9 +179,6 @@ def lobby(client, cache, name_car):
 def main_menu(cache, name_car):
     global SOUND, FPS_COUNTER
     BACKGROUND = BackgroundMain(72, pygame.Color('#09b2c2'))
-    # Получаем список машин и узнаем индекс текущей машинки.
-    NAME_CARS = list(CARS_ATTRIBUTES.keys())
-    CURRENT_CAR = NAME_CARS.index(name_car)
     MENU_LABEL = need_font(85).render("Speed Racer", True, pygame.Color('#ffffff'))
     MENU_BORDER = pygame.Surface((MENU_LABEL.get_width() + 20, MENU_LABEL.get_height() + 20))
     MENU_BORDER.fill(pygame.Color('#00416a'))
@@ -194,7 +192,7 @@ def main_menu(cache, name_car):
                                    ('Одиночная', 'По сети', 'Настройки', 'Выход'))]
     error = None
     while True:
-        screen.blit(BACKGROUND.image, (-90, -360))
+        BACKGROUND.draw(screen)
         screen.blit(MENU_BORDER, MENU_RECT)
         screen.blit(MENU_LABEL, (MENU_RECT.x + 10, MENU_RECT.y + 10))
         for button in buttons:

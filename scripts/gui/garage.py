@@ -21,7 +21,7 @@ def garage(cache, selected, play):
     model = Platform(preview, cache, selected)
     hint = font.render('A / D   выбор     Enter   старт     Esc   меню', True, 'white')
     while True:
-        screen.blit(background.image, (-90, -360))
+        background.draw(screen)
         label = title.render(cars[index].replace('_', ' ').upper(), True, 'white')
         screen.blit(label, label.get_rect(center=(600, 105)))
         model.run()
@@ -51,6 +51,3 @@ def garage(cache, selected, play):
                 index = (index + direction) % len(cars)
                 model = Platform(preview, cache, cars[index])
         clock.tick(60)
-
-
-
