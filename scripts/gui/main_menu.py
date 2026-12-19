@@ -40,6 +40,11 @@ def play(client, cache, name_car, map_name='green_forest'):
     global FPS_COUNTER, SOUND
     # Создаем объект класса Арр и запускаем игровой цикл.
     while True:
+        if map_name.partition(':')[0] in ('meadow','amber','winter'):
+            screen.fill('#111b2c')
+            label = need_font(30).render('Подготовка трассы...',True,'#86eedb')
+            screen.blit(label,label.get_rect(center=screen.get_rect().center))
+            video.present()
         app = App(client, cache, name_car, settings['fps'], settings['music'], map_name)
         if app.run() != 'retry':
             break

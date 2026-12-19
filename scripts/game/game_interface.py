@@ -1,3 +1,4 @@
+from scripts.game.course import SPRINTS
 from scripts.base_function import *
 from scripts.settings import *
 from math import ceil
@@ -49,7 +50,7 @@ class GameInterface:
             self.blit(self.small, f'Камера {value:.0f}%', (600, 88), (2, 2), True)
         # Количество кругов
         laps = max(1, min(self.app.number_of_laps, self.app.max_number_of_laps))
-        self.blit(self.laps['font'], 'Полигон' if self.app.free else 'Спринт' if self.app.map_name=='winter' else f'Круг {laps}/{self.app.max_number_of_laps}',
+        self.blit(self.laps['font'], 'Полигон' if self.app.free else 'Спринт' if self.app.map_name in SPRINTS else f'Круг {laps}/{self.app.max_number_of_laps}',
                   self.laps['pos'], self.laps['offset'])
 
         # Время с начала гонки
@@ -97,5 +98,9 @@ class GameInterface:
             place = {1: '1-ый', 2: '2-ой', 3: '3-ий', 4: '4-ый',
                      5: '5-ый', 6: '6-ой', 7: '7-ой', 8: '8-ой'}.get(self.app.client.place, 'ФИНИШ') if self.app.client else 'ФИНИШ'
             message = f'{place}'
+            if self.app.opponent and self.app.opponent.playing:
+                left = ceil((len(self.app.opponent.best)-self.app.opponent.cursor)/120)
+                self.blit(self.small, f'Тень финиширует через {left} с    Enter  /  Пропустить',
+                          (600,460), (2,2), True)
         self.blit(self.message['font'], message,
                   self.message['pos'], self.message['offset'], True)

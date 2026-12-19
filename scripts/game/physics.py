@@ -102,7 +102,9 @@ class Track:
                 if alignment > .9 and car.velocity.length() < 15:
                     car.velocity.update(0, 0)
                     break
-                car.velocity *= 1 - min(.22, abs(impact) / 1800)
+                # Scrubbing a rail must cost more than taking the corner cleanly.
+                speed = car.velocity.length()
+                car.velocity *= 1 - min(.52, abs(impact)/850 + .17*min(1, speed/300))
             slide = delta - normal * delta.dot(normal)
             if not self.contact(car.pos + slide, mask):
                 car.pos += slide

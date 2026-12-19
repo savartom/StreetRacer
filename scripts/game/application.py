@@ -1,4 +1,5 @@
 """Race lifecycle. Simulation runs at 120 Hz independently of presentation."""
+from scripts.game.course import SPRINTS
 from scripts.preferences import settings, save
 from scripts.game.sound import Motor
 from scripts.gui.panel import panel
@@ -47,7 +48,7 @@ class App:
         self.sound = sound
         self.number_of_laps = 0
         self.free = map_name == 'playground'
-        self.max_number_of_laps = MAP_ATTRIBUTES.get(map_name, {}).get('number_of_laps', 3)
+        self.max_number_of_laps = MAP_ATTRIBUTES.get(map_name, {}).get('number_of_laps', 3) if client else 1
         self.speed = 0
         self.gear = 1
         self.revs = 0.
@@ -61,7 +62,7 @@ class App:
         self.minimap = Minimap(self, map_name)
         self.track = Track(self)
         self.opponent = None
-        if self.mode in ('personal', 'overall') or map_name=='winter':
+        if self.mode in ('personal', 'overall') or map_name in SPRINTS:
             self.max_number_of_laps = 1
             self.opponent = Ghost(self)
         self.camera.update()
@@ -83,6 +84,8 @@ class App:
                 self.time = self.ticks = 0
             self.player.step(STEP, keys)
             self.effects.update(self.player, self.time)
+            if self.opponent and self.state == 'ending':
+                self.opponent.playback()
             if self.opponent and self.state == 'running':
                 self.opponent.step(self, STEP)
             if self.state == 'running' and self.number_of_laps > self.max_number_of_laps:
@@ -107,6 +110,9 @@ class App:
                 for event in video.events():
                     if event.type == pygame.QUIT:
                         raise SystemExit
+                    if (not self.client and self.state == 'ending'
+                            and event.type == pygame.KEYDOWN and event.key == pygame.K_RETURN):
+                        return True
                     if event.type == pygame.KEYDOWN and (
                             event.key == pygame.K_ESCAPE or
                             (not self.client and not self.free and event.key == pygame.K_r)):
@@ -141,7 +147,8 @@ class App:
                 motor.update(self)
                 self.render()
                 if not self.client and self.state == 'ending' and self.time - self.finish_time >= 4:
-                    return True
+                    if not self.opponent or self.opponent.cursor >= len(self.opponent.best)+120:
+                        return True
                 if self.client and self.time >= 410:
                     return True
         finally:

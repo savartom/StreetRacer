@@ -5,33 +5,51 @@ from scripts.preferences import settings, save
 from scripts.game.sound import cue
 from scripts.settings import CARS_ATTRIBUTES
 from scripts.base_function import need_font
-from scripts.game.dynamics import PROFILES
+from scripts.game.dynamics import PROFILES, SPEED_UNIT
+from scripts.game.course import ROUTES, SPRINTS
+from functools import lru_cache
 from scripts.game.opponents import SAVE, records, stamp
 from scripts.gui.platform_car import Platform
 
-TRACKS = {'winter':'Снежный перевал', 'city':'Неон-сити', 'pass': 'Серпантин', 'green_forest': 'Green Forest', 'circuit': 'Кольцо', 'playground': 'Полигон'}
-MODES = {'personal': 'Тень машины', 'overall': 'Тень лидера', 'race': 'Три круга'}
+TRACKS = {'pass':'Серпантин', 'winter':'Снежный перевал', 'meadow':'Долина / Весна',
+          'amber':'Долина / Золотая осень', 'playground':'Полигон'}
+MODES = {'personal':'Тень машины', 'overall':'Тень лидера'}
 GOLD = '#ffd36e'
 ICE = '#86eedb'
 
 
+@lru_cache(maxsize=None)
+def distance(route):
+    course = ROUTES[route]
+    pts = list(course.samples())
+    if not course.sprint:
+        pts.append(pts[0])
+    else:
+        # Count from the starting line to the finish, excluding grid and runoff.
+        pts = pts[pts.index(pg.Vector2(course.points[1])):pts.index(pg.Vector2(course.points[-2]))+1]
+    return sum(a.distance_to(b) for a,b in zip(pts,pts[1:]))/16000
+
+
+def performance(name):
+    spec = CARS_ATTRIBUTES[name]
+    top = spec['max_speed'] * SPEED_UNIT * 3.6 / 16
+    accel = (spec['gas']-spec['slowdown'])*1000*SPEED_UNIT/16
+    decel = (max(spec['brake'],.0025)+spec['slowdown'])*1000*SPEED_UNIT/16
+    return round(top), 100/3.6/accel, (100/3.6)**2/(2*decel)
+
+
 def route_image(cache, route):
-    from scripts.game.course import ROUTES
-    if route == 'green_forest':
-        from scripts.game.minimap import Minimap
-        from types import SimpleNamespace
-        mini = Minimap(SimpleNamespace(scene=None,cache=cache),route)
-        return pg.transform.scale(mini.minimap,(216,216))
     course = ROUTES[route]
     img = pg.Surface((216,216))
     img.fill('#18283c')
-    pts = [p*216/course.size for p in course.samples()]
-    pg.draw.lines(img, '#e8ede7', not course.sprint, pts, 4)
+    offset = course.map_offset(216)
+    pts = [p*216/course.size+offset for p in course.samples()]
+    pg.draw.lines(img, '#e8ede7', not course.sprint, pts, 2 if course.span else 4)
     if route=='playground':
         pg.draw.circle(img,GOLD,(89,99),30,2)
     if course.sprint:
-        pg.draw.circle(img,'#f57850',pg.Vector2(course.points[-2])*216/course.size,6)
-    pg.draw.circle(img,ICE,pg.Vector2(course.points[int(course.sprint)])*216/course.size,6)
+        pg.draw.circle(img,'#f57850',pg.Vector2(course.points[-2])*216/course.size+course.map_offset(216),6)
+    pg.draw.circle(img,ICE,pg.Vector2(course.points[int(course.sprint)])*216/course.size+course.map_offset(216),6)
     return img
 
 
@@ -47,7 +65,7 @@ def garage(cache, selected, play):
     route, _, mode = path.read_text().partition(':') if path.exists() else ('pass','','personal')
     if route == 'ghost':
         mode = 'overall'
-    route = route if route in TRACKS else 'circuit'
+    route = route if route in TRACKS else 'pass'
     mode = mode if mode in MODES else 'personal'
     table = records(route)
     maps = {key: route_image(cache,key) for key in TRACKS}
@@ -65,8 +83,6 @@ def garage(cache, selected, play):
         text('STREET RACER',55,86,38)
         text('ЗАЕЗД',423,96,24,ICE)
         free = route == 'playground'
-        if route=='winter' and mode=='race':
-            mode='personal'
         labels = (TRACKS[route], 'Свободно' if free else MODES[mode], selected.replace('_',' ').upper())
         for i, rect in enumerate(rows):
             pg.draw.rect(screen,'#26405a' if focus==i else '#1c2a42',rect)
@@ -77,19 +93,29 @@ def garage(cache, selected, play):
             if not (free and i==1):
                 for x,s in [(rect.x+30,'<'),(rect.right-30,'>')]:
                     text(s,x,rect.centery,30,GOLD,True)
-        text('Без лимита' if free else 'До финиша' if route=='winter' else '3 круга' if mode=='race' else ('Спринт' if route=='winter' else '1 круг')+'   /   без контакта',55,478,21,ICE)
+        detail = 'Свободная езда' if free else (
+            'Спринт   /   без контакта' if route in SPRINTS else '1 круг   /   без контакта')
+        text(detail,55,478,21,ICE)
         pg.draw.rect(screen,GOLD,start)
         text('СТАРТ    ENTER',*start.center,30,'#182437',True)
         model.run()
         screen.blit(maps[route],(632,118))
-        screen.blit(pg.transform.scale(preview,(264,264)),(888,85))
-        text(PROFILES[selected].drive,1020,357,21,GOLD,True)
-        text('C  /  '+PAINTS[settings['paint']],1020,388,18,ICE,True)
-        text('РЕКОРДЫ ТРАССЫ',635,405,20,ICE)
+        length = 'Без маршрута' if free else f'{distance(route):.2f} км'.replace('.',',')
+        text(length,740,357,21,GOLD,True)
+        screen.blit(pg.transform.scale(preview,(244,244)),(898,99))
+        text(PROFILES[selected].drive,920,357,20,GOLD,True)
+        text('C  /  '+PAINTS[settings['paint']],1055,357,18,ICE,True)
+        top, sprint, stop = performance(selected)
+        screen.fill('#1c2a42',(627,382,540,76))
+        for x,label,value in [(717,'Максимум',f'{top} км/ч'),(897,'0-100 км/ч',f'{sprint:.2f} с'),
+                              (1077,'100-0 км/ч',f'{stop:.1f} м')]:
+            text(label,x,403,18,ICE,True)
+            text(value.replace('.',','),x,435,21,'white',True)
+        text('РЕКОРДЫ ТРАССЫ',635,477,20,ICE)
         if not table:
-            text('Нет записей' if not free else 'Свободная езда',665,458,21)
+            text('Нет записей' if not free else 'Свободная езда',635,519,21)
         for i,(name,frames) in enumerate(table.items()):
-            y=442+i*28
+            y=509+i*23
             color=GOLD if i==0 else ICE if name==selected else 'white'
             text(f'{i+1}   '+name.replace('_',' ').upper(),635,y,18,color)
             text(stamp(frames),1050,y,18,color)
@@ -106,7 +132,7 @@ def garage(cache, selected, play):
                     if r.collidepoint(event.pos):
                         focus=i
                         key=pg.K_LEFT if event.pos[0]<r.centerx else pg.K_RIGHT
-            if key == pg.K_c or (event.type==pg.MOUSEBUTTONDOWN and pg.Rect(865,370,310,32).collidepoint(event.pos)):
+            if key == pg.K_c or (event.type==pg.MOUSEBUTTONDOWN and pg.Rect(961,341,209,34).collidepoint(event.pos)):
                 settings['paint']=(settings['paint']+1)%len(PAINTS)
                 save()
                 cue('click',.3)
@@ -129,7 +155,7 @@ def garage(cache, selected, play):
                     route=cycle(TRACKS,route)
                     table=records(route)
                 elif focus==1 and not free:
-                    mode=cycle(('personal','overall') if route=='winter' else MODES,mode)
+                    mode=cycle(MODES,mode)
                 elif focus==2:
                     selected=cycle(CARS_ATTRIBUTES,selected)
                     model=Platform(preview,cache,selected)

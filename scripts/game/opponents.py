@@ -1,4 +1,5 @@
 """One replay per car. Overall standings are derived from those same files."""
+from scripts.game.course import SPRINTS
 import json
 from pathlib import Path
 from scripts.game.stacked_sprite import StackedSprite
@@ -38,13 +39,14 @@ def stamp(frames):
 class Ghost:
     def __init__(self, app, folder=SAVE):
         name = app.player.name
-        self.sprint = app.map_name=='winter'
+        self.sprint = app.map_name in SPRINTS
         self.path = folder / f'{replay_key(app.map_name)}-{name}.json'
         table = records(app.map_name, folder)
         self.personal = table.get(name, [])
         self.leader = next(iter(table.values()), [])
         target = next(iter(table), name) if app.mode == 'overall' else name
         self.best = table.get(target, [])
+        self.cursor = 0
         self.frames = []
         self.record = ''
         self.car = None
@@ -54,13 +56,21 @@ class Ghost:
             self.car.pos = app.player.pos.copy()
             self.car.rot = 180
 
-    def step(self, app, dt):
-        i = len(self.frames)
+    @property
+    def playing(self):
+        return self.cursor < len(self.best)
+
+    def playback(self):
+        i = self.cursor
+        self.cursor += 1
         if i < len(self.best):
             x, y, self.car.rot = self.best[i]
             self.car.pos.update(x, y)
         elif self.car:
             self.car.kill()
+
+    def step(self, app, dt):
+        self.playback()
         p = app.player
         self.frames.append([round(p.pos.x, 2), round(p.pos.y, 2), round(p.rot % 360, 2)])
         if app.number_of_laps > 1:

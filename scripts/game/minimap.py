@@ -7,11 +7,19 @@ class Minimap:
     def __init__(self, app, map_name, pos=vec2(10, 450)):
         # Приложение
         self.app = app
+        self.offset = vec2()
         # Тайлы миникарты
         if hasattr(app.scene, 'ground'):
             self.pos = pos + (0, 45)
-            road = app.scene.asphalt.to_surface(setcolor='#f6edd1', unsetcolor='#18283c')
-            self.minimap = pygame.transform.scale(road, (210, 210))
+            course = app.scene.course
+            self.offset = course.map_offset(210)
+            self.minimap = pygame.Surface((210,210))
+            self.minimap.fill('#18283c')
+            pygame.draw.lines(self.minimap, '#f6edd1', not course.sprint,
+                              [p*210/course.size+self.offset for p in course.samples()],
+                              max(2,round(course.width*210/course.size)))
+            if course.sprint:
+                pygame.draw.circle(self.minimap,'#ff815e',vec2(course.points[-2])*210/course.size+self.offset,4)
             for x,y in app.scene.cones:
                 pygame.draw.circle(self.minimap, '#ff7628', (x/20, y/20), 2)
             self.tile_size = 210 * TILE_SIZE / app.scene.course.size
@@ -57,18 +65,18 @@ class Minimap:
 
         ghost = getattr(self.app.opponent, 'car', None)
         if ghost and ghost.alive():
-            pt = self.pos + ghost.pos * self.tile_size / TILE_SIZE
+            pt = self.pos + ghost.pos * self.tile_size / TILE_SIZE + self.offset
             if not hasattr(self.app.scene, 'ground'):
                 pt += (7, 7)
             pygame.draw.circle(self.app.screen, '#102232', pt, 10)
             pygame.draw.circle(self.app.screen, '#56ffff', pt, 8, 4)
         for player in self.app.players.values():
-            pos = player.pos * self.tile_size / TILE_SIZE
+            pos = player.pos * self.tile_size / TILE_SIZE + self.offset
             pos = pos + (vec2(-5) if hasattr(self.app.scene, "ground") else vec2(2.5)) + self.pos
             color = STACKED_SPRITE_ATTRIBUTES[player.name]['color']
             pygame.draw.ellipse(self.app.screen, pygame.Color(color), (*pos, 10, 10), 0)
 
-        pos = self.app.player.pos * self.tile_size / TILE_SIZE
+        pos = self.app.player.pos * self.tile_size / TILE_SIZE + self.offset
         pos = pos + (vec2(-5) if hasattr(self.app.scene, "ground") else vec2(2.5)) + self.pos
         color = STACKED_SPRITE_ATTRIBUTES[self.app.player.name]['color']
         pygame.draw.ellipse(self.app.screen, pygame.Color(color), (*pos, 10, 10), 0)

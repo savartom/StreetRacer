@@ -1,6 +1,7 @@
 """Short lived, distance-projected effects in world space."""
 from collections import deque
 import random
+from math import sin
 import pygame as pg
 
 
@@ -11,6 +12,9 @@ class Effects:
         self.sparks = deque(maxlen=50)
         self.last = None
         self.rng = random.Random(86)
+        rng = self.rng
+        self.flakes = [(rng.random()*600, rng.random()*360, rng.uniform(23,94),
+                        rng.uniform(-12,23), rng.uniform(0,6.28)) for _ in range(94)]
 
     def impact(self, point, normal, now):
         from scripts.game.sound import cue
@@ -40,8 +44,12 @@ class Effects:
             if rel.y < 140:
                 return renderer.projection.project(rel)[0]
         if app.map_name == 'winter':
-            for i in range(74):
-                renderer.target.fill('#f6fcff',((i*97+app.time*22)%600,(i*139+app.time*(42+i%52))%360,2,2))
+            t = (app.countdown if app.state != "beginning" else 0) + app.time
+            for x,y,speed,drift,phase in self.flakes:
+                size = 1+int(speed>50)+int(speed>83)
+                dx = drift*t + 13*sin(.84*t+phase)
+                renderer.target.fill('#f6fcff' if size>1 else '#cfdfed',
+                                     ((x+dx)%600,(y+t*speed)%360,size,size))
         elif not app.free and app.map_name != 'city':
             # Small leaves move across the verge, anchored in track coordinates.
             for i in range(28):

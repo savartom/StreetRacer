@@ -153,6 +153,39 @@ class GameTests(unittest.TestCase):
         finally:
             motor.stop()
 
+    def test_mountain_distances(self):
+        from scripts.gui.garage import distance, TRACKS, MODES
+        from scripts.game.course import ROUTES
+        self.assertEqual(set(TRACKS),{'playground','pass','winter','meadow','amber'})
+        self.assertEqual(set(MODES),{'personal','overall'})
+        for short,long in [('winter','meadow'),('meadow','amber')]:
+            self.assertTrue(2 < distance(long)/distance(short) < 3)
+            width,height = ROUTES[long].dimensions
+            self.assertLess(width,height)
+            for x,y in ROUTES[long].samples():
+                self.assertTrue(140 < x < width-140 and 140 < y < height-140)
+
+    def test_ghost_keeps_driving_after_player_finish(self):
+        from scripts.game.opponents import Ghost
+        import tempfile
+        from pathlib import Path
+        app = self.race()
+        with tempfile.TemporaryDirectory() as folder:
+            seed = Ghost(app,Path(folder))
+            for i in range(24):
+                app.player.pos.y += 1
+                app.number_of_laps = 2 if i==23 else 1
+                seed.step(app,1/120)
+            app.opponent = Ghost(app,Path(folder))
+            app.state = 'ending'
+            app.finish_time = 0
+            app.advance(.1)
+            self.assertEqual(list(app.opponent.car.pos),seed.frames[11][:2])
+            self.assertTrue(app.opponent.playing)
+            app.advance(.1)
+            self.assertFalse(app.opponent.playing)
+            self.assertEqual(app.opponent.frames,[])
+
     def test_sprint(self):
         from scripts.game.course import WINTER, PASS
         def length(course):

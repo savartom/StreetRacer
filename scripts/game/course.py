@@ -5,6 +5,7 @@ import pygame as pg
 from pygame.math import Vector2 as V
 
 from scripts.settings import TILE_SIZE
+from scripts.game.mountains import traverse
 
 
 @dataclass(frozen=True)
@@ -13,6 +14,14 @@ class Course:
     width: int
     size: int = 4200
     sprint: bool = False
+    span: int = 0
+
+    @property
+    def dimensions(self):
+        return self.span or self.size, self.size
+
+    def map_offset(self, side):
+        return V((self.size-self.dimensions[0])*side/(2*self.size),0)
 
     def samples(self):
         points = list(map(V, self.points))
@@ -70,7 +79,10 @@ WINTER = Course(tuple((x*100,y*100) for x,y in RIDGE), 174, 6800, True)
 CITY = Course(((500,1150),(500,2600),(500,4110),(820,4640),(1750,4750),
                (3900,4750),(4580,4440),(4690,3570),(4350,2750),(4690,1650),
                (4650,850),(4120,440),(2650,430),(1280,430),(680,530),(500,780)),260,5200)
-ROUTES = {'pass': PASS, 'winter': WINTER, 'city': CITY, 'playground': TRAINING,
+SPRINTS = ('winter', 'meadow', 'amber')
+ROUTES = {'meadow': Course(traverse(12,27,100),174,15200,True,8200),
+          'amber': Course(traverse(27,27,128),174,17900,True,14100),
+          'pass': PASS, 'winter': WINTER, 'city': CITY, 'playground': TRAINING,
           'circuit': Course(TRAINING.points,246)}
 
 def ribbon(surface, line, color, width, closed):
@@ -85,20 +97,25 @@ class TrainingScene:
         course = ROUTES[app.map_name]
         self.map_name = app.map_name
         self.course = course
-        self.width = self.height = ceil(course.size / TILE_SIZE)
+        # Release cyclic references from a previous large race before allocating.
+        import gc
+        gc.collect()
+        self.width, self.height = (ceil(axis/TILE_SIZE) for axis in course.dimensions)
         self.attr = {'finish_width': course.width + 32, 'checkpoints': [V(course.points[i]) / TILE_SIZE
                                      for i in range(2, len(course.points), 2)]}
         if course.sprint:
             self.attr['checkpoints'] = [V(pt)/TILE_SIZE for pt in course.points[2:-2]]
-        self.ground = pg.Surface((course.size, course.size))
+        self.ground = pg.Surface(course.dimensions)
         self.ground.fill('#668837')
         line = list(course.samples())
         self.rails = pg.Mask(self.ground.get_size())
         self.cones = []
+        pg.event.pump()
         self.paint(line)
+        pg.event.pump()
         self.start = list(course.grid())
         app.player.finish_line = V(course.points[-2 if course.sprint else 0])
-        self.draw_grid(line)
+        self.draw_grid(line[:120] if course.sprint else line)
         app.player.pos = self.start[0].copy()
         pg.draw.rect(self.ground, "#668837", self.ground.get_rect(), 2)
 
@@ -118,7 +135,9 @@ class TrainingScene:
             pg.draw.circle(ground, '#505461', (1730, 1920), 720)
             pg.draw.rect(ground, '#505461', (2540, 1150, 590, 1630), border_radius=140)
             pg.draw.rect(ground, '#b89d65', (880, 2700, 1310, 550), border_radius=100)
+        pg.event.pump()
         self.asphalt = pg.mask.from_threshold(ground, pg.Color('#505461'), (1, 1, 1, 255))
+        pg.event.pump()
         self.dirt = pg.mask.from_threshold(ground, pg.Color('#b89d65'), (1, 1, 1, 255))
         for i in range(0, len(line)-4, 9):
             pg.draw.lines(ground, '#c6c6bd', False, line[i:i+5], 5)
@@ -134,7 +153,7 @@ class TrainingScene:
                 pg.draw.rect(ground, '#facc58', (465, y, 270, 10))
         pg.draw.rect(ground, '#e8d8a4', ground.get_rect(), 26)
         for y in range(0, self.course.size, 80):
-            for x in (0, self.course.size - 26):
+            for x in (0, self.course.dimensions[0] - 26):
                 pg.draw.rect(ground, '#b74739', (x, y, 26, 40))
 
     def draw_grid(self, line):
@@ -163,8 +182,8 @@ class TrainingScene:
 
     def barriers(self, walls, pad):
         walls.draw(self.rails, pad)
-        n = self.course.size
-        for rect in [(0, 0, n, 26), (0, n-26, n, 26), (0, 0, 26, n), (n-26, 0, 26, n)]:
+        w0,n = self.course.dimensions
+        for rect in [(0, 0, w0, 26), (0, n-26, w0, 26), (0, 0, 26, n), (w0-26, 0, 26, n)]:
             x, y, w, h = rect
             walls.draw(pg.Mask((w, h), fill=True), pad + (x, y))
         cone = pg.Mask((33, 33))

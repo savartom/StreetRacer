@@ -57,6 +57,16 @@ def stack(layers, zoom, angle):
     return surface if zoom == 1 else pygame.transform.scale_by(surface, zoom)
 
 
+# Common plan scale, about 16 world pixels per metre. Apply before rotation
+# so the visual silhouette and the collision mask use the same dimensions.
+BODY_SIZE = {
+    'toyota_ae86': (13,34), 'mazda_rx-7': (14,34), 'mitsubishi_evo_iii': (14,35),
+    'ford_f-150': (16,43), 'toyota_land_cruiser': (16,39), 'hyundai_creta': (14,34),
+    'dodge_challenger': (15,40), 'nissan_skyline_r34': (14,37),
+    'lamborghini_aventador': (17,38),
+}
+
+
 class Cache:
     viewing_angle = 1
 
@@ -78,6 +88,8 @@ class Cache:
             source = sheet.subsurface((0, i * height, sheet.get_width(), height))
             layer = keyed(source.get_size())
             layer.blit(source, (0, 0))
+            if name in BODY_SIZE:
+                layer = pygame.transform.scale(layer, BODY_SIZE[name])
             layers.append(layer)
         footprint = pygame.transform.flip(layers[attrs['mask_layer']], True, True)
         footprint = pygame.transform.scale_by(footprint, scale)

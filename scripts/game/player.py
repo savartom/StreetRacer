@@ -1,3 +1,4 @@
+from scripts.game.course import SPRINTS
 import math
 from scripts.preferences import settings
 
@@ -20,7 +21,7 @@ class Player(StackedSprite):
         self.camera_angle = self.heading = math.pi
         self.rot = 180
         self.acceleration_offset = 0
-        self.next_gate = 1 if app.map_name == "winter" else 0
+        self.next_gate = 1 if app.map_name in SPRINTS else 0
 
     @property
     def camera_offset(self):
@@ -38,6 +39,7 @@ class Player(StackedSprite):
             return
         active = self.app.state == 'running'
         throttle = int(keys[pygame.K_w] or keys[pygame.K_UP]) if active else 0
+        self.throttle = throttle
         reverse = int(keys[pygame.K_s] or keys[pygame.K_DOWN]) if active else 0
         steering = (int(keys[pygame.K_d] or keys[pygame.K_RIGHT]) -
                     int(keys[pygame.K_a] or keys[pygame.K_LEFT])) if active else 0
@@ -63,5 +65,5 @@ class Player(StackedSprite):
             if self.pos.distance_to(target) < TILE_SIZE * 0.8:
                 self.next_gate = (self.next_gate + 1) % (len(gates) + 1)
         elif old.y < self.finish_line.y <= self.pos.y and abs(self.pos.x - self.finish_line.x) < self.app.scene.attr.get("finish_width", TILE_SIZE) / 2:
-            self.app.number_of_laps += 2 if self.app.map_name == "winter" else 1
+            self.app.number_of_laps += 2 if self.app.map_name in SPRINTS else 1
             self.next_gate = 1

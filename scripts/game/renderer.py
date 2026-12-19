@@ -89,10 +89,35 @@ class Renderer:
         self.projection = Projection()
         self.texture = None
 
+    def nearby(self, app):
+        if not hasattr(app.scene, 'course'):
+            yield from app.main_group
+            return
+        if not hasattr(self, 'cells'):
+            self.cells = {}
+            for obj in app.main_group:
+                if obj.name not in CARS_ATTRIBUTES:
+                    key = int(obj.pos.x//512), int(obj.pos.y//512)
+                    self.cells.setdefault(key, []).append(obj)
+        yield app.player
+        if app.opponent and app.opponent.car and app.opponent.car.alive():
+            yield app.opponent.car
+        yield from app.players.values()
+        p = self.projection
+        # Transform the four frustum corners once, not every tree on the mountain.
+        extent = 1/(1-265*p.k)
+        corners = [app.camera.offset + pygame.Vector2(x,y).rotate_rad(-app.camera.angle)
+                   for x,y in ((-300,200),(300,200),(-300*extent,-265*extent/p.pitch),
+                               (300*extent,-265*extent/p.pitch))]
+        xs,ys = zip(*corners)
+        for x in range(int((min(xs)-240)//512),int((max(xs)+240)//512)+1):
+            for y in range(int((min(ys)-240)//512),int((max(ys)+240)//512)+1):
+                yield from self.cells.get((x,y),())
+
     def visible(self, app):
         camera = app.camera
         p = self.projection
-        for obj in app.main_group:
+        for obj in self.nearby(app):
             if obj.name.isdigit():
                 continue
             delta = (obj.pos - camera.offset).rotate_rad(camera.angle)
@@ -132,13 +157,9 @@ class Renderer:
         if self.texture is None:
             ground = getattr(app.scene, 'ground', None) or forest_ground(app)
             # Keep decoration out of the rail material used by the projection.
-            raw = pygame.surfarray.pixels2d(ground)
-            rails = raw == 0xaeb8bf
-            del raw
             decorate(app, ground)
-            raw = pygame.surfarray.pixels2d(ground)
-            raw[rails] = 0xaeb8bf
-            del raw, rails
+            if hasattr(app.scene, 'rails'):
+                app.scene.rails.to_surface(ground,setcolor='#aeb8bf',unsetcolor=None)
             self.texture = pygame.surfarray.pixels2d(ground).T
         self.projection.sample(self.texture, app.camera, self.target)
         app.effects.draw(app, self)
