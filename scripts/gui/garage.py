@@ -1,4 +1,7 @@
 import pygame as pg
+from scripts.game.paint import PAINTS
+from scripts.preferences import settings, save
+from scripts.game.sound import cue
 from scripts.settings import CARS_ATTRIBUTES
 from scripts.base_function import need_font
 from scripts.game.dynamics import PROFILES
@@ -34,7 +37,7 @@ def route_image(cache, route):
 def garage(cache, selected, play):
     screen = pg.display.get_surface()
     clock = pg.time.Clock()
-    fonts = {n: need_font(n) for n in (18, 21, 24, 30, 38)}
+    fonts = {n: need_font(n) for n in (18, 20, 21, 24, 30, 38)}
     def text(s, x, y, size=21, color='white', center=False):
         img = fonts[size].render(s, True, color)
         screen.blit(img, img.get_rect(center=(x,y)) if center else (x,y))
@@ -73,14 +76,15 @@ def garage(cache, selected, play):
             if not (free and i==1):
                 for x,s in [(rect.x+30,'<'),(rect.right-30,'>')]:
                     text(s,x,rect.centery,30,GOLD,True)
-        text('Без лимита' if free else '3 круга' if mode=='race' else ('Спринт' if route=='winter' else '1 круг')+'   /   без контакта',55,478,21,ICE)
+        text('Без лимита' if free else 'До финиша' if route=='winter' else '3 круга' if mode=='race' else ('Спринт' if route=='winter' else '1 круг')+'   /   без контакта',55,478,21,ICE)
         pg.draw.rect(screen,GOLD,start)
         text('СТАРТ    ENTER',*start.center,30,'#182437',True)
         model.run()
         screen.blit(maps[route],(632,118))
-        screen.blit(preview,(870,76))
-        text(PROFILES[selected].drive,1020,375,24,GOLD,True)
-        text('РЕКОРДЫ ТРАССЫ',665,403,21,ICE)
+        screen.blit(pg.transform.scale(preview,(264,264)),(888,85))
+        text(PROFILES[selected].drive,1020,357,21,GOLD,True)
+        text('C  /  '+PAINTS[settings['paint']],1020,388,18,ICE,True)
+        text('РЕКОРДЫ ТРАССЫ',635,405,20,ICE)
         if not table:
             text('Нет записей' if not free else 'Свободная езда',665,458,21)
         for i,(name,frames) in enumerate(table.items()):
@@ -101,6 +105,10 @@ def garage(cache, selected, play):
                     if r.collidepoint(event.pos):
                         focus=i
                         key=pg.K_LEFT if event.pos[0]<r.centerx else pg.K_RIGHT
+            if key == pg.K_c or (event.type==pg.MOUSEBUTTONDOWN and pg.Rect(865,370,310,32).collidepoint(event.pos)):
+                settings['paint']=(settings['paint']+1)%len(PAINTS)
+                save()
+                cue('click',.3)
             if key==pg.K_ESCAPE:
                 return selected
             if key in (pg.K_TAB,pg.K_UP,pg.K_DOWN):
@@ -111,6 +119,7 @@ def garage(cache, selected, play):
                 play(None,cache,selected,route if free else route+':'+mode)
                 return selected
             if key in (pg.K_LEFT,pg.K_RIGHT,pg.K_a,pg.K_d):
+                cue("click",.25)
                 step=-1 if key in (pg.K_a,pg.K_LEFT) else 1
                 def cycle(options, value):
                     names=list(options)

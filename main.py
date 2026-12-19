@@ -5,7 +5,12 @@ from scripts.gui.main_menu import main_menu
 
 
 def main():
+    import pygame
+    from scripts.preferences import settings, volume
+    if settings['fullscreen']:
+        pygame.display.set_mode((1200,720),pygame.FULLSCREEN|pygame.SCALED)
     start_music()
+    volume()
     cache = Cache()
     if start_screen():
         main_menu(cache, 'ford_f-150')

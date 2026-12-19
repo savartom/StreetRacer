@@ -1,11 +1,13 @@
 """Inverse sample the road plane, then project stacked sprites from their feet."""
 import math
+from scripts.preferences import settings
 
 import numpy as np
 import pygame
 
 from scripts.settings import TILE_SIZE, WINDOW_SIZE, CARS_ATTRIBUTES
 from scripts.game.decor import decorate
+from scripts.game.paint import finish
 from scripts.game.accelerator import road
 
 
@@ -93,6 +95,8 @@ class Renderer:
             if obj.name.isdigit():
                 continue
             delta = (obj.pos - camera.offset).rotate_rad(camera.angle)
+            if not settings["detail"] and delta.y < -800 and obj.name not in CARS_ATTRIBUTES:
+                continue
             if abs(delta.x)>1600 or delta.y < -2000 or delta.y > 340:
                 continue
             point, scale = p.project(delta)
@@ -108,6 +112,8 @@ class Renderer:
             obj.screen_pos = point
             obj.get_angle()
             image = obj.rotated_sprites[obj.angle]
+            if obj is app.player:
+                image = finish(image,obj.name)
             height = scale if tree else scale * p.pitch
             zoom = obj.attrs['scale'] if tree else 1
             if scale != 1 or height != 1 or zoom != 1:

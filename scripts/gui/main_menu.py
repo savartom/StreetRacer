@@ -1,3 +1,4 @@
+from scripts.game.sound import cue
 from scripts.gui.garage import garage
 from scripts.gui.authorization import authorization
 import json
@@ -7,7 +8,8 @@ import pygame
 from scripts.gui.button import ButtonEllipse, Arrow
 from scripts.game.application import App
 from scripts.gui.platform_car import Platform
-from scripts.gui.options import OPTIONS_APP
+from scripts.gui.panel import panel
+from scripts.preferences import settings
 from scripts.gui.background import BackgroundMain, BackgroundLobby
 from scripts.settings import *
 from scripts.base_function import *
@@ -36,7 +38,7 @@ def play(client, cache, name_car, map_name='green_forest'):
     global FPS_COUNTER, SOUND
     # Создаем объект класса Арр и запускаем игровой цикл.
     while True:
-        app = App(client, cache, name_car, FPS_COUNTER, SOUND, map_name)
+        app = App(client, cache, name_car, settings['fps'], settings['music'], map_name)
         if app.run() != 'retry':
             break
         del app
@@ -45,16 +47,9 @@ def play(client, cache, name_car, map_name='green_forest'):
 
 # Функция для запуска окна настроеек.
 def options(cache, name_car):
-    global SOUND, FPS_COUNTER
-    # Запускаем основной цикл.
-    OPTIONS_APP.start()
-    OPTIONS_APP.run()
-    # После закрытия окна настроек возвращаемся в главное меню.
-    SOUND = OPTIONS_APP.slider.getValue()
-    FPS_COUNTER = OPTIONS_APP.fps_counter
+    panel()
 
 
-# Лобби
 def lobby(client, cache, name_car):
     global SOUND, FPS_COUNTER
     # Устанавливаем таймер до начала игры.
@@ -181,42 +176,54 @@ def lobby(client, cache, name_car):
 # Главное меню.
 def main_menu(cache, name_car):
     global SOUND, FPS_COUNTER
-    BACKGROUND = BackgroundMain(72, pygame.Color('#09b2c2'))
-    MENU_LABEL = need_font(85).render("Speed Racer", True, pygame.Color('#ffffff'))
-    MENU_BORDER = pygame.Surface((MENU_LABEL.get_width() + 20, MENU_LABEL.get_height() + 20))
-    MENU_BORDER.fill(pygame.Color('#00416a'))
-    pygame.draw.rect(MENU_BORDER, pygame.Color('grey'),
-                     (0, 0, MENU_BORDER.get_width(), MENU_BORDER.get_height()),
-                     4)
-    # Создаем надписи и кнопки нужных размеров.
-    MENU_RECT = MENU_BORDER.get_rect(center=(WINDOW_WIDTH, WINDOW_WIDTH * 0.2))
-    buttons = [ButtonEllipse('grey', (600, y), label, need_font(44), '#00416a', 'white')
-               for y, label in zip((245, 350, 455, 560),
-                                   ('Одиночная', 'По сети', 'Настройки', 'Выход'))]
+    font = need_font(31)
+    title = need_font(71)
+    sub = need_font(20)
+    buttons = [pygame.Rect(85,242+i*90,465,70) for i in range(4)]
+    preview = pygame.Surface((300,300))
+    model = Platform(preview, cache, name_car)
+    selection = 0
     error = None
     while True:
-        BACKGROUND.draw(screen)
-        screen.blit(MENU_BORDER, MENU_RECT)
-        screen.blit(MENU_LABEL, (MENU_RECT.x + 10, MENU_RECT.y + 10))
-        for button in buttons:
-            button.hover()
-            button.update(screen)
+        screen.fill('#111b2c')
+        for row in range(13):
+            for col in range(12):
+                if (row+col)%2:
+                    screen.fill('#233550',(560+col*72-row*16, row*72,72,72))
+        for i in range(16):
+            screen.fill('#86eedb',(86+i*24,72,12,10))
+        screen.blit(title.render('STREET RACER', True, 'white'),(80,108))
+        model.run()
+        screen.blit(pygame.transform.scale(preview,(420,420)),(648,144))
+        car=sub.render(name_car.replace('_',' ').upper(),True,'#86eedb')
+        screen.blit(car,car.get_rect(center=(862,604)))
+        for i,(rect,label) in enumerate(zip(buttons,('Одиночная','По сети','Настройки','Выход'))):
+            active = i==selection
+            screen.fill('#ffd36e' if active else '#1c2a42',rect)
+            screen.blit(font.render(label,True,'#111b2c' if active else 'white'),(rect.x+24,rect.y+18))
         if error:
-            screen.blit(error, error.get_rect(center=(600, 660)))
+            screen.blit(error,(85,640))
         for event in pygame.event.get():
-            if event.type == pygame.QUIT:
+            if event.type==pygame.QUIT:
                 raise SystemExit
-            if event.type == DIAGONAl_MOVE_EVENT:
-                BACKGROUND.update()
-            if event.type == pygame.KEYDOWN and event.key == pygame.K_RETURN:
-                name_car = garage(cache, name_car, play)
-                break
-            if event.type != pygame.MOUSEBUTTONDOWN or event.button != 1:
+            key=event.key if event.type==pygame.KEYDOWN else None
+            if event.type in (pygame.MOUSEBUTTONDOWN,pygame.MOUSEMOTION):
+                hovered=next((i for i,r in enumerate(buttons) if r.collidepoint(event.pos)),None)
+                if hovered is None:
+                    continue
+                selection=hovered
+                if event.type==pygame.MOUSEBUTTONDOWN and event.button==1:
+                    key=pygame.K_RETURN
+            if key in (pygame.K_UP,pygame.K_DOWN):
+                selection=(selection+(1 if key==pygame.K_DOWN else -1))%4
+            if key != pygame.K_RETURN:
                 continue
-            error = None
-            if buttons[0].rect.collidepoint(event.pos):
-                name_car = garage(cache, name_car, play)
-            elif buttons[1].rect.collidepoint(event.pos):
+            cue('click',.3)
+            error=None
+            if selection==0:
+                name_car=garage(cache,name_car,play)
+                model=Platform(preview,cache,name_car)
+            elif selection==1:
                 if authorization():
                     try:
                         client = Client(None, (HOST, PORT))
@@ -226,9 +233,9 @@ def main_menu(cache, name_car):
                         error = need_font(28).render('Нет связи с сервером', True, 'white')
                     finally:
                         pygame.time.set_timer(CLIENT_UPDATE, 0)
-            elif buttons[2].rect.collidepoint(event.pos):
+            elif selection==2:
                 options(cache, name_car)
-            elif buttons[3].rect.collidepoint(event.pos):
+            elif selection==3:
                 raise SystemExit
             break
         clock.tick(60)

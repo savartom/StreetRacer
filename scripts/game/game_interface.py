@@ -38,7 +38,7 @@ class GameInterface:
     # Отрисовка всех элиментов
     def draw(self):
         screen = self.app.screen
-        for rect in ((16,16,226,88),(930,629,254,64)):
+        for rect in ((16,16,226,50 if self.app.free else 88),(930,629,254,64)):
             screen.fill('#142033',rect)
             screen.fill('#76eedc',(rect[0],rect[1],5,rect[3]))
         if self.app.opponent:
@@ -64,7 +64,14 @@ class GameInterface:
 
         motion = self.app.player.motion
         surface = {'grass': 'Трава', 'dirt': 'Грунт', 'asphalt': 'Асфальт'}[motion.surface]
-        info = motion.profile.drive
+        from scripts.game.dynamics import SPEED_UNIT
+        speed_ratio = self.app.player.velocity.length() / (self.app.player.spec['max_speed']*SPEED_UNIT)
+        for i in range(16):
+            color = '#2c405b'
+            if speed_ratio*5-(self.app.gear-1) > i/16:
+                color = '#86eedb' if i<12 else '#ff7054'
+            screen.fill(color,(936+15*i,694,13,6))
+        info = motion.profile.drive + '   ' + str(self.app.gear)
         if self.app.free:
             info += '  ' + surface
         if abs(motion.slip_angle) > 10:

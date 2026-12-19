@@ -1,4 +1,7 @@
 """Race lifecycle. Simulation runs at 120 Hz independently of presentation."""
+from scripts.preferences import settings, save
+from scripts.game.sound import Motor
+from scripts.gui.panel import panel
 import math
 import pygame
 from scripts.game.course import TrainingScene
@@ -25,10 +28,10 @@ class App:
         self.client = client
         if client:
             client.set_app(self)
-        self.screen = pygame.display.set_mode(WINDOW_SIZE * 2)
+        self.screen = pygame.display.get_surface() or pygame.display.set_mode(WINDOW_SIZE * 2)
         self.effects = Effects()
         self.renderer = Renderer()
-        self.renderer.projection.set(getattr(cache, 'camera_value', 70))
+        self.renderer.projection.set(settings['camera'])
         self.notice_until = 0
         self.clock = pygame.time.Clock()
         self.cache = cache
@@ -44,6 +47,7 @@ class App:
         self.free = map_name == 'playground'
         self.max_number_of_laps = MAP_ATTRIBUTES.get(map_name, {}).get('number_of_laps', 3)
         self.speed = 0
+        self.gear = 1
         self.labels = GameInterface(self)
         self.state = 'beginning'
         self.time = self.accumulator = self.network_time = 0.0
@@ -93,17 +97,29 @@ class App:
         self.renderer.draw(self)
 
     def run(self):
+        motor = Motor()
         self.clock.tick()
         try:
             while True:
                 for event in pygame.event.get():
                     if event.type == pygame.QUIT:
                         raise SystemExit
-                    if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
-                        return True
+                    if event.type == pygame.KEYDOWN and (
+                            event.key == pygame.K_ESCAPE or
+                            (not self.client and not self.free and event.key == pygame.K_r)):
+                        if self.client:
+                            return True
+                        settings['camera'] = round(self.renderer.projection.value)
+                        motor.stop()
+                        choice = panel(True)
+                        if choice in ('exit','retry'):
+                            return 'retry' if choice=='retry' else True
+                        self.screen = pygame.display.get_surface()
+                        self.renderer.projection.set(settings['camera'])
+                        self.fps_counter=settings['fps']
+                        self.clock.tick()
+                        break
                     if not self.client and event.type == pygame.KEYDOWN and event.key == pygame.K_r:
-                        if not self.free:
-                            return 'retry'
                         self.player.pos = self.scene.start[0].copy()
                         self.player.velocity.update(0, 0)
                         self.player.heading = self.player.camera_angle = math.pi
@@ -112,7 +128,7 @@ class App:
                         projection = self.renderer.projection
                         projection.set(projection.PRESETS[event.key - pygame.K_1])
                         self.notice_until = pygame.time.get_ticks() + 1500
-                dt = self.clock.tick(120) / 1000
+                dt = self.clock.tick(settings['cap']) / 1000
                 keys = pygame.key.get_pressed()
                 adjust = keys[pygame.K_EQUALS] - keys[pygame.K_MINUS]
                 if adjust:
@@ -120,13 +136,16 @@ class App:
                     projection.set(projection.value + adjust * dt * 55)
                     self.notice_until = pygame.time.get_ticks() + 1500
                 self.advance(dt, keys)
+                motor.update(self)
                 self.render()
                 if not self.client and self.state == 'ending' and self.time - self.finish_time >= 4:
                     return True
                 if self.client and self.time >= 410:
                     return True
         finally:
-            self.cache.camera_value = self.renderer.projection.value
+            motor.stop()
+            settings['camera']=round(self.renderer.projection.value)
+            save()
             self.renderer.texture = None
             if self.client:
                 self.client.exit_the_game()

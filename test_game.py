@@ -96,10 +96,51 @@ class GameTests(unittest.TestCase):
             return [pg.event.Event(pg.KEYDOWN, key=key)]
         from pathlib import Path
         import tempfile
-        with tempfile.TemporaryDirectory() as folder, patch('scripts.gui.garage.SAVE', Path(folder)), patch.object(pg.event, 'get', events), patch('socket.socket', side_effect=AssertionError):
+        with tempfile.TemporaryDirectory() as folder, patch('scripts.gui.garage.SAVE', Path(folder)), patch('scripts.preferences.PATH', Path(folder)/'prefs.json'), patch.object(pg.event, 'get', events), patch('socket.socket', side_effect=AssertionError):
             with self.assertRaises(SystemExit):
                 main.main()
         self.assertEqual(list(steps), [])
+
+    def test_pause_settings(self):
+        from scripts.preferences import settings
+        app = self.race()
+        app.state = 'running'
+        class Clock:
+            def tick(self, *args):
+                return 0
+        app.clock = Clock()
+        sequence = [pg.K_ESCAPE, pg.K_DOWN, pg.K_RETURN, pg.K_DOWN,
+                    pg.K_DOWN, pg.K_DOWN, pg.K_RIGHT, pg.K_ESCAPE, pg.K_ESCAPE]
+        events = [[pg.event.Event(pg.KEYDOWN,key=k)] for k in sequence]
+        events.append([pg.event.Event(pg.QUIT)])
+        with patch.dict(settings, camera=70), patch.object(pg.event,'get',side_effect=events), \
+                patch('scripts.gui.panel.save'), patch('scripts.game.application.save'):
+            app.renderer.projection.set(70)
+            with self.assertRaises(SystemExit):
+                app.run()
+            self.assertEqual(app.time,0)
+            self.assertEqual(app.renderer.projection.value,75)
+
+    def test_sprint(self):
+        from scripts.game.course import WINTER, PASS
+        def length(course):
+            line = list(course.samples())
+            return sum(a.distance_to(b) for a,b in zip(line,line[1:]))
+        self.assertTrue(WINTER.sprint)
+        self.assertTrue(2 < length(WINTER)/length(PASS) < 3)
+        self.assertGreater(pg.Vector2(WINTER.points[1]).distance_to(WINTER.points[-2]),5000)
+
+    def test_finish_brakes_under_throttle(self):
+        app = self.race()
+        app.state = 'ending'
+        app.finish_time = 0
+        app.player.velocity.update(0,400)
+        keys = defaultdict(int, {pg.K_w: 1})
+        app.advance(.1,keys)
+        self.assertTrue(0 < app.player.velocity.length() < 200)
+        for _ in range(5):
+            app.advance(.1,keys)
+        self.assertEqual(app.speed,0)
 
     def test_projection_roundtrip(self):
         from scripts.game.renderer import Projection

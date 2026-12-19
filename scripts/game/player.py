@@ -1,4 +1,5 @@
 import math
+from scripts.preferences import settings
 
 import pygame
 from pygame.math import Vector2 as Vec
@@ -40,7 +41,7 @@ class Player(StackedSprite):
         reverse = int(keys[pygame.K_s] or keys[pygame.K_DOWN]) if active else 0
         steering = (int(keys[pygame.K_d] or keys[pygame.K_RIGHT]) -
                     int(keys[pygame.K_a] or keys[pygame.K_LEFT])) if active else 0
-        handbrake = active and keys[pygame.K_SPACE]
+        handbrake = active and keys[settings['brake']]
         track = self.app.track
         if hasattr(self.app.scene, 'surface'):
             self.motion.surface = self.app.scene.surface(self.pos)

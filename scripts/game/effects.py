@@ -13,6 +13,8 @@ class Effects:
         self.rng = random.Random(86)
 
     def impact(self, point, normal, now):
+        from scripts.game.sound import cue
+        cue('hit')
         for i in range(10):
             direction = normal.rotate(self.rng.uniform(-85,85))
             self.sparks.append((point, direction * self.rng.uniform(40,250), now))
