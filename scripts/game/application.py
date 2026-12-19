@@ -7,6 +7,7 @@ import math
 from scripts import video
 import pygame
 from scripts.game.course import TrainingScene
+from scripts.game.forest_pass import ForestPass
 
 from scripts.settings import MAP_ATTRIBUTES
 from scripts.game.camera import Camera
@@ -58,7 +59,7 @@ class App:
         self.countdown = 10 if client else 3
         self.ticks = 0
         self.scene = (Scene(self, map_name) if map_name in MAP_ATTRIBUTES
-                      else TrainingScene(self, self.free))
+                      else ForestPass(self) if map_name=='haruna' else TrainingScene(self, self.free))
         self.minimap = Minimap(self, map_name)
         self.track = Track(self)
         self.opponent = None
@@ -120,6 +121,7 @@ class App:
                             return True
                         settings['camera'] = round(self.renderer.projection.value)
                         motor.stop()
+                        pygame.transform.scale(pygame.display.get_surface().subsurface(video.viewport), video.SIZE, video.screen)
                         choice = panel(True)
                         if choice in ('exit','retry'):
                             return 'retry' if choice=='retry' else True

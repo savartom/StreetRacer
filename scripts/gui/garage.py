@@ -11,8 +11,8 @@ from functools import lru_cache
 from scripts.game.opponents import SAVE, records, stamp
 from scripts.gui.platform_car import Platform
 
-TRACKS = {'pass':'Серпантин', 'winter':'Снежный перевал', 'meadow':'Долина / Весна',
-          'amber':'Долина / Золотая осень', 'playground':'Полигон'}
+TRACKS = {'pass':'Серпантин', 'winter':'Снежный перевал', 'haruna':'Перевал Харуна',
+          'playground':'Полигон'}
 MODES = {'personal':'Тень машины', 'overall':'Тень лидера'}
 GOLD = '#ffd36e'
 ICE = '#86eedb'
@@ -42,6 +42,20 @@ def route_image(cache, route):
     course = ROUTES[route]
     img = pg.Surface((216,216))
     img.fill('#18283c')
+    if route == 'haruna':
+        # Read the long road in four successive strips, left to right.
+        height = course.size/4
+        scale = 188/height
+        pts = list(course.samples())
+        for column in range(4):
+            strip = img.subsurface((column*54,24,54,188))
+            img.blit(need_font(16).render(str(column+1),True,ICE),(column*54+21,3))
+            offset = pg.Vector2((54-course.span*scale)/2,-column*188)
+            pg.draw.lines(strip,'#e8ede7',False,[p*scale+offset for p in pts],2)
+            if column in (0,3):
+                gate = course.points[1 if column==0 else -2]
+                pg.draw.circle(strip,ICE if column==0 else '#f57850',pg.Vector2(gate)*scale+offset,5)
+        return img
     offset = course.map_offset(216)
     pts = [p*216/course.size+offset for p in course.samples()]
     pg.draw.lines(img, '#e8ede7', not course.sprint, pts, 2 if course.span else 4)
@@ -65,6 +79,8 @@ def garage(cache, selected, play):
     route, _, mode = path.read_text().partition(':') if path.exists() else ('pass','','personal')
     if route == 'ghost':
         mode = 'overall'
+    if route in ('meadow','amber'):
+        route = 'haruna'
     route = route if route in TRACKS else 'pass'
     mode = mode if mode in MODES else 'personal'
     table = records(route)

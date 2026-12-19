@@ -132,6 +132,18 @@ class GameTests(unittest.TestCase):
             self.assertEqual(video.logical((640,480)),(600,360))
             self.assertLess(video.logical((640,80))[1],0)
 
+    def test_monitor_aspect(self):
+        from scripts import video
+        from scripts.game.renderer import Projection
+        for size in [(1280,960),(1920,1200),(1920,1080),(3440,1440)]:
+            with patch.object(pg.display,'get_surface') as surface:
+                surface.return_value.get_size.return_value = size
+                w = video.world_width()
+            self.assertLessEqual(abs(w-360*size[0]/size[1]),1)
+            p = Projection(100,w)
+            self.assertEqual(p.origin.x,w/2)
+            self.assertEqual(p.x.shape,(386,w))
+
     def test_quiet_music(self):
         from scripts.preferences import settings,volume
         with patch.dict(settings), patch.object(pg.mixer.music,'set_volume') as gain:
@@ -156,14 +168,24 @@ class GameTests(unittest.TestCase):
     def test_mountain_distances(self):
         from scripts.gui.garage import distance, TRACKS, MODES
         from scripts.game.course import ROUTES
-        self.assertEqual(set(TRACKS),{'playground','pass','winter','meadow','amber'})
+        self.assertEqual(set(TRACKS),{'playground','pass','winter','haruna'})
         self.assertEqual(set(MODES),{'personal','overall'})
-        for short,long in [('winter','meadow'),('meadow','amber')]:
-            self.assertTrue(2 < distance(long)/distance(short) < 3)
-            width,height = ROUTES[long].dimensions
-            self.assertLess(width,height)
-            for x,y in ROUTES[long].samples():
-                self.assertTrue(140 < x < width-140 and 140 < y < height-140)
+        self.assertTrue(8 < distance('haruna') < 9)
+        width,height = ROUTES['haruna'].dimensions
+        self.assertGreater(height,10*width)
+        for x,y in ROUTES['haruna'].samples():
+            self.assertTrue(140 < x < width-140 and 140 < y < height-140)
+
+    def test_haruna_finish(self):
+        app = App(None,self.cache,'toyota_ae86',False,0,'haruna')
+        car = app.player
+        for pt in app.scene.course.samples():
+            old, car.pos = car.pos, pt
+            self.assertFalse(app.track.contact(pt,app.track.shape(car)))
+            car.check_lap(old)
+        self.assertEqual(app.number_of_laps,2)
+        app.render()
+        self.assertLess(app.minimap.offset.y,-1500)
 
     def test_ghost_keeps_driving_after_player_finish(self):
         from scripts.game.opponents import Ghost

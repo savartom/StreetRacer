@@ -5,7 +5,7 @@ import pygame as pg
 from pygame.math import Vector2 as V
 
 from scripts.settings import TILE_SIZE
-from scripts.game.mountains import traverse
+from scripts.game.mountains import KNOTS
 
 
 @dataclass(frozen=True)
@@ -79,9 +79,8 @@ WINTER = Course(tuple((x*100,y*100) for x,y in RIDGE), 174, 6800, True)
 CITY = Course(((500,1150),(500,2600),(500,4110),(820,4640),(1750,4750),
                (3900,4750),(4580,4440),(4690,3570),(4350,2750),(4690,1650),
                (4650,850),(4120,440),(2650,430),(1280,430),(680,530),(500,780)),260,5200)
-SPRINTS = ('winter', 'meadow', 'amber')
-ROUTES = {'meadow': Course(traverse(12,27,100),174,15200,True,8200),
-          'amber': Course(traverse(27,27,128),174,17900,True,14100),
+SPRINTS = ('winter','haruna')
+ROUTES = {'haruna': Course(tuple((x*208,y*208) for x,y in KNOTS),174,83200,True,5824),
           'pass': PASS, 'winter': WINTER, 'city': CITY, 'playground': TRAINING,
           'circuit': Course(TRAINING.points,246)}
 

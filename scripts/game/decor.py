@@ -29,12 +29,7 @@ def decorate(app, ground):
                         place('pine',u,v,rng.randrange(360))
                     continue
                 kind = rng.choice(('pine','pine','pine','rock','birch','oak','maple'))
-                if app.map_name == 'amber':
-                    place(rng.choice(('maple','maple','maple','oak','rock','pine')),u,v,rng.randrange(360))
-                elif app.map_name == 'meadow':
-                    if rng.random()<.66:
-                        place(rng.choice(('birch','birch','oak','pine','rock')),u,v,rng.randrange(360))
-                elif app.map_name == 'city':
+                if app.map_name == 'city':
                     if (x+y)%3:
                         place(rng.choice(('tower','hotel')),u,v,0)
                 elif app.map_name == 'winter':
@@ -69,18 +64,9 @@ def decorate(app, ground):
         for x in (68,370):
             for y in (2980,3180):
                 place('flag',x,y)
-    if app.map_name in ('winter','amber','meadow'):
-        # Ground cover and rough asphalt, with a pair of worn wheel paths.
-        turf, flecks, road = {
-            'winter': ('#cfdfed', ('#b9d1e4','#eaf7ff','#aac7d9'), ('#758da4','#587189')),
-            'amber': ('#b58343', ('#edb445','#96562e','#db7733'), ('#62606a','#474751')),
-            'meadow': ('#77a04c', ('#98be59','#547f42','#cbd979'), ('#5b5e69','#454a56')),
-        }[app.map_name]
-        if app.map_name!='winter':
-            pixels = pg.PixelArray(ground)
-            pixels.replace(pg.Color('#668837'),pg.Color(turf))
-            pixels.close()
-        grass = ground.map_rgb(pg.Color(turf if app.map_name!='winter' else '#668837'))
+    if app.map_name == 'winter':
+        flecks = ('#b9d1e4','#eaf7ff','#aac7d9')
+        road = ('#758da4','#587189')
         for j in range(w*h//630):
             if j%50000 == 0:
                 pg.event.pump()
@@ -89,8 +75,6 @@ def decorate(app, ground):
                 col=rng.choice(flecks)
                 ground.fill(col,(x,y,rng.randrange(4,17),3))
                 ground.fill(col,(x+4,y-3,5,3))
-                if app.map_name=='meadow' and not rng.randrange(4):
-                    ground.fill(rng.choice(('#fffad3','#ffa5a1','#d1b3ff')),(x+4,y-7,4,4))
                 if app.map_name=='winter' and not rng.randrange(7):
                     pg.draw.lines(ground,'#7794a1',False,[(x,y-6),(x+6,y),(x+8,y-9)],2)
         for i in range(1,len(line)-1):
@@ -104,9 +88,6 @@ def decorate(app, ground):
             if app.map_name=='winter' and rng.random()<.23:
                 q = pt+side*rng.choice((-1,1))*rng.uniform(68,76)
                 pg.draw.circle(ground,'#aec7db',q,rng.randrange(2,6))
-        if app.map_name!='winter':
-            pg.draw.rect(ground,turf,ground.get_rect(),2)
-            return
     if app.map_name in ('winter','city'):
         winter = app.map_name == 'winter'
         palette = {

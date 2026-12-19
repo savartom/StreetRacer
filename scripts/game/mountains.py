@@ -1,53 +1,35 @@
-"""Two fixed mountain itineraries. Expand a backbone into clear, non-crossing
-switchbacks, then soften and displace the bends before spline sampling."""
-from math import sin, pi
-from random import Random
-from pygame.math import Vector2 as V
+"""An original forest pass inspired by Gunma Route 33.
+Survey knots in tens of metres, ordered from the ridge to the valley.
+The first and last points are outside the timed section.
+"""
 
+# Summit approach, open sweepers and a tightening left by the reservoir.
+SUMMIT = (
+ (14,2),(14,7),(14,16),(16,22),(22,28),(23,33),(21,36),(12,39),
+ (7,43),(5,49),(7,53),(14,55),(21,53),(23,55),(22,58),(14,62),
+ (12,66),(13,71),(18,77),(18,82),(12,86),(6,87),(4,90),(6,93),
+ (15,94),(22,98),(23,103),(20,108),(10,113),(5,119),(4,125),
+)
+# Alternating radius in the cedar gorge, then a short acceleration zone.
+GORGE = (
+ (6,129),(15,134),(22,135),(23,138),(21,140),(12,139),(7,142),
+ (8,146),(13,150),(19,151),(21,154),(20,157),(11,163),(9,168),
+ (11,171),(17,172),(22,176),(22,181),(18,186),(9,190),(6,194),
+ (7,200),(14,206),(16,211),(15,216),(9,222),(8,228),(10,232),
+)
+# Five switchbacks with unequal traverses.
+STEPS = (
+ (18,236),(23,237),(24,239),(22,241),(13,240),(6,242),(4,245),
+ (6,247),(12,246),(19,247),(21,249),(20,251),(12,252),(8,255),
+ (7,258),(9,260),(15,258),(22,258),(24,261),(23,264),(17,265),
+ (11,268),(7,273),(6,280),
+)
+# Lower ravine and run to the village.
+VALLEY = (
+ (8,285),(15,291),(20,293),(22,297),(20,300),(11,303),(7,308),
+ (8,312),(15,314),(21,312),(23,314),(22,317),(17,320),(13,326),
+ (14,332),(19,339),(19,344),(15,348),(7,349),(4,352),(6,356),
+ (13,360),(16,365),(15,373),(11,381),(11,390),(11,395),
+)
 
-def traverse(n, rows, seed):
-    rng = Random(seed)
-    # Keep launch and run-out straight, with room for the starting grid.
-    path = [(1,y) for y in range(3)] + [(x,2) for x in range(2,n-1)]
-    path += [(n-2,y) for y in range(3,rows)]
-    occupied = set(path)
-    while True:
-        candidates = []
-        for i in range(2,len(path)-3):
-            x,y = path[i]
-            u,v = path[i+1]
-            for sign in (-1,1):
-                dx,dy = (v-y)*sign,(x-u)*sign
-                a,b = (x+dx,y+dy),(u+dx,v+dy)
-                if (a not in occupied and b not in occupied and
-                        all(0<=x<n and 0<=y<rows for x,y in (a,b))):
-                    candidates.append((i,a,b))
-        if not candidates:
-            break
-        i,a,b = rng.choice(candidates)
-        path[i+1:i+1] = [a,b]
-        occupied.update((a,b))
-
-    points = [V(x,y)*540 + (350,350) for x,y in path]
-    for i in range(3,len(points)-3):
-        points[i] += V(rng.uniform(-74,74),rng.uniform(-74,74))
-    for _ in range(2):
-        smooth = points.copy()
-        for i in range(3,len(points)-3):
-            smooth[i] = points[i].lerp((points[i-1]+points[i+1])/2,rng.uniform(.10,.29))
-        points = smooth
-    # Two smooth shears break up grid alignments without folding the road.
-    for i, p in enumerate(points):
-        x,y = p
-        w = (n-1)*540
-        p.x += (sin((x-350)*pi/w)*285+65)*sin(y/1060 + seed)
-        p.y += (sin((y-350)*pi/((rows-1)*540))*240+65)*sin(p.x/900)
-        if rows != n:
-            p.x += 820 + 540*sin(y/2000) + 160*sin(y/775)
-            p.y += 230 + 125*sin(x/790)
-        else:
-            p.x = .895*x + 490 + 405*sin(y/1980)
-            p.y *= 1.21
-    for i in (0,2,-1,-3):
-        points[i].x = points[1 if i>=0 else -2].x
-    return tuple((round(p.x),round(p.y)) for p in points)
+KNOTS = SUMMIT + GORGE + STEPS + VALLEY

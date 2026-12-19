@@ -12,6 +12,17 @@ class Minimap:
         if hasattr(app.scene, 'ground'):
             self.pos = pos + (0, 45)
             course = app.scene.course
+            if app.map_name == 'haruna':
+                self.tile_size = 210*TILE_SIZE/8100
+                k = self.tile_size/TILE_SIZE
+                self.offset = vec2((210-course.span*k)/2,0)
+                self.strip = pygame.Surface((210,round(course.size*k)+210))
+                self.strip.fill('#18283c')
+                pygame.draw.lines(self.strip,'#f6edd1',False,
+                                  [p*k+self.offset for p in course.samples()],4)
+                pygame.draw.circle(self.strip,'#ff815e',vec2(course.points[-2])*k+self.offset,5)
+                self.minimap = self.strip.subsurface((0,0,210,210))
+                return
             self.offset = course.map_offset(210)
             self.minimap = pygame.Surface((210,210))
             self.minimap.fill('#18283c')
@@ -60,6 +71,10 @@ class Minimap:
 
     # Рисование миникарты на экран
     def draw(self):
+        if hasattr(self,'strip'):
+            top = max(0,round(self.app.player.pos.y*self.tile_size/TILE_SIZE)-60)
+            self.offset.y = -top
+            self.minimap = self.strip.subsurface((0,top,210,210))
         pygame.draw.rect(self.app.screen,'#86eedb',self.minimap.get_rect(topleft=self.pos).inflate(4,4),2)
         self.app.screen.blit(self.minimap, self.pos)
 
@@ -68,6 +83,8 @@ class Minimap:
             pt = self.pos + ghost.pos * self.tile_size / TILE_SIZE + self.offset
             if not hasattr(self.app.scene, 'ground'):
                 pt += (7, 7)
+            if hasattr(self,'strip'):
+                pt.y = max(self.pos.y+10,min(pt.y,self.pos.y+200))
             pygame.draw.circle(self.app.screen, '#102232', pt, 10)
             pygame.draw.circle(self.app.screen, '#56ffff', pt, 8, 4)
         for player in self.app.players.values():
