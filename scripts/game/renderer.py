@@ -6,6 +6,7 @@ import pygame
 
 from scripts.settings import TILE_SIZE, WINDOW_SIZE, CARS_ATTRIBUTES
 from scripts.game.decor import decorate
+from scripts.game.accelerator import road
 
 
 class Projection:
@@ -36,6 +37,12 @@ class Projection:
 
     def sample(self, texture, camera, target):
         c, s = math.cos(camera.angle), math.sin(camera.angle)
+        if (road and texture.dtype == np.uint32 and texture.flags.c_contiguous
+                and target.get_size() == (600,360) and target.get_pitch() == 2400
+                and target.get_bytesize() == 4):
+            road(texture.ctypes.data, texture.shape[1], texture.shape[0], target._pixels_address,
+                 c, s, camera.offset.x, camera.offset.y, self.k, self.pitch)
+            return
         x = (self.x * c + self.y * s + camera.offset.x).astype(np.int32)
         y = (self.y * c - self.x * s + camera.offset.y).astype(np.int32)
         h, w = texture.shape
@@ -92,13 +99,19 @@ class Renderer:
             r = obj.radius * scale
             if point.x < -r or point.x > 600 + r or point.y < -r or point.y > 360 + r:
                 continue
+            tree = obj.name not in CARS_ATTRIBUTES
+            if tree:
+                # Reject surfaces above/below the frustum before rotating layers.
+                half = (obj.cache[obj.name]['footprint'].get_width()*.75 + abs(obj.y_offset.y))*scale
+                if abs(point.y + obj.y_offset.y*scale - 180) > 180+half:
+                    continue
             obj.screen_pos = point
             obj.get_angle()
             image = obj.rotated_sprites[obj.angle]
-            tree = obj.name not in CARS_ATTRIBUTES
             height = scale if tree else scale * p.pitch
-            if scale != 1 or height != 1:
-                image = pygame.transform.scale_by(image, (scale, height))
+            zoom = obj.attrs['scale'] if tree else 1
+            if scale != 1 or height != 1 or zoom != 1:
+                image = pygame.transform.scale_by(image, (scale*zoom, height*zoom))
             rect = image.get_rect(center=point + obj.y_offset * height)
             if getattr(obj, 'ghost', False):
                 tint = pygame.Surface(image.get_size(), pygame.SRCALPHA)

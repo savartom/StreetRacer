@@ -38,40 +38,42 @@ BG_COLOR = '#729809'
 NUMBER_ANGLES = 360
 
 CARS_ATTRIBUTES = {
-    'toyota_ae86': dict(max_speed=3.05, reverse_speed=1.4, gas=.00145,
+    'mazda_rx-7': dict(max_speed=3.72, reverse_speed=1.5, gas=.00175, brake=.0027, slowdown=.00018, step_rotation_angle=.00245),
+    'mitsubishi_evo_iii': dict(max_speed=3.65, reverse_speed=1.6, gas=.0018, brake=.0028, slowdown=.00019, step_rotation_angle=.00235),
+    'toyota_ae86': dict(max_speed=3.52, reverse_speed=1.4, gas=.00175,
                         brake=.0026, slowdown=.00016, camera_rotation_angle=.001,
                         step_rotation_angle=.00265),
     'ford_f-150': {
-        'max_speed': 2.4,
+        'max_speed': 3.32,
         'reverse_speed': 1.2,
-        'gas': 0.001,
+        'gas': 0.00149,
         'brake': 0.002,
         'slowdown': 0.0002,
         'camera_rotation_angle': 0.001,
         'step_rotation_angle': 0.003,
     },
     'toyota_land_cruiser': {
-        'max_speed': 2.8,
+        'max_speed': 3.41,
         'reverse_speed': 1.4,
-        'gas': 0.0012,
+        'gas': 0.00157,
         'brake': 0.002,
         'slowdown': 0.0002,
         'camera_rotation_angle': 0.001,
         'step_rotation_angle': 0.0026,
     },
     'hyundai_creta': {
-        'max_speed': 3,
+        'max_speed': 3.44,
         'reverse_speed': 1.5,
-        'gas': 0.0013,
+        'gas': 0.00160,
         'brake': 0.002,
         'slowdown': 0.0002,
         'camera_rotation_angle': 0.001,
         'step_rotation_angle': 0.0024,
     },
     'dodge_challenger': {
-        'max_speed': 3.2,
+        'max_speed': 3.55,
         'reverse_speed': 1.8,
-        'gas': 0.0014,
+        'gas': 0.00165,
         'brake': 0.002,
         'slowdown': 0.0002,
         'camera_rotation_angle': 0.001,
@@ -99,6 +101,12 @@ CARS_ATTRIBUTES = {
 
 # Словарь словарей объектов
 STACKED_SPRITE_ATTRIBUTES = {
+    **{name: dict(path=f'data/images/cars/{name}.png', number_layers=11, scale=2,
+                  y_offset=0, mask_layer=4, color=color)
+       for name,color in [('mazda_rx-7','#ffcf22'),('mitsubishi_evo_iii','#53546b')]},
+    **{name: dict(path=f'data/images/objects/{name}.png', number_layers=layers,
+                  scale=4,y_offset=-layers*2,mask_layer=0)
+       for name,layers in [('tower',34),('hotel',34),('frost',40)]},
     **{kind: dict(path=f'data/images/objects/{kind}.png', number_layers=n,
                   scale=scale, y_offset=-n*scale//2, mask_layer=0)
        for kind,n,scale in [('pine',40,4),('tent',24,4),('rock',10,3),

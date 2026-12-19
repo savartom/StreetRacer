@@ -29,7 +29,13 @@ def decorate(app, ground):
                         place('pine',u,v,rng.randrange(360))
                     continue
                 kind = rng.choice(('pine','pine','pine','rock','birch','oak','maple'))
-                place(kind,u,v,rng.randrange(360))
+                if app.map_name == 'city':
+                    if (x+y)%3:
+                        place(rng.choice(('tower','hotel')),u,v,0)
+                elif app.map_name == 'winter':
+                    place('frost' if kind!='rock' else 'rock',u,v,rng.randrange(360))
+                else:
+                    place(kind,u,v,rng.randrange(360))
         for x,y in scene.cones:
             place('cone',x,y)
         for side in (-1,1):
@@ -42,7 +48,7 @@ def decorate(app, ground):
                     place('tire',x,y,90)
         if not scene.free:
             line=list(scene.course.samples())
-            for i in range(len(line)):
+            for i in (range(1,len(line)-2) if scene.course.sprint else range(len(line))):
                 pt=line[i]
                 normal=(line[(i+1)%len(line)]-line[i-1]).normalize().rotate(90)
                 for sign in (-1,1):
@@ -57,6 +63,21 @@ def decorate(app, ground):
         for x in (68,370):
             for y in (2980,3180):
                 place('flag',x,y)
+    if app.map_name in ('winter','city'):
+        winter = app.map_name == 'winter'
+        palette = {
+            '#668837': '#cfdfed' if winter else '#282640',
+            '#b89d65': '#afc6de' if winter else '#687196',
+            '#505461': '#667e96' if winter else '#38394e',
+            '#dc5340': '#4ba1bd' if winter else '#bd4b93',
+            '#fff0d3': '#f7ffff' if winter else '#ffd45c',
+        }
+        pixels = pg.PixelArray(ground)
+        for old,new in palette.items():
+            pixels.replace(pg.Color(old),pg.Color(new))
+        pixels.close()
+        pg.draw.rect(ground,palette['#668837'],ground.get_rect(),2)
+        return
     # Tiny clusters of meadow flowers, grasses and flecks of aggregate.
     for _ in range(26000):
         x,y=rng.randrange(w),rng.randrange(h)

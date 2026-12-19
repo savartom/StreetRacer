@@ -5,7 +5,7 @@ from functools import partial
 import pygame
 import pytmx
 
-from scripts.settings import MAP_ATTRIBUTES, STACKED_SPRITE_ATTRIBUTES
+from scripts.settings import MAP_ATTRIBUTES, STACKED_SPRITE_ATTRIBUTES, CARS_ATTRIBUTES
 
 
 class SurfacePool:
@@ -54,7 +54,7 @@ def stack(layers, zoom, angle):
         y = len(layers) - i - 1
         for offset in range(2):
             surface.blit(layer, (0, y + offset))
-    return pygame.transform.scale_by(surface, zoom)
+    return surface if zoom == 1 else pygame.transform.scale_by(surface, zoom)
 
 
 class Cache:
@@ -82,8 +82,8 @@ class Cache:
         footprint = pygame.transform.flip(layers[attrs['mask_layer']], True, True)
         footprint = pygame.transform.scale_by(footprint, scale)
         self.stacked_sprite_cache[name] = {
-            'rotated_sprites': Views(self.pool, partial(stack, layers, scale),
-                                     1),
+            'rotated_sprites': Views(self.pool, partial(stack, layers, scale if name in CARS_ATTRIBUTES else 1),
+                                     2 if name not in CARS_ATTRIBUTES else 1),
             'footprint': footprint,
         }
 

@@ -49,7 +49,7 @@ class GameInterface:
             self.blit(self.small, f'Камера {value:.0f}%', (600, 88), (2, 2), True)
         # Количество кругов
         laps = max(1, min(self.app.number_of_laps, self.app.max_number_of_laps))
-        self.blit(self.laps['font'], 'Полигон' if self.app.free else f'Круг {laps}/{self.app.max_number_of_laps}',
+        self.blit(self.laps['font'], 'Полигон' if self.app.free else 'Спринт' if self.app.map_name=='winter' else f'Круг {laps}/{self.app.max_number_of_laps}',
                   self.laps['pos'], self.laps['offset'])
 
         # Время с начала гонки
@@ -57,7 +57,7 @@ class GameInterface:
             self.race_time = round(self.app.time * 100)
         elif self.app.state == "ending":
             self.race_time = round(self.app.finish_time * 100)
-        if self.app.state != 'beginning':
+        if not self.app.free and self.app.state != 'beginning':
             m, s, ms = self.race_time // 6000, self.race_time % 6000 // 100, self.race_time % 100
             self.blit(self.time['font'], f'{m // 10}{m % 10}:{s // 10}{s % 10}:{ms // 10}{ms % 10}',
                       self.time['pos'], self.time['offset'])

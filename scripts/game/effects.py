@@ -37,7 +37,10 @@ class Effects:
             rel = (p-app.camera.offset).rotate_rad(app.camera.angle)
             if rel.y < 140:
                 return renderer.projection.project(rel)[0]
-        if not app.free:
+        if app.map_name == 'winter':
+            for i in range(74):
+                renderer.target.fill('#f6fcff',((i*97+app.time*22)%600,(i*139+app.time*(42+i%52))%360,2,2))
+        elif not app.free and app.map_name != 'city':
             # Small leaves move across the verge, anchored in track coordinates.
             for i in range(28):
                 t = app.time + i*11

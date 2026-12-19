@@ -50,11 +50,11 @@ class App:
         self.countdown = 10 if client else 3
         self.ticks = 0
         self.scene = (Scene(self, map_name) if map_name in MAP_ATTRIBUTES
-                      else TrainingScene(self, self.free, technical=map_name == 'pass'))
+                      else TrainingScene(self, self.free))
         self.minimap = Minimap(self, map_name)
         self.track = Track(self)
         self.opponent = None
-        if self.mode in ('personal', 'overall'):
+        if self.mode in ('personal', 'overall') or map_name=='winter':
             self.max_number_of_laps = 1
             self.opponent = Ghost(self)
         self.camera.update()

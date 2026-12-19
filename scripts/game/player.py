@@ -19,13 +19,22 @@ class Player(StackedSprite):
         self.camera_angle = self.heading = math.pi
         self.rot = 180
         self.acceleration_offset = 0
-        self.next_gate = 0
+        self.next_gate = 1 if app.map_name == "winter" else 0
 
     @property
     def camera_offset(self):
         return self.pos
 
     def step(self, dt, keys):
+        if self.app.state == 'ending':
+            # Brake on the existing heading without feeding steering or throttle back in.
+            self.motion.yaw = self.motion.slide = 0
+            self.velocity *= math.exp(-10*dt)
+            if self.velocity.length() < 5:
+                self.velocity.update(0,0)
+            self.app.track.move(self,dt)
+            self.app.speed = round(self.velocity.length() * 3.6 / 16)
+            return
         active = self.app.state == 'running'
         throttle = int(keys[pygame.K_w] or keys[pygame.K_UP]) if active else 0
         reverse = int(keys[pygame.K_s] or keys[pygame.K_DOWN]) if active else 0
@@ -41,7 +50,7 @@ class Player(StackedSprite):
         track.move(self, dt)
         if not self.app.free:
             self.check_lap(old)
-        self.app.speed = round(self.velocity.length() * 20 / SPEED_UNIT)
+        self.app.speed = round(self.velocity.length() * 3.6 / 16)
         self.acceleration_offset = 15 * self.velocity.dot(forward) / SPEED_UNIT
         error = math.remainder(-self.heading - self.camera_angle, math.tau)
         self.camera_angle += error * (1 - math.exp(-7 * dt))
@@ -53,5 +62,5 @@ class Player(StackedSprite):
             if self.pos.distance_to(target) < TILE_SIZE * 0.8:
                 self.next_gate = (self.next_gate + 1) % (len(gates) + 1)
         elif old.y < self.finish_line.y <= self.pos.y and abs(self.pos.x - self.finish_line.x) < self.app.scene.attr.get("finish_width", TILE_SIZE) / 2:
-            self.app.number_of_laps += 1
+            self.app.number_of_laps += 2 if self.app.map_name == "winter" else 1
             self.next_gate = 1

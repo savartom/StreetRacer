@@ -5,10 +5,30 @@ from scripts.game.dynamics import PROFILES
 from scripts.game.opponents import SAVE, records, stamp
 from scripts.gui.platform_car import Platform
 
-TRACKS = {'pass': 'Серпантин', 'green_forest': 'Green Forest', 'circuit': 'Кольцо', 'playground': 'Полигон'}
+TRACKS = {'winter':'Снежный перевал', 'city':'Неон-сити', 'pass': 'Серпантин', 'green_forest': 'Green Forest', 'circuit': 'Кольцо', 'playground': 'Полигон'}
 MODES = {'personal': 'Тень машины', 'overall': 'Тень лидера', 'race': 'Три круга'}
 GOLD = '#ffd36e'
 ICE = '#86eedb'
+
+
+def route_image(cache, route):
+    from scripts.game.course import ROUTES
+    if route == 'green_forest':
+        from scripts.game.minimap import Minimap
+        from types import SimpleNamespace
+        mini = Minimap(SimpleNamespace(scene=None,cache=cache),route)
+        return pg.transform.scale(mini.minimap,(216,216))
+    course = ROUTES[route]
+    img = pg.Surface((216,216))
+    img.fill('#18283c')
+    pts = [p*216/course.size for p in course.samples()]
+    pg.draw.lines(img, '#e8ede7', not course.sprint, pts, 4)
+    if route=='playground':
+        pg.draw.circle(img,GOLD,(89,99),30,2)
+    if course.sprint:
+        pg.draw.circle(img,'#f57850',pg.Vector2(course.points[-2])*216/course.size,6)
+    pg.draw.circle(img,ICE,pg.Vector2(course.points[int(course.sprint)])*216/course.size,6)
+    return img
 
 
 def garage(cache, selected, play):
@@ -26,6 +46,7 @@ def garage(cache, selected, play):
     route = route if route in TRACKS else 'circuit'
     mode = mode if mode in MODES else 'personal'
     table = records(route)
+    maps = {key: route_image(cache,key) for key in TRACKS}
     preview = pg.Surface((300,300))
     model = Platform(preview, cache, selected)
     focus = 0
@@ -40,6 +61,8 @@ def garage(cache, selected, play):
         text('STREET RACER',55,86,38)
         text('ЗАЕЗД',423,96,24,ICE)
         free = route == 'playground'
+        if route=='winter' and mode=='race':
+            mode='personal'
         labels = (TRACKS[route], 'Свободно' if free else MODES[mode], selected.replace('_',' ').upper())
         for i, rect in enumerate(rows):
             pg.draw.rect(screen,'#26405a' if focus==i else '#1c2a42',rect)
@@ -50,20 +73,21 @@ def garage(cache, selected, play):
             if not (free and i==1):
                 for x,s in [(rect.x+30,'<'),(rect.right-30,'>')]:
                     text(s,x,rect.centery,30,GOLD,True)
-        text('Без лимита' if free else '3 круга' if mode=='race' else '1 круг   /   без контакта',55,478,21,ICE)
+        text('Без лимита' if free else '3 круга' if mode=='race' else ('Спринт' if route=='winter' else '1 круг')+'   /   без контакта',55,478,21,ICE)
         pg.draw.rect(screen,GOLD,start)
         text('СТАРТ    ENTER',*start.center,30,'#182437',True)
         model.run()
-        screen.blit(preview,(748,34))
-        text(PROFILES[selected].drive,898,355,24,GOLD,True)
+        screen.blit(maps[route],(632,118))
+        screen.blit(preview,(870,76))
+        text(PROFILES[selected].drive,1020,375,24,GOLD,True)
         text('РЕКОРДЫ ТРАССЫ',665,403,21,ICE)
         if not table:
             text('Нет записей' if not free else 'Свободная езда',665,458,21)
         for i,(name,frames) in enumerate(table.items()):
-            y=442+i*29
+            y=442+i*28
             color=GOLD if i==0 else ICE if name==selected else 'white'
-            text(f'{i+1}   '+name.replace('_',' ').upper(),665,y,18,color)
-            text(stamp(frames),1010,y,18,color)
+            text(f'{i+1}   '+name.replace('_',' ').upper(),635,y,18,color)
+            text(stamp(frames),1050,y,18,color)
         text('Tab   поле       A / D   выбор       Esc   меню',55,663,18)
         pg.display.flip()
         for event in pg.event.get():
@@ -95,7 +119,7 @@ def garage(cache, selected, play):
                     route=cycle(TRACKS,route)
                     table=records(route)
                 elif focus==1 and not free:
-                    mode=cycle(MODES,mode)
+                    mode=cycle(('personal','overall') if route=='winter' else MODES,mode)
                 elif focus==2:
                     selected=cycle(CARS_ATTRIBUTES,selected)
                     model=Platform(preview,cache,selected)
