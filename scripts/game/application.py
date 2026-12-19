@@ -21,6 +21,7 @@ class App:
             client.set_app(self)
         self.screen = pygame.display.set_mode(WINDOW_SIZE * 2)
         self.renderer = Renderer()
+        self.notice_until = 0
         self.clock = pygame.time.Clock()
         self.cache = cache
         self.main_group = pygame.sprite.Group()
@@ -83,7 +84,18 @@ class App:
                         raise SystemExit
                     if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
                         return True
-                self.advance(self.clock.tick(120) / 1000)
+                    if event.type == pygame.KEYDOWN and pygame.K_1 <= event.key <= pygame.K_4:
+                        projection = self.renderer.projection
+                        projection.set(projection.PRESETS[event.key - pygame.K_1])
+                        self.notice_until = pygame.time.get_ticks() + 1500
+                dt = self.clock.tick(120) / 1000
+                keys = pygame.key.get_pressed()
+                adjust = keys[pygame.K_EQUALS] - keys[pygame.K_MINUS]
+                if adjust:
+                    projection = self.renderer.projection
+                    projection.set(projection.value + adjust * dt * 55)
+                    self.notice_until = pygame.time.get_ticks() + 1500
+                self.advance(dt, keys)
                 self.render()
                 if not self.client and self.state == 'ending' and self.time - self.finish_time >= 4:
                     return True

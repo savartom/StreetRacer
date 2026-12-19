@@ -14,6 +14,7 @@ class GameInterface:
     def __init__(self, app):
         # Приложение
         self.app = app
+        self.small = need_font(23)
         # Количество кругов
         self.laps = {'pos': vec2(10, 10), 'font': need_font(50), 'offset': vec2(3)}
         # Время с начала гонки
@@ -36,6 +37,9 @@ class GameInterface:
 
     # Отрисовка всех элиментов
     def draw(self):
+        if pygame.time.get_ticks() < self.app.notice_until:
+            value = self.app.renderer.projection.value
+            self.blit(self.small, f'Камера {value:.0f}%', (600, 42), (2, 2), True)
         # Количество кругов
         laps = min(self.app.number_of_laps, self.app.max_number_of_laps)
         self.blit(self.laps['font'], f'Круг {laps}/{self.app.max_number_of_laps}',

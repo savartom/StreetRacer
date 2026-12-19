@@ -1,47 +1,101 @@
-"""Camera-space visibility and stable painter's ordering."""
+"""Inverse sample the road plane, then project stacked sprites from their feet."""
+import math
+
+import numpy as np
 import pygame
-from scripts.settings import CENTER, PLAYER_OFFSET, WINDOW_SIZE
+
+from scripts.settings import TILE_SIZE, WINDOW_SIZE
+
+
+class Projection:
+    PRESETS = (0, 35, 70, 100)
+
+    def __init__(self, value=70):
+        self.set(value)
+
+    def set(self, value):
+        self.value = max(0, min(100, value))
+        fraction = self.value / 100
+        self.pitch = 1 - .24 * fraction
+        self.k = .79 * fraction / 265
+        self.origin = pygame.Vector2(300, 265)
+        # Invert y = pitch*d / (1 - pitch*k*d), once per adjustment.
+        rows = np.arange(360, dtype=np.float32)[:, None] - self.origin.y
+        inv = 1 / (1 + self.k * rows)
+        self.x = (np.arange(600, dtype=np.float32) - self.origin.x) * inv
+        self.y = rows * inv / self.pitch
+
+    def project(self, delta):
+        depth = delta.y * self.pitch
+        scale = 1 / (1 - depth * self.k)
+        return self.origin + (delta.x * scale, depth * scale), scale
+
+    def sample(self, texture, camera, target):
+        c, s = math.cos(camera.angle), math.sin(camera.angle)
+        x = (self.x * c + self.y * s + camera.offset.x).astype(np.int32)
+        y = (self.y * c - self.x * s + camera.offset.y).astype(np.int32)
+        h, w = texture.shape
+        np.clip(x, 0, w - 1, out=x)
+        np.clip(y, 0, h - 1, out=y)
+        pixels = pygame.surfarray.pixels2d(target)
+        pixels.T[:] = texture[y, x]
+
+
+def forest_ground(app):
+    ground = pygame.Surface((app.scene.width * TILE_SIZE, app.scene.height * TILE_SIZE))
+    ground.fill(app.background)
+    for tile in app.tile_group:
+        image = tile.rotated_sprites[0]
+        ground.blit(image, image.get_rect(center=tile.pos))
+    for obj in app.main_group:
+        if obj.name.isdigit():
+            base = obj.cache[obj.name]['footprint']
+            ground.blit(base, base.get_rect(center=obj.pos))
+    return ground
 
 
 class Renderer:
     def __init__(self):
         self.target = pygame.Surface(WINDOW_SIZE)
-        self.bounds = self.target.get_rect()
+        self.projection = Projection()
+        self.texture = None
 
-    def visible(self, group, camera, origin):
-        for obj in group:
-            delta = obj.pos - camera.offset
-            if delta.length_squared() > 900 ** 2:
+    def visible(self, app):
+        camera = app.camera
+        p = self.projection
+        for obj in app.main_group:
+            if obj.name.isdigit():
                 continue
-            obj.screen_pos = delta.rotate_rad(camera.angle) + origin
-            center = obj.screen_pos + getattr(obj, 'y_offset', (0, 0))
-            radius = obj.radius
-            if not (-radius <= center.x <= self.bounds.w + radius and
-                    -radius <= center.y <= self.bounds.h + radius):
+            delta = (obj.pos - camera.offset).rotate_rad(camera.angle)
+            if delta.y > 340:
                 continue
+            point, scale = p.project(delta)
+            r = obj.radius * scale
+            if point.x < -r or point.x > 600 + r or point.y < -r or point.y > 360 + r:
+                continue
+            obj.screen_pos = point
             obj.get_angle()
-            obj.get_image()
-            if obj.rect.colliderect(self.bounds):
-                yield obj
-            else:
-                obj.image = None
-
-    def paint(self, sprites):
-        projected = []
-        for obj in sprites:
-            projected.append((obj.image, obj.rect))
-            obj.image = None  # The LRU pool owns surface lifetimes between frames.
-        self.target.blits(projected, False)
+            image = obj.rotated_sprites[obj.angle]
+            tree = obj.name in ('oak', 'birch')
+            height = scale if tree else scale * p.pitch
+            if scale != 1 or height != 1:
+                image = pygame.transform.scale_by(image, (scale, height))
+            rect = image.get_rect(center=point + obj.y_offset * height)
+            yield delta.y, image, rect, tree
 
     def draw(self, app):
-        origin = CENTER + (0, PLAYER_OFFSET - app.player.acceleration_offset)
-        self.target.fill(app.background)
-        ground = self.visible(app.tile_group, app.camera, origin)
-        objects = self.visible(app.main_group, app.camera, origin)
-        self.paint(ground)
-        ordered = sorted(objects, key=lambda s: s.screen_pos.y)
-        self.paint(ordered)
+        if self.texture is None:
+            ground = getattr(app.scene, 'ground', None) or forest_ground(app)
+            self.texture = pygame.surfarray.pixels2d(ground).T
+        self.projection.sample(self.texture, app.camera, self.target)
+        car = self.projection.origin
+        for _, image, rect, tree in sorted(self.visible(app), key=lambda item: item[0]):
+            if tree and rect.colliderect(pygame.Rect(car.x - 42, car.y - 48, 84, 96)):
+                image = image.copy()
+                image.set_alpha(75)
+            self.target.blit(image, rect)
         pygame.transform.scale(self.target, app.screen.get_size(), app.screen)
         app.labels.draw()
         app.minimap.draw()
         pygame.display.flip()
+
