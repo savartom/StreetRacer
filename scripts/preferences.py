@@ -19,4 +19,7 @@ def save():
 
 def volume():
     if pg.mixer.get_init():
-        pg.mixer.music.set_volume(settings['music']/100)
+        # SDL_mixer quantizes gain in steps of 1/128.
+        level = max(0, min(settings['music'], 100)) / 100
+        gain = (level + 9 * level**2) / 10
+        pg.mixer.music.set_volume(max(1/128, gain) if level else 0)

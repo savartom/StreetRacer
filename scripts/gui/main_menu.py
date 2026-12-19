@@ -3,6 +3,7 @@ from scripts.gui.garage import garage
 from scripts.gui.authorization import authorization
 import json
 
+from scripts import video
 import pygame
 
 from scripts.gui.button import ButtonEllipse, Arrow
@@ -21,7 +22,8 @@ from math import ceil
 pygame.init()
 clock = pygame.time.Clock()
 size = width, height = WINDOW_SIZE * 2
-screen = pygame.display.set_mode(size)
+video.initialize()
+screen = video.screen
 pygame.display.set_icon(load_image('logo.png'))
 
 # Переменная, отвечающая за то, показывать ли фпс или нет.
@@ -131,7 +133,7 @@ def lobby(client, cache, name_car):
             button.hover()
             button.update(screen)
         # Просмотр событий.
-        for event in pygame.event.get():
+        for event in video.events():
             if event.type == pygame.QUIT:
                 client.exit_the_game()
                 raise SystemExit
@@ -170,7 +172,7 @@ def lobby(client, cache, name_car):
                 return NAME_CARS[CURRENT_CAR]
         time = client.options['time']
         clock.tick(60)
-        pygame.display.flip()
+        video.present()
 
 
 # Главное меню.
@@ -203,7 +205,7 @@ def main_menu(cache, name_car):
             screen.blit(font.render(label,True,'#111b2c' if active else 'white'),(rect.x+24,rect.y+18))
         if error:
             screen.blit(error,(85,640))
-        for event in pygame.event.get():
+        for event in video.events():
             if event.type==pygame.QUIT:
                 raise SystemExit
             key=event.key if event.type==pygame.KEYDOWN else None
@@ -239,4 +241,4 @@ def main_menu(cache, name_car):
                 raise SystemExit
             break
         clock.tick(60)
-        pygame.display.flip()
+        video.present()

@@ -1,3 +1,4 @@
+from scripts import video
 import pygame as pg
 from scripts.game.paint import PAINTS
 from scripts.preferences import settings, save
@@ -35,7 +36,7 @@ def route_image(cache, route):
 
 
 def garage(cache, selected, play):
-    screen = pg.display.get_surface()
+    screen = video.screen
     clock = pg.time.Clock()
     fonts = {n: need_font(n) for n in (18, 20, 21, 24, 30, 38)}
     def text(s, x, y, size=21, color='white', center=False):
@@ -93,8 +94,8 @@ def garage(cache, selected, play):
             text(f'{i+1}   '+name.replace('_',' ').upper(),635,y,18,color)
             text(stamp(frames),1050,y,18,color)
         text('Tab   поле       A / D   выбор       Esc   меню',55,663,18)
-        pg.display.flip()
-        for event in pg.event.get():
+        video.present()
+        for event in video.events():
             if event.type==pg.QUIT:
                 raise SystemExit
             key = event.key if event.type==pg.KEYDOWN else None

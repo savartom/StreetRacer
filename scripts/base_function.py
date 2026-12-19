@@ -10,6 +10,8 @@ PROFILE = 'data/files/local.json'
 def start_music():
     if pygame.mixer.get_init():
         pygame.mixer.music.load('data/music/background_music.mp3')
+        from scripts.preferences import volume
+        volume()
         pygame.mixer.music.play(loops=-1, start=30)
 
 

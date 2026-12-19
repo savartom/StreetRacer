@@ -121,6 +121,38 @@ class GameTests(unittest.TestCase):
             self.assertEqual(app.time,0)
             self.assertEqual(app.renderer.projection.value,75)
 
+    def test_display_recovery(self):
+        from scripts import video
+        with patch.dict(video.settings, fullscreen=True), patch('scripts.video.save') as save:
+            with patch.object(pg.display,'set_mode',side_effect=[pg.error('mode'),pg.display.get_surface()]):
+                video.set_mode(True)
+            self.assertFalse(video.settings['fullscreen'])
+            save.assert_called_once()
+        with patch.object(video,'viewport',pg.Rect(0,96,1280,768)):
+            self.assertEqual(video.logical((640,480)),(600,360))
+            self.assertLess(video.logical((640,80))[1],0)
+
+    def test_quiet_music(self):
+        from scripts.preferences import settings,volume
+        with patch.dict(settings), patch.object(pg.mixer.music,'set_volume') as gain:
+            for percent,expected in [(0,0),(5,1/128),(100,1)]:
+                settings['music']=percent
+                volume()
+                gain.assert_called_with(expected)
+
+    def test_engine_shift(self):
+        from scripts.game.sound import Motor
+        motor = Motor()
+        app = self.race()
+        try:
+            for ratio,gear in [(.21,2),(.199,2),(.15,1)]:
+                app.player.velocity.y = ratio*app.player.spec['max_speed']*170
+                motor.update(app)
+                self.assertEqual(app.gear,gear)
+                self.assertTrue(0 <= app.revs <= 1)
+        finally:
+            motor.stop()
+
     def test_sprint(self):
         from scripts.game.course import WINTER, PASS
         def length(course):

@@ -1,3 +1,4 @@
+from scripts import video
 import pygame
 import sys
 import os
@@ -8,7 +9,8 @@ from scripts.base_function import *
 # Инициализируем pygame и создаём экран.
 pygame.init()
 size = width, height = WINDOW_SIZE * 2
-screen = pygame.display.set_mode(size)
+video.initialize()
+screen = video.screen
 pygame.display.set_caption('Speed Racer')
 pygame.display.set_icon(load_image('logo.png'))
 FPS = 18
@@ -76,7 +78,7 @@ def start_screen():
     # Основной цикл.
     while True:
         # Обработка событий
-        for event in pygame.event.get():
+        for event in video.events():
             if event.type == pygame.QUIT:
                 terminate()
             # Возвращаем True,
@@ -90,5 +92,5 @@ def start_screen():
         # Отрисовываем нужный текст.
         draw_text(name, coord_y_name, 90)
         draw_text(label, coord_y_label, 34)
-        pygame.display.flip()
+        video.present()
         clock.tick(FPS)

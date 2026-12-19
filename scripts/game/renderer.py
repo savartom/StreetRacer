@@ -3,6 +3,7 @@ import math
 from scripts.preferences import settings
 
 import numpy as np
+from scripts import video
 import pygame
 
 from scripts.settings import TILE_SIZE, WINDOW_SIZE, CARS_ATTRIBUTES
@@ -154,4 +155,4 @@ class Renderer:
         pygame.transform.scale(self.target, app.screen.get_size(), app.screen)
         app.labels.draw()
         app.minimap.draw()
-        pygame.display.flip()
+        video.present()

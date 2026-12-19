@@ -64,11 +64,9 @@ class GameInterface:
 
         motion = self.app.player.motion
         surface = {'grass': 'Трава', 'dirt': 'Грунт', 'asphalt': 'Асфальт'}[motion.surface]
-        from scripts.game.dynamics import SPEED_UNIT
-        speed_ratio = self.app.player.velocity.length() / (self.app.player.spec['max_speed']*SPEED_UNIT)
         for i in range(16):
             color = '#2c405b'
-            if speed_ratio*5-(self.app.gear-1) > i/16:
+            if self.app.revs > i/16:
                 color = '#86eedb' if i<12 else '#ff7054'
             screen.fill(color,(936+15*i,694,13,6))
         info = motion.profile.drive + '   ' + str(self.app.gear)

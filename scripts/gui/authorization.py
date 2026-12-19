@@ -1,3 +1,4 @@
+from scripts import video
 import json
 from scripts.base_function import *
 from scripts.settings import WINDOW_SIZE
@@ -7,7 +8,8 @@ from scripts.gui.button import ButtonRect
 # Задаем размеры окна и инициализируем Pygame.
 pygame.init()
 size = width, height = WINDOW_SIZE * 2
-screen = pygame.display.set_mode(size)
+video.initialize()
+screen = video.screen
 pygame.display.set_caption('Speed Racer')
 pygame.display.set_icon(load_image('logo.png'))
 
@@ -40,7 +42,7 @@ def authorization():
         clock.tick(60)
         screen.fill(pygame.Color('#09b2c2'))
         # Просмотр всех событий
-        for event in pygame.event.get():
+        for event in video.events():
             if event.type == pygame.QUIT:
                 pygame.quit()
                 sys.exit()
@@ -82,4 +84,4 @@ def authorization():
         # Отрисовка объектов.
         line_edit.draw(screen)
         screen.blit(label_authorization, label_authorization_rect)
-        pygame.display.flip()
+        video.present()

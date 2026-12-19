@@ -1,3 +1,4 @@
+from scripts import video
 import pygame
 
 
@@ -17,7 +18,7 @@ class LineEdit:
 
     # Активируем поле ввода, если на него нажали(или наооборот).
     def is_active(self):
-        if self.rect.collidepoint(pygame.mouse.get_pos()):
+        if self.rect.collidepoint(video.mouse_pos()):
             self.active = not self.active
             self.text_surface = self.font.render(self.text, True,
                                                  self.colors_activity[int(self.active)])

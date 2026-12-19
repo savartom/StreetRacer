@@ -3,10 +3,11 @@ from scripts.preferences import settings, save
 from scripts.game.sound import Motor
 from scripts.gui.panel import panel
 import math
+from scripts import video
 import pygame
 from scripts.game.course import TrainingScene
 
-from scripts.settings import MAP_ATTRIBUTES, WINDOW_SIZE
+from scripts.settings import MAP_ATTRIBUTES
 from scripts.game.camera import Camera
 from scripts.game.effects import Effects
 from scripts.game.opponents import Ghost
@@ -28,7 +29,8 @@ class App:
         self.client = client
         if client:
             client.set_app(self)
-        self.screen = pygame.display.get_surface() or pygame.display.set_mode(WINDOW_SIZE * 2)
+        video.initialize()
+        self.screen = video.screen
         self.effects = Effects()
         self.renderer = Renderer()
         self.renderer.projection.set(settings['camera'])
@@ -48,6 +50,7 @@ class App:
         self.max_number_of_laps = MAP_ATTRIBUTES.get(map_name, {}).get('number_of_laps', 3)
         self.speed = 0
         self.gear = 1
+        self.revs = 0.
         self.labels = GameInterface(self)
         self.state = 'beginning'
         self.time = self.accumulator = self.network_time = 0.0
@@ -101,7 +104,7 @@ class App:
         self.clock.tick()
         try:
             while True:
-                for event in pygame.event.get():
+                for event in video.events():
                     if event.type == pygame.QUIT:
                         raise SystemExit
                     if event.type == pygame.KEYDOWN and (
@@ -114,7 +117,6 @@ class App:
                         choice = panel(True)
                         if choice in ('exit','retry'):
                             return 'retry' if choice=='retry' else True
-                        self.screen = pygame.display.get_surface()
                         self.renderer.projection.set(settings['camera'])
                         self.fps_counter=settings['fps']
                         self.clock.tick()

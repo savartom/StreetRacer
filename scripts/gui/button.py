@@ -1,3 +1,4 @@
+from scripts import video
 import pygame
 
 
@@ -40,14 +41,14 @@ class ButtonEllipse:
     # Функция проверяет навели ли на кнопку мышкой или же нет.
     # В соответствии с этим меняем внешний вид кнопки.
     def hover(self):
-        if self.rect.collidepoint(pygame.mouse.get_pos()):
+        if self.rect.collidepoint(video.mouse_pos()):
             self.text = self.font.render(self.label, True, self.colors[1])
         else:
             self.text = self.font.render(self.label, True, self.colors[0])
 
     # Функция, которая возвращает результат проверки нажатия на кнопку.
     def click(self):
-        if self.rect.collidepoint(pygame.mouse.get_pos()):
+        if self.rect.collidepoint(video.mouse_pos()):
             return True
         return False
 
@@ -99,13 +100,13 @@ class Arrow:
     # Функция проверяет навели ли на кнопку мышкой.
     # В соответствии с этим меняем внешний вид кнопки.
     def hover(self):
-        if self.rect.collidepoint(pygame.mouse.get_pos()):
+        if self.rect.collidepoint(video.mouse_pos()):
             self.image = self.images[1]
         else:
             self.image = self.images[0]
 
     # Функция, которая возвращает результат проверки нажатия на кнопку.
     def click(self):
-        if self.rect.collidepoint(pygame.mouse.get_pos()):
+        if self.rect.collidepoint(video.mouse_pos()):
             return True
         return False

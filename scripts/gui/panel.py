@@ -1,4 +1,5 @@
 """Modal controls shared by the main menu and suspended races."""
+from scripts import video
 import pygame as pg
 from scripts.preferences import settings, save, volume
 from scripts.game.sound import cue
@@ -10,7 +11,7 @@ ITEMS = [('music','Музыка'),('engine','Двигатель'),('effects','Э
 
 
 def panel(pause=False):
-    screen=pg.display.get_surface()
+    screen=video.screen
     backdrop=screen.copy()
     backdrop.fill((68,77,98),special_flags=pg.BLEND_RGB_MULT)
     items = [('resume','Продолжить'),('options','Настройки'),
@@ -39,9 +40,9 @@ def panel(pause=False):
                     v=str(v)+'%'
                 img=font.render(f'<  {v}  >',True,color)
                 screen.blit(img,img.get_rect(midright=(rect.right-18,rect.centery)))
-        pg.display.flip()
+        video.present()
         clock.tick(60)
-        for event in pg.event.get():
+        for event in video.events():
             if event.type==pg.QUIT:
                 raise SystemExit
             k=event.key if event.type==pg.KEYDOWN else None
@@ -78,5 +79,5 @@ def panel(pause=False):
                 else:
                     settings[key]=max(0,min(100,val+5*delta))
                 if key=='fullscreen':
-                    pg.display.set_mode((1200,720),pg.FULLSCREEN|pg.SCALED if settings[key] else 0)
+                    video.set_mode(settings[key])
                 volume()
