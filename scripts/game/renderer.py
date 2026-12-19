@@ -15,7 +15,8 @@ from scripts.game.accelerator import road
 class Projection:
     PRESETS = (0, 35, 70, 100)
 
-    def __init__(self, value=70):
+    def __init__(self, value=70, width=600):
+        self.width = width
         self.set(value)
 
     def set(self, value):
@@ -26,11 +27,11 @@ class Projection:
         fraction = self.value / 100
         self.pitch = 1 - .24 * fraction
         self.k = .79 * fraction / 265
-        self.origin = pygame.Vector2(300, 265)
+        self.origin = pygame.Vector2(self.width/2, 265)
         # Invert y = pitch*d / (1 - pitch*k*d), once per adjustment.
         rows = np.arange(386, dtype=np.float32)[:, None] - self.origin.y
         inv = 1 / (1 + self.k * rows)
-        self.x = (np.arange(600, dtype=np.float32) - self.origin.x) * inv
+        self.x = (np.arange(self.width, dtype=np.float32) - self.origin.x) * inv
         self.y = rows * inv / self.pitch
 
     def project(self, delta):
@@ -38,16 +39,18 @@ class Projection:
         scale = 1 / (1 - depth * self.k)
         return self.origin + (delta.x * scale, depth * scale), scale
 
-    def sample(self, texture, camera, target):
+    def sample(self, texture, camera, target, texel=1):
         c, s = math.cos(camera.angle), math.sin(camera.angle)
+        c, s = c/texel, s/texel
+        cx, cy = camera.offset.x/texel, camera.offset.y/texel
         if (road and texture.dtype == np.uint32 and texture.flags.c_contiguous
-                and target.get_size() == (600,360) and target.get_pitch() == 2400
+                and target.get_size() == (self.width,360) and target.get_pitch() == self.width*4
                 and target.get_bytesize() == 4):
             road(texture.ctypes.data, texture.shape[1], texture.shape[0], target._pixels_address,
-                 c, s, camera.offset.x, camera.offset.y, self.k, self.pitch)
+                 c, s, cx, cy, self.k, self.pitch, self.width)
             return
-        x = (self.x * c + self.y * s + camera.offset.x).astype(np.int32)
-        y = (self.y * c - self.x * s + camera.offset.y).astype(np.int32)
+        x = (self.x * c + self.y * s + cx).astype(np.int32)
+        y = (self.y * c - self.x * s + cy).astype(np.int32)
         h, w = texture.shape
         np.clip(x, 0, w - 1, out=x)
         np.clip(y, 0, h - 1, out=y)
@@ -106,9 +109,10 @@ class Renderer:
         p = self.projection
         # Transform the four frustum corners once, not every tree on the mountain.
         extent = 1/(1-265*p.k)
+        half = p.width/2
         corners = [app.camera.offset + pygame.Vector2(x,y).rotate_rad(-app.camera.angle)
-                   for x,y in ((-300,200),(300,200),(-300*extent,-265*extent/p.pitch),
-                               (300*extent,-265*extent/p.pitch))]
+                   for x,y in ((-half,200),(half,200),(-half*extent,-265*extent/p.pitch),
+                               (half*extent,-265*extent/p.pitch))]
         xs,ys = zip(*corners)
         for x in range(int((min(xs)-240)//512),int((max(xs)+240)//512)+1):
             for y in range(int((min(ys)-240)//512),int((max(ys)+240)//512)+1):
@@ -117,17 +121,18 @@ class Renderer:
     def visible(self, app):
         camera = app.camera
         p = self.projection
+        extent = 1/(1-265*p.k)
         for obj in self.nearby(app):
             if obj.name.isdigit():
                 continue
             delta = (obj.pos - camera.offset).rotate_rad(camera.angle)
             if not settings["detail"] and delta.y < -800 and obj.name not in CARS_ATTRIBUTES:
                 continue
-            if abs(delta.x)>1600 or delta.y < -2000 or delta.y > 340:
+            if abs(delta.x)>p.width/2*extent+220 or delta.y < -2000 or delta.y > 340:
                 continue
             point, scale = p.project(delta)
             r = obj.radius * scale
-            if point.x < -r or point.x > 600 + r or point.y < -r or point.y > 360 + r:
+            if point.x < -r or point.x > p.width + r or point.y < -r or point.y > 360 + r:
                 continue
             tree = obj.name not in CARS_ATTRIBUTES
             if tree:
@@ -154,14 +159,19 @@ class Renderer:
             yield delta.y, image, rect, tree, getattr(obj, "ghost", False)
 
     def draw(self, app):
+        width = video.world_width()
+        if self.projection.width != width:
+            self.projection = Projection(self.projection.value,width)
+            self.target = pygame.Surface((width,360))
         if self.texture is None:
             ground = getattr(app.scene, 'ground', None) or forest_ground(app)
             # Keep decoration out of the rail material used by the projection.
-            decorate(app, ground)
+            if not hasattr(app.scene,"texel"):
+                decorate(app, ground)
             if hasattr(app.scene, 'rails'):
                 app.scene.rails.to_surface(ground,setcolor='#aeb8bf',unsetcolor=None)
             self.texture = pygame.surfarray.pixels2d(ground).T
-        self.projection.sample(self.texture, app.camera, self.target)
+        self.projection.sample(self.texture, app.camera, self.target, getattr(app.scene,"texel",1))
         app.effects.draw(app, self)
         car = self.projection.origin
         for _, image, rect, tree, ghost in sorted(self.visible(app), key=lambda item: item[0]):
@@ -173,7 +183,16 @@ class Renderer:
                 shadow.set_alpha(90)
                 self.target.blit(shadow, rect.move(4, 6))
             self.target.blit(image, rect)
-        pygame.transform.scale(self.target, app.screen.get_size(), app.screen)
+        if video.viewport.size == video.SIZE and width == 600:
+            pygame.transform.scale(self.target,video.SIZE,app.screen)
+            app.labels.draw()
+            app.minimap.draw()
+            video.present()
+            return
+        # Keep the HUD at the same aspect ratio on every monitor.
+        app.screen.fill((1,2,3))
+        app.screen.set_colorkey((1,2,3))
         app.labels.draw()
         app.minimap.draw()
-        video.present()
+        video.present(self.target)
+        app.screen.set_colorkey(None)

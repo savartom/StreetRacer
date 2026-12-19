@@ -1,4 +1,4 @@
-"""Recorded engines and tyres with procedural cues. The game also runs without an audio device."""
+"""Synthesized engines and recorded tyres with procedural cues. The game also runs without an audio device."""
 from functools import lru_cache
 import numpy as np
 import pygame as pg
@@ -34,28 +34,12 @@ def cue(name, volume=1):
         channel.play(bank()[name])
 
 
-# Sample, base pitch. Character references, not model-specific recordings.
-VOICES = {
-    'ford_f-150': ('muscle', .73), 'dodge_challenger': ('muscle', .91),
-    'toyota_land_cruiser': ('muscle', .79), 'lamborghini_aventador': ('muscle', 1.22),
-    'hyundai_creta': ('cabin', .92), 'toyota_ae86': ('cabin', 1.18),
-    'mitsubishi_evo_iii': ('rev', .94), 'nissan_skyline_r34': ('rev', .83),
-    'mazda_rx-7': ('rev', 1.19),
-}
-
-
-@lru_cache(maxsize=5)
-def sample(name):
-    filename, start, end = {
-        'muscle': ('muscle.mp3', 8.3, 11.9), 'cabin': ('cabin.mp3', .78, 1.63),
-        'rev': ('rev.mp3', .81, 1.48), 'idle': ('idle.wav', 0, 1),
-        'skid': ('skid.wav', 0, 3),
-    }[name]
-    rate = pg.mixer.get_init()[0]
-    x = pg.sndarray.array(pg.mixer.Sound('data/audio/'+filename)).astype(float)
+@lru_cache(maxsize=1)
+def skid_sample():
+    x = pg.sndarray.array(pg.mixer.Sound('data/audio/skid.wav')).astype(float)
     if x.ndim > 1:
         x = x.mean(axis=1)
-    x = x[int(rate*start):int(rate*end)]
+    rate = pg.mixer.get_init()[0]
     x -= x.mean()
     # Equal power splice, leaving the last sample adjacent to the first.
     n = min(len(x)//4,rate//9)
@@ -70,14 +54,16 @@ class Motor:
         self.last = None
         self.gear = 1
         self.voices = {}
-        self.load = 0.
+        self.frequency = 32.
+        self.phase = self.gain = 0.
+        self.rng = np.random.default_rng()
         if self.enabled:
             pg.mixer.set_num_channels(5)
             self.rate, _, self.channels = pg.mixer.get_init()
             self.steps = np.arange(1, self.rate // 25 + 1) / (self.rate // 25)
 
     def layer(self, name, pitch, gain):
-        data = sample(name)
+        data = skid_sample()
         offset, rate, level = self.voices.get(name, (0., pitch, 0.))
         rates = rate + (pitch-rate)*.55*self.steps
         pos = offset + np.cumsum(rates)
@@ -89,13 +75,21 @@ class Motor:
 
     def block(self, app, speed, revs):
         car = app.player
-        name, pitch = VOICES[car.name]
-        self.load += .38*(getattr(car,'throttle',0)-self.load)
-        level = settings['engine']/100
-        power = min(1.,revs*3)
-        wave = self.layer('idle',pitch*(.86+.44*revs), level*(1-power)*.46)
-        wave += self.layer(name,pitch*(.64+1.25*revs+.09*self.load),
-                           level*power*(.35+.46*self.load+.24*revs))
+        target = 32 + 132*revs
+        gain = settings['engine']/100 * (.10 + .18*min(1.,speed/100) + .13*revs)
+        # Integrate frequency, retaining the crank angle across queued buffers.
+        hz = self.frequency + (target - self.frequency) * .45 * self.steps
+        self.frequency = hz[-1]
+        phase = self.phase + np.cumsum(hz) * (2*np.pi/self.rate)
+        self.phase = phase[-1] % (4*np.pi)
+        # Exhaust pulses with alternating strength and a little intake noise.
+        pulse = phase + .11*np.sin(.5*phase)
+        exhaust = (.43*np.sin(pulse) + .29*np.sin(2*pulse+.4)
+                   + .16*np.sin(3*pulse+.8) + .09*np.sin(5*pulse))
+        air = np.convolve(self.rng.standard_normal(len(hz)), np.ones(12)/12, 'same')
+        wave = exhaust * (.83 + .17*np.sin(.5*phase)) + air*(.14 + .09*np.cos(pulse))
+        wave *= self.gain + (gain-self.gain)*self.steps
+        self.gain = gain
         slip = min(1.,max(0.,abs(car.motion.slip_angle)-7)/30)
         grip = 1 if car.motion.surface=='asphalt' else .16
         wave += self.layer('skid',.71+speed/1700+.16*slip,

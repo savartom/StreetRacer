@@ -1,3 +1,8 @@
+import os
+
+# Request physical pixels before the first SDL window is created.
+os.environ.setdefault('SDL_WINDOWS_DPI_AWARENESS', 'permonitorv2')
+
 from scripts.base_function import start_music
 from scripts.game.cache import Cache
 from scripts.gui.screensaver import start_screen
