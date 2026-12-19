@@ -54,7 +54,8 @@ class Player(StackedSprite):
         self.velocity = forward * speed + lateral * math.exp(-(3 if handbrake else 16) * dt)
         old = self.pos.copy()
         track.move(self, dt)
-        self.check_lap(old)
+        if not self.app.free:
+            self.check_lap(old)
         self.app.speed = round(self.velocity.length() * 20 / SPEED_UNIT)
         self.acceleration_offset = 15 * self.velocity.dot(forward) / SPEED_UNIT
         error = math.remainder(-self.heading - self.camera_angle, math.tau)
@@ -66,6 +67,6 @@ class Player(StackedSprite):
             target = Vec(gates[self.next_gate - 1]) * TILE_SIZE
             if self.pos.distance_to(target) < TILE_SIZE * 0.8:
                 self.next_gate = (self.next_gate + 1) % (len(gates) + 1)
-        elif old.y < self.finish_line.y <= self.pos.y and abs(self.pos.x - self.finish_line.x) < TILE_SIZE / 2:
+        elif old.y < self.finish_line.y <= self.pos.y and abs(self.pos.x - self.finish_line.x) < self.app.scene.attr.get("finish_width", TILE_SIZE) / 2:
             self.app.number_of_laps += 1
             self.next_gate = 1

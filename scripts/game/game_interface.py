@@ -42,7 +42,7 @@ class GameInterface:
             self.blit(self.small, f'Камера {value:.0f}%', (600, 42), (2, 2), True)
         # Количество кругов
         laps = min(self.app.number_of_laps, self.app.max_number_of_laps)
-        self.blit(self.laps['font'], f'Круг {laps}/{self.app.max_number_of_laps}',
+        self.blit(self.laps['font'], 'Полигон' if self.app.free else f'Круг {laps}/{self.app.max_number_of_laps}',
                   self.laps['pos'], self.laps['offset'])
 
         # Время с начала гонки

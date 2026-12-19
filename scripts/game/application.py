@@ -1,3 +1,4 @@
+from scripts.game.course import TrainingScene
 """Race lifecycle. Simulation runs at 120 Hz independently of presentation."""
 import pygame
 
@@ -33,15 +34,17 @@ class App:
         self.fps_counter = fps_counter
         self.sound = sound
         self.number_of_laps = 0
-        self.max_number_of_laps = MAP_ATTRIBUTES[map_name]['number_of_laps']
+        self.free = map_name == 'playground'
+        self.max_number_of_laps = MAP_ATTRIBUTES.get(map_name, {}).get('number_of_laps', 3)
         self.speed = 0
         self.labels = GameInterface(self)
-        self.minimap = Minimap(self, map_name)
         self.state = 'beginning'
         self.time = self.accumulator = self.network_time = 0.0
         self.countdown = 10 if client else 3
         self.ticks = 0
-        self.scene = Scene(self, map_name)
+        self.scene = (Scene(self, map_name) if map_name in MAP_ATTRIBUTES
+                      else TrainingScene(self, self.free))
+        self.minimap = Minimap(self, map_name)
         self.track = Track(self)
         self.camera.update()
         if client:
@@ -84,6 +87,10 @@ class App:
                         raise SystemExit
                     if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
                         return True
+                    if self.free and event.type == pygame.KEYDOWN and event.key == pygame.K_r:
+                        self.player.pos = self.scene.start[0].copy()
+                        self.player.velocity.update(0, 0)
+                        self.player.heading = self.player.camera_angle = 3.141592653589793
                     if event.type == pygame.KEYDOWN and pygame.K_1 <= event.key <= pygame.K_4:
                         projection = self.renderer.projection
                         projection.set(projection.PRESETS[event.key - pygame.K_1])

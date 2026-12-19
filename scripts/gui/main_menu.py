@@ -32,10 +32,10 @@ pygame.time.set_timer(DIAGONAl_MOVE_EVENT, 50)
 
 
 # Функция для запуска игры.
-def play(client, cache, name_car):
+def play(client, cache, name_car, map_name='green_forest'):
     global FPS_COUNTER, SOUND
     # Создаем объект класса Арр и запускаем игровой цикл.
-    app = App(client, cache, name_car, FPS_COUNTER, SOUND)
+    app = App(client, cache, name_car, FPS_COUNTER, SOUND, map_name)
     app.run()
     # После завершения игры возвращаемся в главное меню.
 

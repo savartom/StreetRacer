@@ -11,6 +11,9 @@ def garage(cache, selected, play):
     clock = pygame.time.Clock()
     cars = list(CARS_ATTRIBUTES)
     index = cars.index(selected)
+    routes = [('green_forest', 'Green Forest'), ('playground', 'Полигон'), ('circuit', 'Тестовое кольцо')]
+    route = 0
+    selector = pygame.Rect(300, 137, 600, 56)
     background = BackgroundLobby(90, [pygame.Color('#262B44'), pygame.Color('#181425')])
     preview = pygame.Surface((300, 300))
     title = need_font(48)
@@ -19,11 +22,14 @@ def garage(cache, selected, play):
                for pos, label in [((240, 345), 'Назад'), ((960, 345), 'Далее'),
                                   ((600, 575), 'Старт')]]
     model = Platform(preview, cache, selected)
-    hint = font.render('A / D   выбор     Enter   старт     Esc   меню', True, 'white')
+    hint = font.render('A/D  авто    Tab  трасса    Enter  старт    Esc  меню', True, 'white')
     while True:
         background.draw(screen)
         label = title.render(cars[index].replace('_', ' ').upper(), True, 'white')
-        screen.blit(label, label.get_rect(center=(600, 105)))
+        screen.blit(label, label.get_rect(center=(600, 77)))
+        pygame.draw.rect(screen, '#00416a', selector, border_radius=8)
+        text = font.render('<   ' + routes[route][1] + '   >', True, 'white')
+        screen.blit(text, text.get_rect(center=selector.center))
         model.run()
         screen.blit(preview, (450, 195))
         for button in buttons:
@@ -38,13 +44,17 @@ def garage(cache, selected, play):
                 background.update()
             key = event.key if event.type == pygame.KEYDOWN else None
             if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                if selector.collidepoint(event.pos):
+                    key = pygame.K_TAB if event.pos[0] >= 600 else pygame.K_UP
                 for button, action in zip(buttons, (pygame.K_LEFT, pygame.K_RIGHT, pygame.K_RETURN)):
                     if button.rect.collidepoint(event.pos):
                         key = action
+            if key in (pygame.K_TAB, pygame.K_UP, pygame.K_DOWN):
+                route = (route + (-1 if key == pygame.K_UP else 1)) % len(routes)
             if key == pygame.K_ESCAPE:
                 return cars[index]
             if key in (pygame.K_RETURN, pygame.K_SPACE):
-                play(None, cache, cars[index])
+                play(None, cache, cars[index], routes[route][0])
                 return cars[index]
             if key in (pygame.K_a, pygame.K_LEFT, pygame.K_d, pygame.K_RIGHT):
                 direction = -1 if key in (pygame.K_a, pygame.K_LEFT) else 1

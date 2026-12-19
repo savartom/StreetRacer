@@ -8,6 +8,11 @@ class Minimap:
         # Приложение
         self.app = app
         # Тайлы миникарты
+        if hasattr(app.scene, 'ground'):
+            self.pos = pos + (0, 45)
+            self.minimap = pygame.transform.scale(app.scene.ground, (210, 210))
+            self.tile_size = 210 * TILE_SIZE / app.scene.course.size
+            return
         self.tiles = self.app.cache.map_cache[map_name]['minimap']
         # Позиция миникарты
         self.pos = pos
@@ -48,12 +53,12 @@ class Minimap:
 
         for player in self.app.players.values():
             pos = player.pos * self.tile_size / TILE_SIZE
-            pos = pos + vec2(2.5) + self.pos
+            pos = pos + (vec2(-5) if hasattr(self.app.scene, "ground") else vec2(2.5)) + self.pos
             color = STACKED_SPRITE_ATTRIBUTES[player.name]['color']
             pygame.draw.ellipse(self.app.screen, pygame.Color(color), (*pos, 10, 10), 0)
 
         pos = self.app.player.pos * self.tile_size / TILE_SIZE
-        pos = pos + vec2(2.5) + self.pos
+        pos = pos + (vec2(-5) if hasattr(self.app.scene, "ground") else vec2(2.5)) + self.pos
         color = STACKED_SPRITE_ATTRIBUTES[self.app.player.name]['color']
         pygame.draw.ellipse(self.app.screen, pygame.Color(color), (*pos, 10, 10), 0)
         pygame.draw.ellipse(self.app.screen, pygame.Color('black'), (*pos, 10, 10), 2)

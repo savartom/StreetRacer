@@ -19,6 +19,8 @@ class Track:
         self.pad = Vec(TILE_SIZE, TILE_SIZE)
         size = ((app.scene.width + 2) * TILE_SIZE, (app.scene.height + 2) * TILE_SIZE)
         self.walls = pygame.Mask(size)
+        if hasattr(app.scene, 'barriers'):
+            app.scene.barriers(self.walls, self.pad)
         for obj in app.collision_group:
             if obj is app.player:
                 continue
