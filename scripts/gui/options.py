@@ -106,7 +106,8 @@ class Options:
             if event.type == pygame.MOUSEBUTTONDOWN:
                 if self.button_fps_check.click():
                     self.fps_counter = not self.fps_counter
-        pygame.mixer.music.set_volume(self.slider.getValue() / 100)
+        if pygame.mixer.get_init():
+            pygame.mixer.music.set_volume(self.slider.getValue() / 100)
         pygame_widgets.update(events)
         # Ограничение по длине имени 20.
         if len(self.textbox.getText()) > 20:
@@ -138,8 +139,8 @@ class Options:
     def run(self):
         while self.check_events():
             self.draw()
-            self.clock.tick()
-            pygame_widgets.update(pygame.event.get())
+            self.clock.tick(60)
+            pygame_widgets.update([])
             pygame.display.flip()
 
     # Функция нужна, чтобы установить корректный никнейм в поле ввода для редактиовоания имени.

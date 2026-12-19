@@ -59,7 +59,8 @@ class Player(StackedSprite):
         # Словарь клавиш
         pressed_keys = pygame.key.get_pressed()
 
-        k = 170 / self.app.clock.get_fps() if self.app.clock.get_fps() else 1
+        k = 1
+
         # Газ
         gas = self.gas * self.app.delta_time * k
         # Тормоз

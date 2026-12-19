@@ -1,121 +1,84 @@
-from scripts.game.renderer import Renderer
-from scripts.settings import *
-from scripts.game.player import Player
-from scripts.game.scene import Scene
+"""Race lifecycle. Simulation runs at 120 Hz independently of presentation."""
+import pygame
+
+from scripts.settings import MAP_ATTRIBUTES, WINDOW_SIZE
 from scripts.game.camera import Camera
-from scripts.multiplayer.client import Client
 from scripts.game.game_interface import GameInterface
 from scripts.game.minimap import Minimap
+from scripts.game.player import Player
+from scripts.game.renderer import Renderer
+from scripts.game.scene import Scene
+
+HZ = 120
+STEP = 1 / HZ
 
 
-# Класс приложения
 class App:
     def __init__(self, client, cache, name_car, fps_counter, sound, map_name='green_forest'):
-        # Клиент
         self.client = client
-        self.client.set_app(self)
-        # Экран
+        client.set_app(self)
         self.screen = pygame.display.set_mode(WINDOW_SIZE * 2)
-        # Поверхность окна
         self.renderer = Renderer()
-        # Часы
         self.clock = pygame.time.Clock()
-        # Время запуска приложения
-        self.start_time = pygame.time.get_ticks() * 0.001
-        # Время, прошедшее с начала запуска
-        self.time = 0
-        # Время, прошедшее с прошлой работы цикла
-        self.delta_time = 0.01
-        # Экземпляр класса кеширования
         self.cache = cache
-        # Основная группа спрайтов
         self.main_group = pygame.sprite.LayeredUpdates()
-        # Группа тайлов карты
         self.tile_group = pygame.sprite.Group()
-        # Группа спрайтов для столкновений
         self.collision_group = pygame.sprite.Group()
-        # Камера
         self.camera = Camera()
-        # Игрок
         self.player = Player(self, name_car)
-        # Словарь игроков
         self.players = {}
-        # Переменная, отвечающая за то, показывать ли фпс или нет.
         self.fps_counter = fps_counter
-        # Уровень звука
         self.sound = sound
-        # Число кругов
         self.number_of_laps = 0
-        # Всего кругов
         self.max_number_of_laps = MAP_ATTRIBUTES[map_name]['number_of_laps']
-        # Скорость
         self.speed = 0
-        # Интерфейс в игре
         self.labels = GameInterface(self)
-        # Миникарта
         self.minimap = Minimap(self, map_name)
-        # Состояние игры
         self.state = 'beginning'
-        # Фон карты
-        self.background = None
-        self.client.update(self.player)
-        # Экземпляр класса карты
+        self.time = self.accumulator = self.network_time = 0.0
+        self.delta_time = STEP * 1000
+        self.ticks = 0
         self.scene = Scene(self, map_name)
-        # Обновление положение других игроков
-        pygame.time.set_timer(CLIENT_UPDATE, 100)
-        # Окончание начала гонки
-        pygame.time.set_timer(END_BEGINNING, 10000)
-        # Окончание заезда
-        pygame.time.set_timer(END_GAME, 420000)
+        self.camera.update()
+        client.update(self.player)
+        pygame.display.set_caption('Speed Racer')
 
-    # Проверка окончания заезда
-    def check_end_race(self):
-        return self.number_of_laps > self.max_number_of_laps
-
-    # Просмотр всех событий
-    def check_events(self):
-        for event in pygame.event.get():
-            if event.type == pygame.QUIT:
-                return False
-            if event.type == pygame.KEYDOWN:
-                if event.key == pygame.K_ESCAPE:
-                    return False
-            if event.type == CLIENT_UPDATE:
-                self.client.update(self.player)
-            if event.type == END_BEGINNING:
+    def advance(self, elapsed):
+        # Bound catch-up after a window drag or breakpoint.
+        self.accumulator += min(elapsed, 0.1)
+        while self.accumulator + 1e-10 >= STEP:
+            self.accumulator -= STEP
+            self.ticks += 1
+            self.time = self.ticks * STEP
+            if self.state == 'beginning' and self.ticks >= 10 * HZ:
                 self.state = 'running'
-                self.start_time = pygame.time.get_ticks() * 0.001
-                pygame.time.set_timer(END_BEGINNING, 0)
-            if event.type == END_GAME:
-                return False
-        # Проверка окончания заезда
-        if self.check_end_race() and self.state != 'ending':
-            self.client.finish()
-            self.state = 'ending'
-        return True
+                self.time = self.ticks = 0
+            self.player.update()
+            if self.state == 'running' and self.number_of_laps > self.max_number_of_laps:
+                self.client.finish()
+                self.state = 'ending'
+        self.network_time += elapsed
+        if self.network_time >= 0.1:
+            self.network_time %= 0.1
+            self.client.update(self.player)
 
-    # Получение времени, прошедшего с начала запуска
-    def get_time(self):
-        self.time = pygame.time.get_ticks() * 0.001 - self.start_time
-
-    # Изменение объектов
-    def update(self):
-        pygame.display.set_caption(f'Speed Racer')
-        self.player.update()
-
-        self.delta_time = self.clock.tick()
-
-    # Рисование объектов
-    def draw(self):
+    def render(self):
+        self.camera.update()
         self.renderer.draw(self)
 
     def run(self):
-        while self.check_events():
-            self.get_time()
-            self.update()
-            self.draw()
-        self.client.exit_the_game()
-        pygame.time.set_timer(CLIENT_UPDATE, 0)
-        pygame.time.set_timer(END_BEGINNING, 0)
-        pygame.display.flip()
-        return True
+        self.clock.tick()
+        try:
+            while True:
+                for event in pygame.event.get():
+                    if event.type == pygame.QUIT:
+                        raise SystemExit
+                    if event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE:
+                        return True
+                self.advance(self.clock.tick(120) / 1000)
+                self.render()
+                if self.time >= 410:
+                    return True
+        finally:
+            self.client.exit_the_game()
+

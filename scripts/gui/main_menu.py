@@ -38,7 +38,6 @@ def play(client, cache, name_car):
         ...
     del app
     # После завершения игры возвращаемся в главное меню.
-    main_menu(cache, name_car)
 
 
 # Функция для запуска окна настроеек.
@@ -51,7 +50,6 @@ def options(cache, name_car):
     # После закрытия окна настроек возвращаемся в главное меню.
     SOUND = OPTIONS_APP.slider.getValue()
     FPS_COUNTER = OPTIONS_APP.fps_counter
-    main_menu(cache, name_car)
 
 
 # Лобби
@@ -138,11 +136,11 @@ def lobby(client, cache, name_car):
         # Просмотр событий.
         for event in pygame.event.get():
             if event.type == pygame.QUIT:
-                main_menu(cache, NAME_CARS[CURRENT_CAR])
+                return NAME_CARS[CURRENT_CAR]
             if event.type == pygame.KEYDOWN:
                 if event.key == pygame.K_ESCAPE:
                     client.exit_the_game()
-                    main_menu(cache, NAME_CARS[CURRENT_CAR])
+                    return NAME_CARS[CURRENT_CAR]
             # Движение заднего фона по диагонали.
             if event.type == DIAGONAl_MOVE_EVENT:
                 BACKGROUND.update()
@@ -171,9 +169,9 @@ def lobby(client, cache, name_car):
             if client.options['state'] == 'running':
                 # Запускаем игру.
                 play(client, cache, NAME_CARS[CURRENT_CAR])
-                return
+                return NAME_CARS[CURRENT_CAR]
         time = client.options['time']
-        clock.tick()
+        clock.tick(60)
         pygame.display.flip()
 
 
@@ -238,18 +236,18 @@ def main_menu(cache, name_car):
                     client = Client(None, (HOST, PORT))
                     # Запускаем лобби.
                     pygame.time.set_timer(CLIENT_UPDATE, 100)
-                    lobby(client, cache, name_car)
+                    name_car = lobby(client, cache, name_car)
                     pygame.time.set_timer(CLIENT_UPDATE, 0)
-                    return
+                    break
                 if OPTIONS_BUTTON.click():
                     # Запускаем окно настроек.
                     options(cache, name_car)
-                    return
+                    break
                 if QUIT_BUTTON.click():
                     # Завершение работы приложения.
                     pygame.quit()
                     sys.exit()
             if event.type == DIAGONAl_MOVE_EVENT:
                 BACKGROUND.update()
-        clock.tick()
+        clock.tick(60)
         pygame.display.flip()
