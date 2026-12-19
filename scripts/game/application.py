@@ -1,3 +1,4 @@
+from scripts.game.renderer import Renderer
 from scripts.settings import *
 from scripts.game.player import Player
 from scripts.game.scene import Scene
@@ -16,7 +17,7 @@ class App:
         # Экран
         self.screen = pygame.display.set_mode(WINDOW_SIZE * 2)
         # Поверхность окна
-        self.window = pygame.Surface(WINDOW_SIZE)
+        self.renderer = Renderer()
         # Часы
         self.clock = pygame.time.Clock()
         # Время запуска приложения
@@ -100,28 +101,14 @@ class App:
     # Изменение объектов
     def update(self):
         pygame.display.set_caption(f'Speed Racer')
-        self.main_group.update()
-        self.tile_group.update()
+        self.player.update()
+
         self.delta_time = self.clock.tick()
 
     # Рисование объектов
     def draw(self):
-        # Заполняем фоновым цветом
-        self.window.fill(self.background)
-        # Рисуем тайлы
-        self.tile_group.draw(self.window)
-        # Рисуем объекты
-        self.main_group.draw(self.window)
-        # Увеличиваем поверхность
-        large_window = pygame.transform.scale(self.window, (WINDOW_SIZE) * 2)
-        # Переносим поверхность
-        self.screen.blit(large_window, (0, 0))
-        # Рисуем всю информацию
-        self.labels.draw()
-        self.minimap.draw()
-        pygame.display.flip()
+        self.renderer.draw(self)
 
-    # Основной цикл
     def run(self):
         while self.check_events():
             self.get_time()

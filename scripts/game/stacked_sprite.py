@@ -35,7 +35,9 @@ class StackedSprite(pygame.sprite.Sprite):
         # Начальный угол поворота объекта
         self.rot = (rot % 360) // self.viewing_angle
         # Загружаем изображения
-        self.get_image()
+        self.radius = math.ceil(vec2(self.cache[name]['footprint'].get_size()).length() / 2 + (160 if name in ("oak", "birch") else 16))
+        self.rect = pygame.Rect(-5000, -5000, 1, 1)
+        self.mask = self.masks[0]
 
     # Изменить имя(изображения) спрайта
     def set_name(self, name):
@@ -70,6 +72,9 @@ class StackedSprite(pygame.sprite.Sprite):
         # Получаем изображение
         self.image = self.rotated_sprites[self.angle]
         # Получаем маску
+        if self.angle not in self.masks:
+            base = self.cache[self.name]['footprint']
+            self.masks[self.angle] = pygame.mask.from_surface(pygame.transform.rotate(base, self.angle))
         self.mask = self.masks[self.angle]
         # Меняем размеры спрайта
         self.rect = self.image.get_rect(center=self.screen_pos + self.y_offset)

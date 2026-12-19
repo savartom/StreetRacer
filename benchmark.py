@@ -30,6 +30,6 @@ for i in range(360):
 print('frame ms median/p95',statistics.median(samples),sorted(samples)[341])
 if sys.platform=='win32':
     import ctypes
-    counters=(ctypes.c_size_t*12)()
-    ctypes.windll.psapi.GetProcessMemoryInfo(ctypes.windll.kernel32.GetCurrentProcess(),ctypes.byref(counters),ctypes.sizeof(counters))
+    counters=(ctypes.c_size_t*9)()
+    assert ctypes.windll.psapi.GetProcessMemoryInfo(ctypes.c_void_p(-1),ctypes.byref(counters),ctypes.sizeof(counters))
     print('peak MiB',counters[1]/1048576)

@@ -1,6 +1,12 @@
 from scripts.base_function import *
 from scripts.settings import *
 from math import ceil
+from functools import lru_cache
+
+
+@lru_cache(maxsize=64)
+def label(font, text, color):
+    return font.render(text, True, color)
 
 
 # Класс, содержащий весь внутриигровой интерфейс
@@ -16,16 +22,16 @@ class GameInterface:
         # Количество кадров в секунду
         self.fps = {'pos': vec2(945, 10), 'font': need_font(40), 'offset': vec2(2.5)}
         # Скорость
-        self.speed = {'pos': vec2(920, 665), 'font': need_font(50), 'offset': vec2(3)}
+        self.speed = {'pos': vec2(900, 650), 'font': need_font(50), 'offset': vec2(3)}
         # Сообщение по центру
         self.message = {'pos': vec2(600, 380), 'font': need_font(180), 'offset': vec2(10)}
 
     # Размещение элемента
     def blit(self, font, text, pos, offset, centre=False):
-        text_render = font.render(text, True, pygame.Color(0, 0, 0))
+        text_render = label(font, text, 'black')
         pos = vec2(pos) -vec2(text_render.get_size()) // 2 if centre else vec2(pos)
         self.app.screen.blit(text_render, pos + offset)
-        text_render = font.render(text, True, pygame.Color(255, 255, 255))
+        text_render = label(font, text, 'white')
         self.app.screen.blit(text_render, pos)
 
     # Отрисовка всех элиментов

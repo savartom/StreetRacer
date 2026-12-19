@@ -24,6 +24,7 @@ class Tile(pygame.sprite.Sprite):
         self.rotated_sprites = self.cache[map_name]['map'][tile_id]
         # Угол поворота
         self.angle = 0
+        self.radius = 160
         # Позиция на экране
         self.screen_pos = vec2(0)
 

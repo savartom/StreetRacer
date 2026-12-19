@@ -1,7 +1,7 @@
 import pytmx
 from scripts.game.stacked_sprite import *
 from scripts.game.tile import Tile
-from random import uniform, choice
+from random import Random
 
 
 # Класс карты
@@ -32,6 +32,8 @@ class Scene:
         self.width = self.map.width
 
         # Функция случайного угла поворота
+        rng = Random(map_name)
+        uniform, choice = rng.uniform, rng.choice
         random_rotate = lambda: uniform(0, 360)
         # Функция случайного изменения позиции
         random_position = lambda pos: pos + vec2(uniform(-0.25, 0.25))
