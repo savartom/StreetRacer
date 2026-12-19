@@ -1,4 +1,4 @@
-"""Sample a closed Catmull-Rom centreline and build a driveable training course."""
+"""Sample an open or closed Catmull-Rom centreline and build a driveable training course."""
 from dataclasses import dataclass
 from math import ceil
 import pygame as pg
@@ -53,33 +53,20 @@ PASS = Course(((480, 1150), (480, 1700), (1000, 2170), (480, 2720),
                (820, 390), (480, 660)), 174)
 
 
-def winter_route():
-    # Long alternating traverses, with a run-out past the finish.
-    points = [(420, 400), (420, 1150)]
-    bends = (4850, 480, 4270, 1000, 5050, 410, 4650, 1640, 5070, 440)
-    for i in range(11):
-        x = 420 + i*456
-        sign = 1 if i%2 == 0 else -1
-        start = points[-1][1]
-        end = bends[i]-sign*370 if i<10 else 4120
-        count = (5,4,6,2,4,5,3,2,4,6,5)[i]
-        for j in range(1,count+1):
-            y = round(start+(end-start)*j/count)
-            points.append((x,y))
-        if i<10:
-            y = bends[i]
-            points.extend([(x+42,y-80*sign),(x+228,y+20*sign),
-                           (x+414,y-80*sign),(x+456,y-370*sign)])
-        else:
-            points.extend([(x,4500),(x,5070)])
-    # A common offset keeps adjacent traverses separated.
-    from math import sin
-    points = [(x+round(155*sin(y/325)+67*sin(y/129)) if 1500<y<4100 else x,y)
-              for x,y in points]
-    return Course(tuple(points), 180, 5400, True)
-
-
-WINTER = winter_route()
+# North ridge, lower switchbacks, saddle and the eastern ravine.
+RIDGE = ((5,3),(5,11),(5,16),(8,20),(9,24),(5,30),(5,34),
+(8,36),(14,32),(18,31),(20,33),(19,36),(11,40),(7,44),(4,50),(5,56),(10,60),
+(16,60),(20,57),(21,54),(19,52),(13,54),(10,52),(12,48),(19,44),(25,43),
+(29,46),(27,52),(27,58),(31,62),(38,61),(41,57),(40,53),(36,52),(33,49),
+(34,43),(30,38),(27,30),(23,25),(18,24),(14,26),(12,24),(14,21),
+(22,18),(22,15),(19,14),(12,16),(10,14),(12,11),(19,9),(24,5),(30,4),
+(34,7),(33,11),(28,15),(28,21),(32,26),(35,34),(40,37),(44,35),(43,31),
+(38,28),(36,23),(38,19),(43,17),(46,13),(43,11),(39,12),(39,9),
+(46,5),(54,4),(60,8),(62,14),(59,19),(53,20),(47,24),(43,23),(42,25),
+(47,28),(53,25),(58,25),(61,28),(60,32),(56,35),(51,33),(49,36),
+(52,40),(59,40),(62,44),(60,48),(55,50),(48,44),(43,42),(40,44),(41,47),
+(46,49),(49,55),(47,60),(51,63),(57,61),(60,56),(62,54),(64,56),(64,60),(64,64))
+WINTER = Course(tuple((x*100,y*100) for x,y in RIDGE), 174, 6800, True)
 CITY = Course(((500,1150),(500,2600),(500,4110),(820,4640),(1750,4750),
                (3900,4750),(4580,4440),(4690,3570),(4350,2750),(4690,1650),
                (4650,850),(4120,440),(2650,430),(1280,430),(680,530),(500,780)),260,5200)
@@ -110,9 +97,9 @@ class TrainingScene:
         self.cones = []
         self.paint(line)
         self.start = list(course.grid())
-        app.player.pos = self.start[0].copy()
         app.player.finish_line = V(course.points[-2 if course.sprint else 0])
-        self.draw_grid()
+        self.draw_grid(line)
+        app.player.pos = self.start[0].copy()
         pg.draw.rect(self.ground, "#668837", self.ground.get_rect(), 2)
 
     def paint(self, line):
@@ -150,15 +137,15 @@ class TrainingScene:
             for x in (0, self.course.size - 26):
                 pg.draw.rect(ground, '#b74739', (x, y, 26, 40))
 
-    def draw_grid(self):
+    def draw_grid(self, line):
         x, y = self.course.points[int(self.course.sprint)]
         if self.course.sprint:
             self.checker(*self.course.points[-2])
         self.checker(x,y)
-        line = list(self.course.samples())
-        for pt in self.start:
+        for index, pt in enumerate(self.start):
             near = min((q for q in line if abs(q.x-x)<225), key=lambda q: abs(q.y-pt.y))
             pt = V(near.x+(.19 if pt.x>x else -.19)*self.course.width,pt.y)
+            self.start[index] = pt
             pg.draw.lines(self.ground,'white',False,
                           [pt+(-26,18),pt+(-26,-40),pt+(26,-40),pt+(26,18)],4)
 

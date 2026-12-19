@@ -7,9 +7,13 @@ from scripts.settings import CARS_ATTRIBUTES
 SAVE = Path('data/local')
 
 
+def replay_key(track):
+    return 'winter_v2' if track == 'winter' else track
+
+
 def records(track, folder=SAVE):
     table = {}
-    paths = list(folder.glob(track + '-*.json'))
+    paths = list(folder.glob(replay_key(track) + '-*.json'))
     if track == 'circuit':
         paths.append(folder / 'ring-v1.json')
     for path in paths:
@@ -34,7 +38,8 @@ def stamp(frames):
 class Ghost:
     def __init__(self, app, folder=SAVE):
         name = app.player.name
-        self.path = folder / f'{app.map_name}-{name}.json'
+        self.sprint = app.map_name=='winter'
+        self.path = folder / f'{replay_key(app.map_name)}-{name}.json'
         table = records(app.map_name, folder)
         self.personal = table.get(name, [])
         self.leader = next(iter(table.values()), [])
@@ -69,4 +74,4 @@ class Ghost:
                 self.record = title + '  ' + self.record
 
     def status(self, app):
-        return self.record or ('Тень  ' + stamp(self.best) if self.best else 'Запись первого круга')
+        return self.record or ('Тень  ' + stamp(self.best) if self.best else ('Запись спринта' if self.sprint else 'Запись первого круга'))
