@@ -1,3 +1,4 @@
+from scripts.game.dynamics import PROFILES
 import pygame
 from scripts.settings import CARS_ATTRIBUTES, DIAGONAl_MOVE_EVENT
 from scripts.base_function import need_font
@@ -32,6 +33,9 @@ def garage(cache, selected, play):
         screen.blit(text, text.get_rect(center=selector.center))
         model.run()
         screen.blit(preview, (450, 195))
+        drive = PROFILES[cars[index]].drive
+        tag = font.render(drive, True, '#facc58')
+        screen.blit(tag, tag.get_rect(center=(600, 497)))
         for button in buttons:
             button.hover()
             button.update(screen)

@@ -70,7 +70,8 @@ class Track:
             normal.normalize_ip()
             impact = car.velocity.dot(normal)
             if impact < 0:
-                car.velocity -= 1.18 * impact * normal
+                restitution = car.motion.profile.bounce * min(1, -impact / 160)
+                car.velocity -= (1 + restitution) * impact * normal
             slide = delta - normal * delta.dot(normal)
             if not self.contact(car.pos + slide, mask):
                 car.pos += slide

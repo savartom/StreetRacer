@@ -60,6 +60,7 @@ class TrainingScene:
         app.player.pos = self.start[0].copy()
         app.player.finish_line = V(course.points[0])
         self.draw_grid()
+        pg.draw.rect(self.ground, "#668837", self.ground.get_rect(), 2)
 
     def paint(self, line):
         ground, width = self.ground, self.course.width
@@ -107,7 +108,7 @@ class TrainingScene:
                           [pt+(-35, 18), pt+(-35, -45), pt+(35, -45), pt+(35, 18)], 4)
 
     def surface(self, pos):
-        p = round(pos.x), round(pos.y)
+        p = round(pos[0]), round(pos[1])
         if self.asphalt.get_at(p):
             return 'asphalt'
         return 'dirt' if self.dirt.get_at(p) else 'grass'

@@ -6,14 +6,14 @@ from pygame.math import Vector2 as Vec
 from scripts.game.stacked_sprite import StackedSprite
 from scripts.settings import CARS_ATTRIBUTES, TILE_SIZE
 
-# Convert legacy tuning (pixels per frame at 170 Hz) once into world units.
-SPEED_UNIT = 170
+from scripts.game.dynamics import Dynamics, SPEED_UNIT
 
 
 class Player(StackedSprite):
     def __init__(self, app, name):
         super().__init__(app, name, (0, 0))
         app.camera.set_target(self)
+        self.motion = Dynamics(name)
         self.spec = CARS_ATTRIBUTES[name]
         self.velocity = Vec()
         self.camera_angle = self.heading = math.pi
@@ -32,26 +32,11 @@ class Player(StackedSprite):
         steering = (int(keys[pygame.K_d] or keys[pygame.K_RIGHT]) -
                     int(keys[pygame.K_a] or keys[pygame.K_LEFT])) if active else 0
         handbrake = active and keys[pygame.K_SPACE]
-        spec = self.spec
         track = self.app.track
+        if hasattr(self.app.scene, 'surface'):
+            self.motion.surface = self.app.scene.surface(self.pos)
+        self.motion.integrate(self, dt, throttle - reverse, steering, handbrake)
         forward = Vec(0, -1).rotate_rad(self.heading)
-        speed = self.velocity.dot(forward)
-        turn = steering * min(1, max(-1, speed / 100))
-        yaw = spec['step_rotation_angle'] * 1000 * turn * (1.32 if handbrake else 1)
-        heading = self.heading + yaw * dt
-        self.rot = -math.degrees(heading)
-        if yaw and track.contact(self.pos, track.shape(self)):
-            self.rot = -math.degrees(self.heading)
-        else:
-            self.heading = heading
-        forward = Vec(0, -1).rotate_rad(self.heading)
-        speed = self.velocity.dot(forward)
-        lateral = self.velocity - forward * speed
-        speed += (throttle * spec['gas'] - reverse * spec['brake']) * 1000 * SPEED_UNIT * dt
-        drag = spec['slowdown'] * 1000 * SPEED_UNIT * dt * (5 if handbrake else 1)
-        speed = math.copysign(max(0, abs(speed) - drag), speed)
-        speed = max(-spec['reverse_speed'] * SPEED_UNIT, min(spec['max_speed'] * SPEED_UNIT, speed))
-        self.velocity = forward * speed + lateral * math.exp(-(3 if handbrake else 16) * dt)
         old = self.pos.copy()
         track.move(self, dt)
         if not self.app.free:

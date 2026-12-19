@@ -1,6 +1,7 @@
-from scripts.game.course import TrainingScene
 """Race lifecycle. Simulation runs at 120 Hz independently of presentation."""
+import math
 import pygame
+from scripts.game.course import TrainingScene
 
 from scripts.settings import MAP_ATTRIBUTES, WINDOW_SIZE
 from scripts.game.camera import Camera
@@ -22,6 +23,7 @@ class App:
             client.set_app(self)
         self.screen = pygame.display.set_mode(WINDOW_SIZE * 2)
         self.renderer = Renderer()
+        self.renderer.projection.set(getattr(cache, 'camera_value', 70))
         self.notice_until = 0
         self.clock = pygame.time.Clock()
         self.cache = cache
@@ -90,7 +92,8 @@ class App:
                     if self.free and event.type == pygame.KEYDOWN and event.key == pygame.K_r:
                         self.player.pos = self.scene.start[0].copy()
                         self.player.velocity.update(0, 0)
-                        self.player.heading = self.player.camera_angle = 3.141592653589793
+                        self.player.heading = self.player.camera_angle = math.pi
+                        self.player.motion.yaw = self.player.motion.slide = 0.
                     if event.type == pygame.KEYDOWN and pygame.K_1 <= event.key <= pygame.K_4:
                         projection = self.renderer.projection
                         projection.set(projection.PRESETS[event.key - pygame.K_1])
@@ -109,5 +112,7 @@ class App:
                 if self.client and self.time >= 410:
                     return True
         finally:
+            self.cache.camera_value = self.renderer.projection.value
+            self.renderer.texture = None
             if self.client:
                 self.client.exit_the_game()

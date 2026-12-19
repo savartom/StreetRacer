@@ -53,12 +53,22 @@ class GameInterface:
             self.blit(self.time['font'], f'{m // 10}{m % 10}:{s // 10}{s % 10}:{ms // 10}{ms % 10}',
                       self.time['pos'], self.time['offset'])
 
+        motion = self.app.player.motion
+        surface = {'grass': 'Трава', 'dirt': 'Грунт', 'asphalt': 'Асфальт'}[motion.surface]
+        info = motion.profile.drive
+        if self.app.free:
+            info += '  ' + surface
+        if abs(motion.slip_angle) > 10:
+            info += f'  Занос {abs(motion.slip_angle):.0f}°'
+        self.blit(self.small, info, (1170 - self.small.size(info)[0], 612), (2, 2))
         # Скорость
         s, d, e = self.app.speed // 100, self.app.speed % 100 // 10, self.app.speed % 10
         self.blit(self.speed['font'], f'{s}{d}{e} км/ч',
                   self.speed['pos'], self.speed['offset'])
 
         # Количество кадров в секунду
+        if self.app.free and self.app.time < 8:
+            self.blit(self.small, '1-4  Камера    R  На старт', (600, 680), (2, 2), True)
         if self.app.fps_counter:
             self.blit(self.fps['font'], f'{self.app.clock.get_fps(): .1f} FPS',
                       self.fps['pos'], self.fps['offset'])

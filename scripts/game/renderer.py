@@ -14,7 +14,10 @@ class Projection:
         self.set(value)
 
     def set(self, value):
-        self.value = max(0, min(100, value))
+        value = max(0, min(100, value))
+        if getattr(self, 'value', None) == value:
+            return
+        self.value = value
         fraction = self.value / 100
         self.pitch = 1 - .24 * fraction
         self.k = .79 * fraction / 265

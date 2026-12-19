@@ -98,3 +98,87 @@ class GameTests(unittest.TestCase):
             with self.assertRaises(SystemExit):
                 main.main()
         self.assertEqual(list(steps), [])
+
+    def test_projection_roundtrip(self):
+        from scripts.game.renderer import Projection
+        p = Projection()
+        depths = []
+        for value in p.PRESETS:
+            p.set(value)
+            depths.append(-p.y[0, 0])
+            for x, y in ((0, 0), (300, 265), (470, 340)):
+                point, scale = p.project(pg.Vector2(float(p.x[y, x]), float(p.y[y, 0])))
+                self.assertLess(point.distance_to((x, y)), .001)
+                self.assertGreater(scale, 0)
+        self.assertEqual(depths, sorted(depths))
+        self.assertGreater(depths[-1], 5 * depths[0])
+
+    def test_generated_lap(self):
+        app = App(None, self.cache, 'ford_f-150', False, 100, 'circuit')
+        car = app.player
+        route = list(app.scene.course.samples())
+        self.assertEqual(len(app.scene.start), 8)
+        for pos in app.scene.start:
+            self.assertIsNone(app.track.contact(pos, app.track.shape(car)))
+        for pt in route + route[:2]:
+            old, car.pos = car.pos, pt
+            self.assertIsNone(app.track.contact(pt, app.track.shape(car)), str(pt))
+            car.check_lap(old)
+        self.assertEqual(app.number_of_laps, 2)
+        self.assertTrue(app.scene.rails.count())
+        app.render()
+
+    def test_training(self):
+        app = App(None, self.cache, 'hyundai_creta', False, 100, 'playground')
+        self.assertEqual(app.scene.surface((1500, 3000)), 'dirt')
+        self.assertEqual(app.scene.surface((200, 3000)), 'grass')
+        self.assertEqual(app.scene.surface((1730, 1920)), 'asphalt')
+        self.assertTrue(app.track.contact(pg.Vector2(app.scene.cones[0]), app.track.shape(app.player)))
+        app.state = 'running'
+        for _ in range(20):
+            app.advance(.1, defaultdict(int, {pg.K_w: 1}))
+        self.assertEqual(app.number_of_laps, 0)
+        app.render()
+
+    def test_handbrake_release_and_drive_profiles(self):
+        angles = []
+        for name in ('dodge_challenger', 'nissan_skyline_r34'):
+            app = App(None, self.cache, name, False, 100, 'playground')
+            car = app.player
+            car.pos.update(1730, 1800)
+            car.velocity.update(0, 320)
+            app.state = 'running'
+            keys = defaultdict(int, {pg.K_d: 1, pg.K_SPACE: 1})
+            for i in range(90):
+                keys[pg.K_SPACE] = int(i < 12)
+                keys[pg.K_d] = int(i < 60)
+                app.advance(1 / 120, keys)
+                if i == 35:
+                    self.assertGreater(abs(car.motion.slip_angle), 10)
+                    self.assertGreater(car.velocity.length(), 260)
+            angles.append(abs(car.motion.slip_angle))
+        self.assertGreater(angles[0], angles[1] + 10)
+
+    def test_skyline_can_drive_the_circuit(self):
+        # Follow a look-ahead point with keyboard inputs, never set car position.
+        app = App(None, self.cache, 'nissan_skyline_r34', False, 100, 'circuit')
+        app.state = 'running'
+        car = app.player
+        route = list(app.scene.course.samples())
+        index = 0
+        for _ in range(120 * 100):
+            while route[index % len(route)].distance_to(car.pos) < 155:
+                index += 1
+            aim = route[index % len(route)] - car.pos
+            forward = pg.Vector2(0, -1).rotate_rad(car.heading)
+            error = (forward.angle_to(aim) + 180) % 360 - 180
+            speed = car.velocity.length()
+            target = 225 if abs(error) > 12 else 315
+            keys = defaultdict(int, {
+                pg.K_w: speed < target, pg.K_s: speed > target + 30,
+                pg.K_d: error > 2, pg.K_a: error < -2,
+            })
+            app.advance(1 / 120, keys)
+            if app.number_of_laps == 2:
+                break
+        self.assertEqual(app.number_of_laps, 2)
