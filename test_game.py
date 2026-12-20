@@ -94,6 +94,34 @@ class GameTests(unittest.TestCase):
             scene.draw_traffic(start + 5, weather)
             self.assertIsNone(scene.traffic)
 
+    def test_combined_arrow_controls(self):
+        def drive(up, right, down, left):
+            app = self.race('toyota_ae86')
+            app.state = 'running'
+            states = []
+            for duration, controls in [(50,up), (16,up+right), (16,down+left), (55,down)]:
+                keys = defaultdict(int,dict.fromkeys(controls,True))
+                for _ in range(duration):
+                    app.advance(1/120,keys)
+                states.append((app.player.pos.copy(),app.player.velocity.copy(),app.player.heading))
+            return states
+        letters = [(pg.K_w,), (pg.K_d,), (pg.K_s,), (pg.K_a,)]
+        arrows = [(pg.K_UP,), (pg.K_RIGHT,), (pg.K_DOWN,), (pg.K_LEFT,)]
+        expected = drive(*letters)
+        self.assertNotEqual(expected[0][2], expected[1][2])
+        self.assertEqual(expected,drive(*arrows))
+        self.assertEqual(expected,drive(letters[0],arrows[1],arrows[2],letters[3]))
+        self.assertEqual(expected,drive(*(a+b for a,b in zip(letters,arrows))))
+
+    def test_voxel_walls(self):
+        from scripts.game.cache import stack, keyed
+        layer = keyed((6,6))
+        layer.fill('yellow')
+        layer.fill('red',(0,0,6,1))
+        image = stack([layer],1,0,body_height=3)
+        for y in range(5,8):
+            self.assertEqual(image.get_at((3,y)), pg.Color('red'))
+
     def test_frame_independence(self):
         results = []
         for fps in (30, 60, 120):

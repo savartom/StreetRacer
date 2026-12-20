@@ -61,7 +61,8 @@ def stack(layers, zoom, angle, *, preview=False, body_height=None):
             if preview:
                 layer = pygame.transform.scale(layer,(width,depth))
             top = round(rise*(len(layers)-1-i)/len(layers))
-            for y in range(top,bottom):
+            # Draw the top face last so the near edge fills the vertical wall.
+            for y in range(bottom-1,top-1,-1):
                 surface.blit(layer,(0,y))
             bottom = top
         return surface
@@ -74,21 +75,6 @@ def stack(layers, zoom, angle, *, preview=False, body_height=None):
 
 
 BODY_SIZE = {name:spec.size for name,spec in FLEET.items()}
-
-
-def side_profile(layers, scale, rise):
-    # One visible voxel per row of each slice, without looking down on the roof.
-    width, length = layers[0].get_size()
-    image = pygame.Surface((length,len(layers)), pygame.SRCALPHA)
-    for z,layer in enumerate(layers):
-        key = layer.get_colorkey()
-        for y in range(length):
-            for x in range(width):
-                colour = layer.get_at((x,y))
-                if colour != key:
-                    image.set_at((y,len(layers)-1-z),colour)
-                    break
-    return pygame.transform.scale(image,(length*scale,rise))
 
 
 def wheels(layer,name,z):
@@ -208,7 +194,6 @@ class Cache:
         model = self.stacked_sprite_cache[name] = {'footprint': footprint}
         if lit:
             rise = round(FLEET[name].height*scale/125)
-            model['side'] = side_profile(layers,scale,rise)
             # Rotate at display resolution so narrow details survive diagonal views.
             layers = [pygame.transform.scale_by(layer,scale) for layer in layers]
             lit = [pygame.transform.scale_by(layer,scale) for layer in lit]

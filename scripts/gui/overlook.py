@@ -40,10 +40,8 @@ class Overlook:
             self.last_car = self.rng.choice(names)
             direction = self.rng.choice((-1, 1))
             near = direction > 0
-            side = self.models[self.last_car]['side']
-            image = pg.transform.scale_by(side, 1.35 if near else 1.1)
-            if not near:
-                image = pg.transform.flip(image, True, False)
+            views = self.models[self.last_car]['preview']
+            image = pg.transform.scale_by(views[270 if near else 90], 1.24 if near else 1).convert_alpha()
             if weather & 1:
                 image.fill((145,164,203), special_flags=pg.BLEND_RGB_MULT)
             if weather & 4:
