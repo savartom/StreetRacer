@@ -5,6 +5,7 @@ import pygame as pg
 from pygame.math import Vector2 as V
 
 from scripts.settings import TILE_SIZE
+from scripts.game.surface_masks import colour_masks, draw_double
 from scripts.game.course import ROUTES, ribbon
 from scripts.game.stacked_sprite import StackedSprite
 
@@ -39,11 +40,7 @@ class ForestPass:
                 color='#8c909b'
             ribbon(ground,line,color,width,False)
             pg.event.pump()
-        def mask(color):
-            return pg.mask.from_threshold(ground,pg.Color(color),(1,1,1,255))
-        self.rails = mask('#aeb8bf')
-        self.asphalt = mask('#535862')
-        self.dirt = mask('#b9a47a')
+        self.rails, self.asphalt, self.dirt = colour_masks(ground, '#aeb8bf', '#535862', '#b9a47a')
         self.dress(app,line)
         for x,y in (course.points[1], course.points[-2]):
             for i in range(-5,5):
@@ -114,10 +111,4 @@ class ForestPass:
         return 'asphalt' if self.asphalt.get_at(p) else 'dirt' if self.dirt.get_at(p) else 'grass'
 
     def barriers(self,walls,pad):
-        # Mask.scale overflows its integer row accumulator on an 83,200 px map.
-        w,h = self.rails.get_size()
-        for y in range(0,h,2048):
-            rows = min(h-y,2048)
-            strip = pg.Mask((w,rows))
-            strip.draw(self.rails,(0,-y))
-            walls.draw(strip.scale((2*w,2*rows)),pad+(0,2*y))
+        draw_double(walls, self.rails, pad)

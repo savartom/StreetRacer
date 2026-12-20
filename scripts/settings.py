@@ -3,17 +3,11 @@ import pygame
 vec2 = pygame.math.Vector2
 
 # Размеры экрана
-WINDOW_SIZE = WINDOW_WIDTH, WINDOW_HEIGHT = vec2(600, 360)
-# Центра экрана
-CENTER = CENTER_WIDTH, CENTER_HEIGHT = WINDOW_SIZE // 2
-# Смещение игрока на экране
-PLAYER_OFFSET = CENTER_HEIGHT // 2 + 15
+WINDOW_SIZE = vec2(600, 360)
 
 # Размер тайла на карте
 TILE_SIZE = 219
 
-# Цвет фона
-BG_COLOR = '#729809'
 # Количество углов обзора
 NUMBER_ANGLES = 360
 
@@ -95,9 +89,7 @@ STACKED_SPRITE_ATTRIBUTES = {
     **{name: dict(path=f'data/images/cars/{name}.png', number_layers=11, scale=2,
                   y_offset=0, mask_layer=4, color=color)
        for name,color in [('mazda_rx-7','#ffcf22'),('mitsubishi_evo_iii','#53546b')]},
-    **{name: dict(path=f'data/images/objects/{name}.png', number_layers=layers,
-                  scale=4,y_offset=-layers*2,mask_layer=0)
-       for name,layers in [('tower',34),('hotel',34),('frost',40)]},
+    'frost': dict(path='data/images/objects/frost.png', number_layers=40, scale=4, y_offset=-80, mask_layer=0),
     **{kind: dict(path=f'data/images/objects/{kind}.png', number_layers=n,
                   scale=scale, y_offset=-n*scale//2, mask_layer=0)
        for kind,n,scale in [('pine',40,4),('tent',24,4),('rock',10,3),

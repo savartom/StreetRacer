@@ -122,6 +122,23 @@ class GameTests(unittest.TestCase):
         for y in range(5,8):
             self.assertEqual(image.get_at((3,y)), pg.Color('red'))
 
+    def test_packed_collision_masks(self):
+        from scripts.game.surface_masks import colour_masks, draw_double
+        for width in (63, 128, 135, 2880, 2912):
+            surface = pg.Surface((width, 521), depth=32)
+            pg.draw.line(surface, 'red', (0,0), (width-1,520), 3)
+            pg.draw.line(surface, 'blue', (0,520), (width-1,0), 2)
+            for color, mask in zip(('red','blue'), colour_masks(surface,'red','blue')):
+                ref = pg.mask.from_threshold(surface,pg.Color(color),(1,1,1,255))
+                self.assertEqual(ref.count(),mask.count())
+                self.assertEqual(ref.count(),ref.overlap_area(mask,(0,0)))
+                walls = pg.Mask((width*2+9,1050))
+                draw_double(walls,mask,pg.Vector2(5,3))
+                expected = ref.scale((width*2,1042))
+                self.assertEqual(expected.count(),walls.count())
+                self.assertEqual(expected.count(),walls.overlap_area(expected,(5,3)))
+            self.assertFalse(surface.get_locked())
+
     def test_frame_independence(self):
         results = []
         for fps in (30, 60, 120):

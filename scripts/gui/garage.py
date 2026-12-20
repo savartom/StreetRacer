@@ -8,7 +8,7 @@ from scripts.settings import CARS_ATTRIBUTES
 from scripts.base_function import need_font
 from scripts.game.dynamics import PROFILES, SPEED_UNIT
 from scripts.game.route_map import path as route_path, draw_route
-from scripts.game.course import SPRINTS, DESCENTS, REVERSE
+from scripts.game.course import DESCENTS, REVERSE
 from functools import lru_cache
 from scripts.game.opponents import SAVE, records, stamp
 from scripts.gui.platform_car import Platform

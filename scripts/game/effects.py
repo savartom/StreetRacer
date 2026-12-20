@@ -60,7 +60,7 @@ class Effects:
                 dx = drift*t + 13*sin(.84*t+phase)
                 renderer.target.fill('#f6fcff' if size>1 else '#cfdfed',
                                      ((x*renderer.projection.width/600+dx)%renderer.projection.width,(y+t*speed)%360,size,size))
-        elif not app.weather & 2 and not app.free and app.map_name != 'city':
+        elif not app.weather & 2 and not app.free:
             # Small leaves move across the verge, anchored in track coordinates.
             for i in range(28):
                 t = app.time + i*11

@@ -5,6 +5,7 @@ import pygame as pg
 from pygame.math import Vector2 as V
 
 from scripts.settings import TILE_SIZE
+from scripts.game.surface_masks import colour_masks
 from scripts.game.mountains import KNOTS, IROHA
 
 
@@ -76,16 +77,13 @@ RIDGE = ((5,3),(5,11),(5,16),(8,20),(9,24),(5,30),(5,34),
 (52,40),(59,40),(62,44),(60,48),(55,50),(48,44),(43,42),(40,44),(41,47),
 (46,49),(49,55),(47,60),(51,63),(57,61),(60,56),(62,54),(64,56),(64,60),(64,64))
 WINTER = Course(tuple((x*100,y*100) for x,y in RIDGE), 174, 6800, True)
-CITY = Course(((500,1150),(500,2600),(500,4110),(820,4640),(1750,4750),
-               (3900,4750),(4580,4440),(4690,3570),(4350,2750),(4690,1650),
-               (4650,850),(4120,440),(2650,430),(1280,430),(680,530),(500,780)),260,5200)
 MOUNTAINS = ('haruna','iroha')
 REVERSE = {name:name+'_up' for name in ('winter',*MOUNTAINS)}
 DESCENTS = (*MOUNTAINS,*(REVERSE[key] for key in MOUNTAINS))
 SPRINTS = ('winter', REVERSE['winter'], *DESCENTS)
 ROUTES = {'iroha': Course(tuple((x*180,y*180) for x,y in IROHA),174,66600,True,5760),
           'haruna': Course(tuple((x*208,y*208) for x,y in KNOTS),174,83200,True,5824),
-          'pass': PASS, 'winter': WINTER, 'city': CITY, 'playground': TRAINING,
+          'pass': PASS, 'winter': WINTER, 'playground': TRAINING,
           'circuit': Course(TRAINING.points,246)}
 
 # Reverse stationing and rotate the world so the starting grid and
@@ -138,7 +136,7 @@ class TrainingScene:
             ribbon(ground, line, '#353444', width + 68, not self.course.sprint)
             ribbon(ground, line, '#aeb8bf', width + 58, not self.course.sprint)
             ribbon(ground, line, '#b89d65', width + 32, not self.course.sprint)
-            self.rails = pg.mask.from_threshold(ground, pg.Color('#aeb8bf'), (1, 1, 1, 255))
+            self.rails, = colour_masks(ground, '#aeb8bf')
         ribbon(ground, line, '#fff0d3', width + 12, not self.course.sprint)
         ribbon(ground, line, '#505461', width, not self.course.sprint)
         if self.free:
@@ -148,9 +146,7 @@ class TrainingScene:
             pg.draw.rect(ground, '#505461', (2540, 1150, 590, 1630), border_radius=140)
             pg.draw.rect(ground, '#b89d65', (880, 2700, 1310, 550), border_radius=100)
         pg.event.pump()
-        self.asphalt = pg.mask.from_threshold(ground, pg.Color('#505461'), (1, 1, 1, 255))
-        pg.event.pump()
-        self.dirt = pg.mask.from_threshold(ground, pg.Color('#b89d65'), (1, 1, 1, 255))
+        self.asphalt, self.dirt = colour_masks(ground, '#505461', '#b89d65')
         for i in range(0, len(line)-4, 9):
             pg.draw.lines(ground, '#c6c6bd', False, line[i:i+5], 5)
         if self.free:

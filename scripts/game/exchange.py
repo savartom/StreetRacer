@@ -1,6 +1,5 @@
 """Portable time trials. Imported runs never enter the personal standings."""
 import json
-from pathlib import Path
 from uuid import uuid4
 from scripts.game.course import ROUTES
 from scripts.game.opponents import SAVE, replay_key, valid

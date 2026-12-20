@@ -117,7 +117,6 @@ class Cache:
         for name, attrs in STACKED_SPRITE_ATTRIBUTES.items():
             self.model(name, attrs)
 
-
     def model(self, name, attrs):
         scale = attrs['scale']
         if attrs.get('procedural'):

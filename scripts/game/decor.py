@@ -32,10 +32,7 @@ def decorate(app, ground):
                 if abs(u-sx)<430 and sy-280<v<sy+675:
                     continue
                 kind = rng.choice(('pine','pine','pine','rock','birch','oak','maple'))
-                if app.map_name == 'city':
-                    if (x+y)%3:
-                        place(rng.choice(('tower','hotel')),u,v,0)
-                elif app.map_name.startswith('winter'):
+                if app.map_name.startswith('winter'):
                     place('frost' if kind!='rock' else 'rock',u,v,rng.randrange(360))
                 else:
                     place(kind,u,v,rng.randrange(360))
@@ -89,7 +86,7 @@ def decorate(app, ground):
                 col=rng.choice(flecks)
                 ground.fill(col,(x,y,rng.randrange(4,17),3))
                 ground.fill(col,(x+4,y-3,5,3))
-                if app.map_name.startswith('winter') and not rng.randrange(7):
+                if not rng.randrange(7):
                     pg.draw.lines(ground,'#7794a1',False,[(x,y-6),(x+6,y),(x+8,y-9)],2)
         for i in range(1,len(line)-1):
             pt = line[i]
@@ -99,17 +96,16 @@ def decorate(app, ground):
                 q = pt+side*delta
                 if ground.get_at((int(q.x),int(q.y)))[:3]==(80,84,97):
                     ground.fill(rng.choice(road),(q.x,q.y,rng.randrange(2,7),3))
-            if app.map_name.startswith('winter') and rng.random()<.23:
+            if rng.random()<.23:
                 q = pt+side*rng.choice((-1,1))*rng.uniform(68,76)
                 pg.draw.circle(ground,'#aec7db',q,rng.randrange(2,6))
-    if app.map_name in ('winter','winter_up','city'):
-        winter = app.map_name.startswith('winter')
+    if app.map_name.startswith('winter'):
         palette = {
-            '#668837': '#cfdfed' if winter else '#282640',
-            '#b89d65': '#afc6de' if winter else '#687196',
-            '#505461': '#667e96' if winter else '#38394e',
-            '#dc5340': '#4ba1bd' if winter else '#bd4b93',
-            '#fff0d3': '#f7ffff' if winter else '#ffd45c',
+            '#668837': '#cfdfed',
+            '#b89d65': '#afc6de',
+            '#505461': '#667e96',
+            '#dc5340': '#4ba1bd',
+            '#fff0d3': '#f7ffff',
         }
         pixels = pg.PixelArray(ground)
         for old,new in palette.items():
