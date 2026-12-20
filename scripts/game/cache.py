@@ -53,14 +53,15 @@ def stack(layers, zoom, angle, *, preview=False, body_height=None):
     if body_height is not None:
         # Keep each slice intact. Only foreshorten its depth in the rotating
         # preview, where the old full plan + full height made the wheelbase look short.
-        depth = round(height*zoom*(.76 if preview else 1))
+        depth = round(height*.76) if preview else height
         rise = body_height
-        surface = keyed((width*zoom,depth+rise))
+        surface = keyed((width,depth+rise))
         bottom = rise
         for i, layer in enumerate(rotated):
-            layer = pygame.transform.scale(layer,(width*zoom,depth))
+            if preview:
+                layer = pygame.transform.scale(layer,(width,depth))
             top = round(rise*(len(layers)-1-i)/len(layers))
-            for y in range(top,bottom+1):
+            for y in range(top,bottom):
                 surface.blit(layer,(0,y))
             bottom = top
         return surface
@@ -190,8 +191,11 @@ class Cache:
         model = self.stacked_sprite_cache[name] = {'footprint': footprint}
         if lit:
             rise = round(FLEET[name].height*scale/125)
+            # Rotate at display resolution so narrow details survive diagonal views.
+            layers = [pygame.transform.scale_by(layer,scale) for layer in layers]
+            lit = [pygame.transform.scale_by(layer,scale) for layer in lit]
             for view,cuts in [('rotated_sprites',layers),('braking',lit),('preview',layers)]:
-                draw = partial(stack,cuts,scale,body_height=rise,preview=view=='preview')
+                draw = partial(stack,cuts,1,body_height=rise,preview=view=='preview')
                 model[view] = Views(self.pool,draw)
         else:
             model['rotated_sprites'] = Views(self.pool,partial(stack,layers,1),2)

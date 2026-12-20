@@ -73,7 +73,7 @@ def garage(cache, selected, play):
     rows += [pg.Rect(55,449,258,68),pg.Rect(322,449,258,68)]
     start = pg.Rect(55,542,525,76)
     while True:
-        ambience(settings['weather'])
+        ambience(0)
         screen.fill('#111b2c')
         for x in range(0,1200,36):
             for y in range(2):

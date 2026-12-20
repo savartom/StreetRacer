@@ -33,6 +33,7 @@ class BrakeTrail:
 
     def draw(self, app, projection, target, car):
         now = app.time
+        ghost = getattr(car,"ghost",False)
         history = self.samples
         if history and (now<history[-1][0] or now-history[-1][0]>.2):
             history.clear()
@@ -43,8 +44,7 @@ class BrakeTrail:
             model = car.cache[car.name]
             offsets = lenses(model['rotated_sprites'],model['braking']) if min(car.angle,360-car.angle)<78 else ()
             if offsets and (not history or now>history[-1][0]):
-                points = tuple(car.pos+(p+car.y_offset).rotate(-car.rot) for p in offsets)
-                history.append((now,points,self.active))
+                history.append((now,car.pos.copy(),car.rot,offsets,self.active))
             self.active = bool(offsets)
         else:
             self.active = False
@@ -52,7 +52,7 @@ class BrakeTrail:
             return
         center = projection.origin
         scale = 1.
-        if getattr(car,'ghost',False):
+        if ghost:
             delta = (car.pos-app.camera.offset).rotate_rad(app.camera.angle)
             if delta.y>180:
                 return
@@ -60,23 +60,27 @@ class BrakeTrail:
         origin = center-pg.Vector2(96,96)
         self.layer.fill((0,0,0,0))
         previous = None
-        for stamp,points,connected in history:
-            pair = []
-            for point in points:
-                delta = (point-app.camera.offset).rotate_rad(app.camera.angle)
-                if delta.y>180:
-                    break
-                pair.append(projection.project(delta)[0]-origin)
-            if len(pair)!=2:
+        for stamp,pos,rot,offsets,connected in history:
+            # The renderer projects the car centre once, then scales its sprite.
+            # Projecting individual lamps onto the road displaces them on bends.
+            delta = (pos-app.camera.offset).rotate_rad(app.camera.angle)
+            if delta.y>180:
                 previous = None
                 continue
+            point,zoom = projection.project(delta)
+            angle = app.camera.angle - np.deg2rad(rot)
+            pair = []
+            for lens in offsets:
+                offset = (lens+car.y_offset).rotate_rad(angle)
+                offset.y *= projection.pitch
+                pair.append(point-origin+offset*zoom)
             if previous and connected:
                 fade = 1-(now-stamp)/self.lifetime
                 for a,b in zip(previous,pair):
                     if .01 < a.distance_squared_to(b) < 2500:
-                        pg.draw.line(self.layer,(255,18,24,int(96*fade)),a,b,max(2,round(6*scale)))
-                        pg.draw.line(self.layer,(255,48,38,int(225*fade)),a,b,2)
+                        pg.draw.line(self.layer,(255,18,24,int(96*fade)),a,b,max(1,round(6*scale)))
+                        pg.draw.line(self.layer,(255,48,38,int(225*fade)),a,b,max(1,round(2*scale)))
             previous = pair
-        if getattr(car,'ghost',False):
+        if ghost:
             self.layer.set_alpha(160)
         target.blit(self.layer,origin)

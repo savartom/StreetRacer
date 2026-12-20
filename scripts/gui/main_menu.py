@@ -188,26 +188,16 @@ def main_menu(cache, name_car):
     global SOUND, FPS_COUNTER
     font = need_font(31)
     title = need_font(55)
-    sub = need_font(20)
     buttons = [pygame.Rect(85,242+i*90,465,70) for i in range(4)]
-    preview = pygame.Surface((300,300))
-    model = Platform(preview, cache, name_car)
     selection = 0
     error = None
     while True:
-        ambience(settings['weather'])
+        ambience(0)
         screen.fill('#111b2c')
         backdrop.draw(screen,settings['weather'])
         for i in range(16):
             screen.fill('#86eedb',(86+i*24,72,12,10))
         screen.blit(title.render('STREET RACER', True, 'white'),(80,108))
-        model.run()
-        car_view = pygame.transform.scale(preview,(258,258))
-        shadow = pygame.mask.from_surface(car_view).to_surface(setcolor='#1c2a42',unsetcolor=None)
-        screen.blit(shadow,(738,355))
-        screen.blit(car_view,(734,341))
-        car=sub.render(name_car.replace('_',' ').upper(),True,'#86eedb')
-        screen.blit(car,car.get_rect(center=(862,664)))
         for i,(rect,label) in enumerate(zip(buttons,('В гараж','Повторы','Настройки','Выход'))):
             active = i==selection
             screen.fill('#ffd36e' if active else '#1c2a42',rect)
@@ -233,7 +223,6 @@ def main_menu(cache, name_car):
             error=None
             if selection==0:
                 name_car=garage(cache,name_car,play)
-                model=Platform(preview,cache,name_car)
             elif selection==1:
                 from scripts.gui.trials import library
                 library(cache,play)

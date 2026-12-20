@@ -1,4 +1,4 @@
-"""Layered pixel panorama behind the rotating garage model."""
+"""Layered pixel panorama for the main menu."""
 from math import sin
 import random
 import pygame as pg
@@ -48,9 +48,10 @@ class Overlook:
             frame.fill(color,(0,y,320,3))
         for x in range(-48,350,48):
             frame.fill('#ffc27e',(x-int(t*14)%48,202,9,3))
-        pg.draw.ellipse(frame,'#101a2b',(28,179,248,137))
-        pg.draw.ellipse(frame,'#34445c',(28,172,248,137))
-        pg.draw.ellipse(frame,'#86eedb',(28,172,248,137),2)
+        # Road markings scroll past the mountain overlook.
+        for x in range(-96, 352, 96):
+            frame.fill('#61718a',(x-int(t*46)%96,274,53,4))
+        frame.fill('#424f66',(0,339,320,5))
         if weather & 2:
             for x,y,speed,wind,phase in self.rain:
                 x = (x-t*wind+7*sin(t*1.7+phase))%320

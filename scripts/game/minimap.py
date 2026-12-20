@@ -96,5 +96,4 @@ class Minimap:
         pygame.draw.circle(self.app.screen,'#102232',center,10)
         pygame.draw.circle(self.app.screen,'#ffcf50',center,9,2)
         color = STACKED_SPRITE_ATTRIBUTES[self.app.player.name]['color']
-        pygame.draw.ellipse(self.app.screen, pygame.Color(color), (*pos, 10, 10), 0)
-        pygame.draw.ellipse(self.app.screen, pygame.Color('black'), (*pos, 10, 10), 2)
+        pygame.draw.circle(self.app.screen,color,center,5)

@@ -292,6 +292,9 @@ class Renderer:
             if faded:
                 image = image.copy()
                 image.set_alpha(75)
+            if ghost:
+                # The trail belongs behind the ghost and can be occluded by the player.
+                self.ghost_trail.draw(app,self.projection,self.target,obj)
             if not tree and not ghost:
                 mask = pygame.mask.from_surface(image)
                 if obj is app.player:
@@ -304,9 +307,6 @@ class Renderer:
             if not hasattr(self,'lighting') or self.lighting.mask.get_width()!=width:
                 self.lighting = Lighting(width)
             self.lighting.apply(self.target,app,self.projection,body)
-        rival = getattr(app.opponent,'car',None)
-        if rival and rival.alive():
-            self.ghost_trail.draw(app,self.projection,self.target,rival)
         self.trail.draw(app,self.projection,self.target,app.player)
         if video.viewport.size == video.SIZE and width == 600:
             pygame.transform.scale(self.target,video.SIZE,app.screen)
