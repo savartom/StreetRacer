@@ -112,6 +112,29 @@ def forest_ground(app):
     return ground
 
 
+def extend_approaches(ground, scene):
+    # The sampler clamps beyond the image. Carry the road cross section
+    # right through the edge, without extending the race or its collision masks.
+    if not scene.course.sprint:
+        return
+    factor = getattr(scene,'texel',1)
+    h = ground.get_height()
+    for gate,edge,sign in ((scene.course.points[0],0,1),(scene.course.points[-1],h-1,-1)):
+        x,y = gate[0]//factor,gate[1]//factor
+        sample = y+sign*(159//factor)
+        radius = 120//factor
+        strip = ground.subsurface((x-radius,sample,2*radius,1)).copy()
+        # Clear the rounded cap of the rail without repeating texture specks.
+        asphalt = '#404b60' if scene.map_name.startswith('iroha') else (
+            '#667e96' if scene.map_name.startswith('winter') else '#535862')
+        half = scene.course.width//(2*factor)-4
+        strip.fill(asphalt,(radius-half,0,2*half,1))
+        top = min(edge,sample)
+        ground.blit(pygame.transform.scale(strip,(strip.get_width(),abs(edge-sample)+1)),(x-radius,top))
+        for row in range(top+15,max(sample,edge)-30,55):
+            ground.fill('#ded8bb',(x-1,row,2,22))
+
+
 def paint_rails(ground,scene):
     # Mark both edges by travelled length once. Only recolour actual rail pixels.
     factor = getattr(scene,'texel',1)
@@ -119,18 +142,37 @@ def paint_rails(ground,scene):
     if not scene.course.sprint:
         line.append(line[0])
     pixels = pygame.surfarray.pixels2d(ground)
+    from random import Random
+    rng = Random(430)
     length = 0.
     for a,b in zip(line,line[1:]):
         step = b-a
         length += step.length()
+        if rng.random()<.54:
+            side = rng.choice((-1,1))
+            normal = step.normalize().rotate(90)*side
+            for radius in (rng.uniform(95,102),rng.uniform(127,147)):
+                q = (a+normal*radius)/factor
+                x,y = int(q.x),int(q.y)
+                if not (0<=x<ground.get_width()-5 and 0<=y<ground.get_height()-3):
+                    continue
+                color = ground.unmap_rgb(int(pixels[x,y]))
+                if tuple(color[:3]) in ((185,164,122),(117,100,71),(148,169,188),(140,144,155),
+                                         (184,157,101),(175,198,222)):
+                    shift = rng.choice((-23,-14,18,24))
+                    shade = tuple(channel+shift for channel in color[:3])
+                    pixels[x:x+rng.randint(1,4),y:y+2] = ground.map_rgb(shade)
         if int(length/96)%2 == 0:
             continue
         normal = step.normalize().rotate(90)*(scene.course.width/2+22.5)
         for side in (-1,1):
             x,y = (a+normal*side)/factor
-            radius = round(11/factor)
+            radius = round(rng.choice((10,11,11,13))/factor)
             patch = pixels[int(x)-radius:int(x)+radius+1,int(y)-radius:int(y)+radius+1]
             patch[patch==0xaeb8bf] = 0xaeb8be
+            if rng.randrange(7)==0:
+                nick = patch[:,radius:radius+1]
+                nick[nick==0xaeb8be] = 0xaeb8bf
 
 
 class Renderer:
@@ -233,6 +275,7 @@ class Renderer:
                 app.scene.rails.to_surface(ground,setcolor='#aeb8bf',unsetcolor=None)
                 if not app.scene.free:
                     paint_rails(ground,app.scene)
+                    extend_approaches(ground,app.scene)
             self.texture = pygame.surfarray.pixels2d(ground).T
         self.projection.profile(app)
         self.projection.sample(self.texture, app.camera, self.target, getattr(app.scene,"texel",1))
@@ -261,7 +304,7 @@ class Renderer:
                 self.lighting = Lighting(width)
             self.lighting.apply(self.target,app,self.projection,body)
         rival = getattr(app.opponent,'car',None)
-        if rival and rival.alive() and rival.pos.distance_squared_to(app.player.pos)<200**2:
+        if rival and rival.alive():
             self.ghost_trail.draw(app,self.projection,self.target,rival)
         self.trail.draw(app,self.projection,self.target,app.player)
         if video.viewport.size == video.SIZE and width == 600:

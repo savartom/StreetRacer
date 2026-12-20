@@ -5,7 +5,7 @@ from math import radians
 import pygame as pg
 from scripts import video
 from scripts.base_function import need_font
-from scripts.gui.garage import TRACKS, distance, sector_map
+from scripts.gui.garage import ROUTE_LABELS as TRACKS, distance, sector_map
 from scripts.preferences import settings, save, WEATHER
 from scripts.game.opponents import stamp
 from scripts.game import exchange as ex
@@ -34,6 +34,15 @@ def elapsed(ticks):
 
 
 def replay(app,frames):
+    from scripts.game.sound import ambience
+    ambience(app.weather)
+    try:
+        _playback(app,frames)
+    finally:
+        ambience(0)
+
+
+def _playback(app,frames):
     app.notice_until=0
     app.state='replay'
     app.effects=Effects()
@@ -106,7 +115,7 @@ def results(app):
         screen.blit(sector_map(app.map_name),(602,24))
         text('ФИНИШ',56,44,40,GOLD)
         text(WEATHER[app.weather],320,57,22,MINT)
-        text(TRACKS[app.map_name]+'   /   '+app.player.name.upper().replace('_',' '),56,109,23,MINT)
+        text(TRACKS[app.map_name]+'   /   '+app.player.name.upper().replace('_',' '),56,109,18,MINT)
         text(stamp(frames),55,163,66)
         text(ghost.record if 'Рекорд' in ghost.record else 'Результат заезда',56,256,23,MINT)
         old=ghost.personal
@@ -161,6 +170,8 @@ def results(app):
 
 def library(cache,play):
     from scripts.game.application import App
+    from scripts.game.sound import ambience
+    ambience(0)
     items=sorted(ex.catalog())
     index=0
     note=''

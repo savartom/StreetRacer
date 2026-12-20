@@ -73,7 +73,7 @@ class Ghost:
         self.personal = table.get(name, [])
         self.leader = next(iter(table.values()), [])
         target = next(iter(table), name) if app.mode == 'overall' else name
-        self.best = table.get(target, [])
+        self.best = [] if app.mode=='solo' else table.get(target, [])
         if rival:
             target,self.best = rival['car'],rival['frames']
         self.rival_name = rival['driver'] if rival else ''

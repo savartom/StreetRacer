@@ -52,7 +52,7 @@ class Overlook:
         if weather & 2:
             for x,y,speed,wind,phase in self.rain:
                 x = (x-t*wind+7*sin(t*1.7+phase))%320
-                y = (y+t*speed)%320
+                y = (y+t*speed)%370-8
                 pg.draw.line(frame,'#9bafbf' if speed>205 else '#657692',
                              (x,y),(x-wind/24,y+speed/40))
         pg.transform.scale(frame,self.output.get_size(),self.output)

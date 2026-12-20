@@ -26,8 +26,8 @@ class Effects:
         from scripts.game.sound import cue
         if now-self.last_hit > .25:
             self.hits += 1
+            cue('hit',.64)
         self.last_hit = now
-        cue('hit')
         for i in range(10):
             direction = normal.rotate(self.rng.uniform(-85,85))
             self.sparks.append((point, direction * self.rng.uniform(40,250), now))
@@ -53,7 +53,7 @@ class Effects:
             rel = (p-app.camera.offset).rotate_rad(app.camera.angle)
             if rel.y < 140:
                 return renderer.projection.project(rel)[0]
-        if not app.weather & 2 and app.map_name == 'winter':
+        if not app.weather & 2 and app.map_name.startswith('winter'):
             t = (app.countdown if app.state != "beginning" else 0) + app.time
             for x,y,speed,drift,phase in self.flakes:
                 size = 1+int(speed>50)+int(speed>83)
@@ -69,7 +69,7 @@ class Effects:
                 pos = project(app.camera.offset+world)
                 if pos is not None:
                     pos.y -= 90 - (t*23)%90
-                    colors = ('#ffe3d9','#ffb9cf','#fa97bb') if app.map_name=='iroha' else ('#f39c38','#db6b30','#d4ce59')
+                    colors = ('#ffe3d9','#ffb9cf','#fa97bb') if app.map_name.startswith('iroha') else ('#f39c38','#db6b30','#d4ce59')
                     color = colors[i%3]
                     renderer.target.fill(color,(pos.x,pos.y,2+int(t*4)%3,2))
         for point, velocity, birth in self.sparks:

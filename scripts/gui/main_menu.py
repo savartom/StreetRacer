@@ -1,4 +1,4 @@
-from scripts.game.sound import cue
+from scripts.game.sound import cue, ambience
 from scripts.gui.garage import garage
 from scripts.gui.authorization import authorization
 import json
@@ -40,7 +40,7 @@ def play(client, cache, name_car, map_name='green_forest', rival=None):
     global FPS_COUNTER, SOUND
     # Создаем объект класса Арр и запускаем игровой цикл.
     while True:
-        if map_name.partition(':')[0] in ('haruna','iroha','winter'):
+        if map_name.partition(':')[0].removesuffix('_up') in ('haruna','iroha','winter'):
             screen.fill('#111b2c')
             label = need_font(30).render('Подготовка трассы...',True,'#86eedb')
             screen.blit(label,label.get_rect(center=screen.get_rect().center))
@@ -195,6 +195,7 @@ def main_menu(cache, name_car):
     selection = 0
     error = None
     while True:
+        ambience(settings['weather'])
         screen.fill('#111b2c')
         backdrop.draw(screen,settings['weather'])
         for i in range(16):

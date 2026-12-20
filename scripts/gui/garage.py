@@ -2,19 +2,20 @@ from scripts import video
 import pygame as pg
 from scripts.game.paint import PAINTS
 from scripts.preferences import settings, save, WEATHER
-from scripts.game.sound import cue
+from scripts.game.sound import cue, ambience
 from scripts.settings import CARS_ATTRIBUTES
 from scripts.base_function import need_font
 from scripts.game.dynamics import PROFILES, SPEED_UNIT
 from scripts.game.route_map import path as route_path, draw_route
-from scripts.game.course import SPRINTS, DESCENTS
+from scripts.game.course import SPRINTS, DESCENTS, REVERSE
 from functools import lru_cache
 from scripts.game.opponents import SAVE, records, stamp
 from scripts.gui.platform_car import Platform
 
 TRACKS = {'pass':'Серпантин', 'winter':'Снежный перевал', 'haruna':'Перевал Харуна',
           'iroha':'Ирохадзака'}
-MODES = {'personal':'Тень машины', 'overall':'Тень лидера'}
+MODES = {'personal':'Тень машины', 'overall':'Тень лидера', 'solo':'Без тени'}
+ROUTE_LABELS = {**TRACKS, 'winter_up':'Снег обр.', 'haruna_up':'Харуна вверх', 'iroha_up':'Ироха вверх'}
 GOLD = '#ffd36e'
 ICE = '#86eedb'
 
@@ -62,34 +63,44 @@ def garage(cache, selected, play):
         mode = 'overall'
     if route in ('meadow','amber'):
         route = 'haruna'
-    route = route if route in TRACKS else 'pass'
+    route = route if route in ROUTE_LABELS else 'pass'
     mode = mode if mode in MODES else 'personal'
     table = records(route,weather=settings['weather'])
     preview = pg.Surface((300,300))
     model = Platform(preview, cache, selected)
     focus = 0
-    rows = [pg.Rect(55, 152+i*106, 525, 92) for i in range(3)]
-    start = pg.Rect(55, 524, 525, 76)
+    rows = [pg.Rect(55,145+i*76,525,68) for i in range(4)]
+    rows += [pg.Rect(55,449,258,68),pg.Rect(322,449,258,68)]
+    start = pg.Rect(55,542,525,76)
     while True:
+        ambience(settings['weather'])
         screen.fill('#111b2c')
         for x in range(0,1200,36):
             for y in range(2):
                 if (x//36+y)%2:
                     screen.fill('#25354c',(x, y*36,36,36))
-        text('STREET RACER',55,86,38)
-        text('ЗАЕЗД',423,96,24,ICE)
-        labels = (TRACKS[route], MODES[mode], selected.replace('_',' ').upper())
+        text('STREET RACER',55,91,30)
+        mountain = route in DESCENTS
+        base = route.removesuffix('_up')
+        reverse = route != base
+        badge = 'РЕАЛИЗМ' if mountain else 'АРКАДА'
+        accent = GOLD if mountain else ICE
+        screen.fill(accent,(370,87,210,43))
+        text(badge,475,109,24,'#111b2c',True)
+        direction = ('Подъём' if reverse else 'Спуск') if mountain else (
+            ('Обратно' if reverse else 'Вперёд') if base=='winter' else 'Один круг')
+        labels = (TRACKS[base], MODES[mode], selected.replace('_',' ').upper(),direction,
+                  'Ночь' if settings['weather']&1 else 'День','Дождь' if settings['weather']&2 else 'Ясно')
         for i, rect in enumerate(rows):
+            fixed = i==3 and base=='pass'
             pg.draw.rect(screen,'#26405a' if focus==i else '#1c2a42',rect)
             if i==focus:
-                screen.fill(ICE, (rect.x,rect.y,6,rect.h))
-            text(('ТРАССА','РЕЖИМ','АВТО')[i],rect.centerx,rect.y+20,18,ICE,True)
-            text(labels[i],rect.centerx,rect.y+58,24,'white',True)
-            for x,s in [(rect.x+30,'<'),(rect.right-30,'>')]:
-                text(s,x,rect.centery,30,GOLD,True)
-        detail = (
-            'Спринт   /   без контакта' if route in SPRINTS else '1 круг   /   без контакта')
-        text(('Спуск' if route in DESCENTS else 'Аркада')+'   /   '+detail,55,478,18,ICE)
+                screen.fill(accent,(rect.x,rect.y,6,rect.h))
+            text(('ТРАССА','РЕЖИМ','АВТО','НАПРАВЛЕНИЕ','СВЕТ','ПОГОДА')[i],rect.centerx,rect.y+16,18,accent,True)
+            text(labels[i],rect.centerx,rect.y+45,24,'white',True)
+            if not fixed:
+                for x,s in [(rect.x+24,'<'),(rect.right-24,'>')]:
+                    text(s,x,rect.centery,24,GOLD,True)
         pg.draw.rect(screen,GOLD,start)
         text('СТАРТ    ENTER',*start.center,30,'#182437',True)
         model.run()
@@ -125,17 +136,16 @@ def garage(cache, selected, play):
             color=GOLD if i==0 else ICE if name==selected else 'white'
             text(f'{i+1}   '+name.replace('_',' ').upper(),635,y,18,color)
             text(stamp(frames),1050,y,18,color)
-        weather_box = screen.fill('#26405a',(55,612,525,38))
-        text('V    /    '+WEATHER[settings['weather']],*weather_box.center,20,ICE,True)
-        text('Tab   поле       A / D   выбор       Esc   меню',55,663,18)
+        text('Tab   поле     A / D   выбор     V   условия',55,638,18)
+        text('Esc   меню',55,668,18,ICE)
         video.present()
         for event in video.events():
             if event.type==pg.QUIT:
                 raise SystemExit
+            base = route.removesuffix('_up')
+            reverse = route != base
             key = event.key if event.type==pg.KEYDOWN else None
             if event.type==pg.MOUSEBUTTONDOWN and event.button==1:
-                if weather_box.collidepoint(event.pos):
-                    key=pg.K_v
                 if start.collidepoint(event.pos):
                     key=pg.K_RETURN
                 for i,r in enumerate(rows):
@@ -154,7 +164,9 @@ def garage(cache, selected, play):
             if key==pg.K_ESCAPE:
                 return selected
             if key in (pg.K_TAB,pg.K_UP,pg.K_DOWN):
-                focus=(focus+(-1 if key==pg.K_UP else 1))%3
+                focus=(focus+(-1 if key==pg.K_UP else 1))%len(rows)
+                if focus==3 and base=="pass":
+                    focus=2 if key==pg.K_UP else 4
             if key in (pg.K_RETURN,pg.K_SPACE):
                 SAVE.mkdir(parents=True,exist_ok=True)
                 path.write_text(route+':'+mode)
@@ -169,7 +181,9 @@ def garage(cache, selected, play):
                     names=list(options)
                     return names[(names.index(value)+step)%len(names)]
                 if focus==0:
-                    route=cycle(TRACKS,route)
+                    route=cycle(TRACKS,base)
+                    if reverse and route in REVERSE:
+                        route=REVERSE[route]
                     table=records(route,weather=settings['weather'])
                 elif focus==1:
                     mode=cycle(MODES,mode)
@@ -178,4 +192,11 @@ def garage(cache, selected, play):
                     settings['car']=selected
                     save()
                     model=Platform(preview,cache,selected)
+                elif focus==3 and base in REVERSE:
+                    route=base if reverse else REVERSE[base]
+                    table=records(route,weather=settings['weather'])
+                elif focus in (4,5):
+                    settings['weather'] ^= 1 if focus==4 else 2
+                    table=records(route,weather=settings['weather'])
+                    save()
         clock.tick(60)

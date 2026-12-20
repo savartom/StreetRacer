@@ -96,7 +96,7 @@ class Dynamics:
             slope.locate(car.pos)
             if car.app.state != 'running':
                 return
-            braking = throttle*direction < 0
+            braking = throttle*longitudinal < -1
             decel = resistance(speed/16,mass)*drag
             if braking:
                 decel += brakes*9.81*grip

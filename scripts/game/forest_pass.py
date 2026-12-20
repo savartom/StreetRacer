@@ -17,7 +17,8 @@ class ForestPass:
     def __init__(self, app):
         import gc
         gc.collect()
-        self.iroha = app.map_name == 'iroha'
+        self.map_name = app.map_name
+        self.iroha = self.map_name.startswith('iroha')
         self.course = course = ROUTES[app.map_name]
         w, h = course.dimensions
         self.width, self.height = -(-w//TILE_SIZE), -(-h//TILE_SIZE)

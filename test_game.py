@@ -169,7 +169,7 @@ class GameTests(unittest.TestCase):
         from scripts.gui.garage import distance, TRACKS, MODES
         from scripts.game.course import ROUTES
         self.assertEqual(set(TRACKS),{'iroha','pass','winter','haruna'})
-        self.assertEqual(set(MODES),{'personal','overall'})
+        self.assertEqual(set(MODES),{'personal','overall','solo'})
         self.assertTrue(8 < distance('haruna') < 9)
         width,height = ROUTES['haruna'].dimensions
         self.assertGreater(height,10*width)
@@ -329,6 +329,89 @@ class GameTests(unittest.TestCase):
         self.assertEqual(app.number_of_laps,2)
         app.render()
         self.assertLess(app.minimap.offset.y,-1500)
+
+    def test_return_routes_and_reverse_gear(self):
+        from scripts.game.course import REVERSE, ROUTES
+        from scripts.game.descent import Descent
+        from scripts.game.exchange import run, load, store
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        import gc
+        for base,route in REVERSE.items():
+            app=App(None,self.cache,'toyota_ae86',False,0,route+':solo')
+            app.state='running'
+            car=app.player
+            origin=car.pos.copy()
+            self.assertFalse(app.track.contact(origin,app.track.shape(car)))
+            for _ in range(60):
+                car.step(1/120,defaultdict(int,{pg.K_s:True}))
+            self.assertLess(car.pos.y,origin.y-5)
+            if hasattr(app.scene,'descent'):
+                hill=app.scene.descent
+                original=ROUTES[base]
+                down=Descent.for_route(base,list(original.samples()),original)
+                for t in (0,.26,.45,.78,1):
+                    grade,elevation=hill.profile(t*hill.length)
+                    other,height=down.profile((1-t)*down.length)
+                    self.assertAlmostEqual(grade,-other)
+                    self.assertAlmostEqual(elevation,height)
+            for pt in app.scene.course.samples():
+                old,car.pos=car.pos,pt
+                car.check_lap(old)
+            self.assertEqual(app.number_of_laps,2)
+            car.pos=car.finish_line.copy()
+            app.render()
+            with TemporaryDirectory() as d:
+                data=run(route,car.name,[[*origin,180,False]],weather=3)
+                self.assertEqual(load(store(data,Path(d))),data)
+            del app,car
+            gc.collect()
+
+    def test_solo_shares_records(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from scripts.game.opponents import Ghost
+        app=App(None,self.cache,'toyota_ae86',False,0,'pass:solo')
+        with TemporaryDirectory() as d:
+            folder=Path(d)
+            app.number_of_laps=2
+            Ghost(app,folder).step(app,1/120)
+            solo=Ghost(app,folder)
+            self.assertIsNone(solo.car)
+            self.assertTrue(solo.personal)
+            app.mode='overall'
+            self.assertEqual(Ghost(app,folder).best,solo.personal)
+
+    def test_distant_ghost_trail(self):
+        from scripts.game.stacked_sprite import StackedSprite
+        app=App(None,self.cache,'toyota_ae86',False,0,'pass:personal')
+        rival=StackedSprite(app,'mazda_rx-7',(0,0))
+        rival.ghost=rival.braking=True
+        rival.rot=180
+        app.opponent.car=rival
+        app.renderer.projection.set(100)
+        for i in range(12):
+            app.time=i/120
+            rival.pos=app.player.pos+(0,400+i*4)
+            app.render()
+        self.assertGreater(app.renderer.ghost_trail.layer.get_bounding_rect().height,3)
+
+    def test_shuffle_and_impact_debounce(self):
+        from scripts.game.music import Mix, CUES
+        from scripts.game.effects import Effects
+        mix=Mix()
+        played=[]
+        with patch.object(pg.mixer.music,'load'),patch.object(pg.mixer.music,'play'):
+            for _ in range(len(CUES)):
+                mix.next()
+                played.append(mix.current)
+        self.assertEqual(len(set(played[:-1])),len(CUES)-1)
+        self.assertNotEqual(played[-1],played[-2])
+        effects=Effects()
+        with patch('scripts.game.sound.cue') as cue:
+            for t in (0,.05,.1,.15,.6):
+                effects.impact(pg.Vector2(),pg.Vector2(1,0),t)
+            self.assertEqual(cue.call_count,2)
 
     def test_mountain_tuning(self):
         from scripts.game.descent import TUNE, stats

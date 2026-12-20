@@ -9,7 +9,7 @@ from scripts.game.opponents import sector_cuts
 def grade_color(grade):
     # Positive in the descent model means downhill.
     if grade < 0:
-        return pg.Color('#fff1dd').lerp('#ff4a42',min(1,-grade/.045))
+        return pg.Color('#fff1dd').lerp('#ff433c',min(1,-grade/.14))
     if grade < .065:
         return pg.Color('#edf3fb').lerp('#74f89a',grade/.065)
     return pg.Color('#74f89a').lerp('#00ac85',min(1,(grade-.065)/.075))

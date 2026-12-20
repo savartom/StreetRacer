@@ -6,7 +6,7 @@ from scripts.game.course import ROUTES
 from scripts.game.opponents import SAVE, replay_key, valid
 from scripts.settings import CARS_ATTRIBUTES
 
-TRACKS = ('pass','winter','haruna','iroha')
+TRACKS = ('pass','winter','haruna','iroha','winter_up','haruna_up','iroha_up')
 OUT = SAVE/'exports'
 INBOX = SAVE/'guests'
 

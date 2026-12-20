@@ -30,11 +30,11 @@ class Lighting:
             across = abs(c*x-s*y)
             # Wide, short spill and a tighter pair of long-range beams.
             depth = np.maximum(0,forward-22)
-            radius = 11+.28*depth
+            radius = 10+.205*depth
             axis = 10+.055*depth
             beam = np.exp(-((across-axis)/radius)**2)+np.exp(-((across+axis)/radius)**2)
             beam *= np.exp(-(depth/(580 if wet else 740))**2)
-            spill = np.exp(-((across-11)/(20+.8*depth))**2-depth/142)
+            spill = np.exp(-((across-11)/(17+.53*depth))**2-depth/142)
             light = (1-np.exp(-1.3*beam-1.6*spill))*np.clip((forward-18)/20,0,1)
             for i,(base,gain) in enumerate(((15,204),(21,193),(42,156))):
                 self.rgb[:,:,i] = base+light*gain
@@ -42,7 +42,16 @@ class Lighting:
             pg.transform.smoothscale(self.grid,target.get_size(),self.mask)
             if body:
                 mask,rect = body
-                mask.to_surface(self.mask,dest=rect.topleft,setcolor=(159,171,199),unsetcolor=None)
+                mask.to_surface(self.mask,dest=rect.topleft,setcolor=(108,123,155),unsetcolor=None)
+                # A cooler, dimmer rear half, with reflected light near the bonnet.
+                area = self.mask.subsurface(rect)
+                pixels = pg.surfarray.pixels3d(area)
+                u,v = np.ogrid[:rect.w,:rect.h]
+                facing = -(u-rect.w/2)*s-(v-rect.h/2)*c
+                shade = np.clip(.77+facing/90,.46,1.14)
+                silhouette = pg.surfarray.array2d(mask.to_surface(unsetcolor=(0,0,0,0)))!=0
+                pixels[silhouette] = pixels[silhouette]*shade[silhouette,None]
+                del pixels,area
                 if getattr(app.player,'braking',False):
                     for red in ((255,148,125),(255,38,45)):
                         lenses = pg.mask.from_threshold(target.subsurface(rect),red,(1,1,1,255))

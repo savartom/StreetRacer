@@ -38,6 +38,7 @@ def stats(name):
 
 class Descent:
     def __init__(self, points, course, summit=1200, drop=550):
+        self.uphill = False
         self.summit, self.drop = summit, drop
         self.cells = {}
         self.all_points = []
@@ -63,7 +64,10 @@ class Descent:
 
     @classmethod
     def for_route(cls, route, points, course):
-        return cls(points,course,1280,590) if route=='iroha' else cls(points,course)
+        hill = cls(points,course,1280,590) if route.startswith('iroha') else cls(points,course)
+        hill.uphill = route.endswith('_up')
+        hill.elevation = hill.summit-hill.drop if hill.uphill else hill.summit
+        return hill
 
     def locate(self, pos):
         x,y = int(pos.x//192),int(pos.y//192)
@@ -77,6 +81,8 @@ class Descent:
         self.grade,self.elevation = self.profile(metres)
 
     def profile(self, metres):
+        if self.uphill:
+            metres = self.length-metres
         grade = self.drop/self.length
         elevation = self.summit - metres*grade
         # Integrate the same smooth grade used by the tyres and camera.
@@ -84,4 +90,4 @@ class Descent:
             k = 2*pi*cycles/self.length
             grade += amp*sin(k*metres)
             elevation -= amp*(1-cos(k*metres))/k
-        return grade,elevation
+        return (-grade if self.uphill else grade),elevation

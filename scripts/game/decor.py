@@ -35,7 +35,7 @@ def decorate(app, ground):
                 if app.map_name == 'city':
                     if (x+y)%3:
                         place(rng.choice(('tower','hotel')),u,v,0)
-                elif app.map_name == 'winter':
+                elif app.map_name.startswith('winter'):
                     place('frost' if kind!='rock' else 'rock',u,v,rng.randrange(360))
                 else:
                     place(kind,u,v,rng.randrange(360))
@@ -78,7 +78,7 @@ def decorate(app, ground):
         for x in (68,370):
             for y in (2980,3180):
                 place('flag',x,y)
-    if app.map_name == 'winter':
+    if app.map_name.startswith('winter'):
         flecks = ('#b9d1e4','#eaf7ff','#aac7d9')
         road = ('#758da4','#587189')
         for j in range(w*h//630):
@@ -89,7 +89,7 @@ def decorate(app, ground):
                 col=rng.choice(flecks)
                 ground.fill(col,(x,y,rng.randrange(4,17),3))
                 ground.fill(col,(x+4,y-3,5,3))
-                if app.map_name=='winter' and not rng.randrange(7):
+                if app.map_name.startswith('winter') and not rng.randrange(7):
                     pg.draw.lines(ground,'#7794a1',False,[(x,y-6),(x+6,y),(x+8,y-9)],2)
         for i in range(1,len(line)-1):
             pt = line[i]
@@ -99,11 +99,11 @@ def decorate(app, ground):
                 q = pt+side*delta
                 if ground.get_at((int(q.x),int(q.y)))[:3]==(80,84,97):
                     ground.fill(rng.choice(road),(q.x,q.y,rng.randrange(2,7),3))
-            if app.map_name=='winter' and rng.random()<.23:
+            if app.map_name.startswith('winter') and rng.random()<.23:
                 q = pt+side*rng.choice((-1,1))*rng.uniform(68,76)
                 pg.draw.circle(ground,'#aec7db',q,rng.randrange(2,6))
-    if app.map_name in ('winter','city'):
-        winter = app.map_name == 'winter'
+    if app.map_name in ('winter','winter_up','city'):
+        winter = app.map_name.startswith('winter')
         palette = {
             '#668837': '#cfdfed' if winter else '#282640',
             '#b89d65': '#afc6de' if winter else '#687196',

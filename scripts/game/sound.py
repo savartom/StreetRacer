@@ -22,7 +22,7 @@ def bank():
     noise = rng.normal(0,.35,rate)
     sounds = dict(click=note(820,49), count=note(520,18), go=note(1040,7),
                   finish=sound(sum(np.sin(f*phase) for f in (523,659,784))*.3*np.exp(-4*t)),
-                  hit=sound((noise*1.6+np.sin(phase*(116-70*t))*.55)*np.exp(-12*t)),
+                  hit=sound((np.convolve(noise,np.ones(6)/4,"same")+np.sin(phase*(116-70*t))*.62)*np.exp(-12*t)),
                   dirt=sound(np.convolve(noise,np.ones(10)*.38,'same')))
     return sounds
 
@@ -46,6 +46,30 @@ def skid_sample():
     ramp = np.linspace(0,np.pi/2,n)
     x[:n] = x[:n]*np.sin(ramp)+x[-n:]*np.cos(ramp)
     return x[:-n] * (.23/max(1,x.std()))
+
+
+@lru_cache(1)
+def rainfall():
+    # Crossfade the field recording at the loop seam.
+    x = pg.sndarray.array(pg.mixer.Sound('data/audio/rain.ogg')).astype(np.float32)
+    n = pg.mixer.get_init()[0]
+    ramp = np.linspace(0,np.pi/2,n)
+    if x.ndim==2:
+        ramp = ramp[:,None]
+    x[:n] = x[:n]*np.sin(ramp)+x[-n:]*np.cos(ramp)
+    return pg.sndarray.make_sound(np.clip(x[:-n]*1.8,-32000,32000).astype(np.int16))
+
+
+def ambience(weather):
+    if not pg.mixer.get_init():
+        return
+    channel = pg.mixer.Channel(4)
+    if weather & 2:
+        if not channel.get_busy():
+            channel.play(rainfall(),loops=-1,fade_ms=350)
+        channel.set_volume(settings['effects']*.009)
+    elif channel.get_busy():
+        channel.stop()
 
 
 class Motor:
@@ -117,6 +141,7 @@ class Motor:
         if signal != self.last:
             cue({'running':'go','ending':'finish'}.get(signal,'count'),.52)
             self.last = signal
+        ambience(getattr(app,"weather",0))
         engine = pg.mixer.Channel(2)
         if engine.get_queue() is None:
             block = self.block(app,speed,revs)

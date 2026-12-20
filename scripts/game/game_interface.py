@@ -48,21 +48,24 @@ class GameInterface:
             screen.fill('#142033',rect)
             screen.fill('#76eedc',(rect[0],rect[1],5,rect[3]))
         if self.app.opponent:
-            screen.fill('#142033',(754,16,430,45))
-            self.blit(self.small, self.app.opponent.status(self.app), (969, 39), (2, 2), True)
+            screen.fill('#142033',(844,16,340,45))
+            status = label(self.small,self.app.opponent.status(self.app),'white')
+            if status.get_width()>320:
+                status = pygame.transform.smoothscale_by(status,320/status.get_width())
+            screen.blit(status,status.get_rect(center=(1014,39)))
             if self.app.state=='running' and pygame.time.get_ticks()>=self.app.notice_until:
                 sector,delta = self.app.opponent.split()
-                screen.fill('#142033',(754,61,430,38))
-                screen.blit(label(self.small,f'Сектор {sector}/4','white'),(774,67))
+                screen.fill('#142033',(844,61,340,38))
+                screen.blit(label(self.small,f'Сектор {sector}/4','white'),(855,67))
                 if delta is not None:
                     color = '#ff806b' if delta>0 else '#86eedb'
-                    screen.blit(label(self.small,f'{delta:+.2f} с',color),(994,67))
+                    screen.blit(label(self.small,f'{delta:+.2f} с',color),(1026,67))
         if pygame.time.get_ticks() < self.app.notice_until:
             value = self.app.renderer.projection.value
-            self.blit(self.small, f'Камера {value:.0f}%', (969, 81), (2, 2), True)
+            self.blit(self.small, f'Камера {value:.0f}%', (1014, 81), (2, 2), True)
         # Количество кругов
         laps = max(1, min(self.app.number_of_laps, self.app.max_number_of_laps))
-        self.blit(self.laps['font'], 'Полигон' if self.app.free else 'Спринт' if self.app.map_name in SPRINTS else f'Круг {laps}/{self.app.max_number_of_laps}',
+        self.blit(self.laps['font'], 'Полигон' if self.app.free else 'Подъём' if self.app.map_name in ('haruna_up','iroha_up') else 'Спринт' if self.app.map_name in SPRINTS else f'Круг {laps}/{self.app.max_number_of_laps}',
                   self.laps['pos'], self.laps['offset'])
 
         # Время с начала гонки

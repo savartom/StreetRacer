@@ -50,7 +50,14 @@ class BrakeTrail:
             self.active = False
         if len(history)<2:
             return
-        origin = projection.origin-pg.Vector2(96,96)
+        center = projection.origin
+        scale = 1.
+        if getattr(car,'ghost',False):
+            delta = (car.pos-app.camera.offset).rotate_rad(app.camera.angle)
+            if delta.y>180:
+                return
+            center,scale = projection.project(delta)
+        origin = center-pg.Vector2(96,96)
         self.layer.fill((0,0,0,0))
         previous = None
         for stamp,points,connected in history:
@@ -67,9 +74,9 @@ class BrakeTrail:
                 fade = 1-(now-stamp)/self.lifetime
                 for a,b in zip(previous,pair):
                     if .01 < a.distance_squared_to(b) < 2500:
-                        pg.draw.line(self.layer,(255,18,24,int(96*fade)),a,b,6)
+                        pg.draw.line(self.layer,(255,18,24,int(96*fade)),a,b,max(2,round(6*scale)))
                         pg.draw.line(self.layer,(255,48,38,int(225*fade)),a,b,2)
             previous = pair
         if getattr(car,'ghost',False):
-            self.layer.set_alpha(110)
+            self.layer.set_alpha(160)
         target.blit(self.layer,origin)

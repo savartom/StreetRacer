@@ -29,7 +29,7 @@ class App:
         self.map_name, _, self.mode = map_name.partition(':')
         map_name = self.map_name
         self.weather = (rival.get('weather',0) if rival else
-                        settings['weather'] if self.mode in ('personal','overall') else 0)
+                        settings['weather'] if self.mode in ('personal','overall','solo') else 0)
         self.client = client
         if client:
             client.set_app(self)
@@ -65,7 +65,7 @@ class App:
         self.minimap = Minimap(self, map_name)
         self.track = Track(self)
         self.opponent = None
-        if self.mode in ('personal', 'overall', 'guest') or (map_name in SPRINTS and self.mode != 'replay'):
+        if self.mode in ('personal', 'overall', 'solo', 'guest') or (map_name in SPRINTS and self.mode != 'replay'):
             self.max_number_of_laps = 1
             self.opponent = Ghost(self,rival=rival)
         self.camera.update()

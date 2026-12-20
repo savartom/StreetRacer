@@ -79,12 +79,23 @@ WINTER = Course(tuple((x*100,y*100) for x,y in RIDGE), 174, 6800, True)
 CITY = Course(((500,1150),(500,2600),(500,4110),(820,4640),(1750,4750),
                (3900,4750),(4580,4440),(4690,3570),(4350,2750),(4690,1650),
                (4650,850),(4120,440),(2650,430),(1280,430),(680,530),(500,780)),260,5200)
-DESCENTS = ('haruna','iroha')
-SPRINTS = ('winter', *DESCENTS)
+MOUNTAINS = ('haruna','iroha')
+REVERSE = {name:name+'_up' for name in ('winter',*MOUNTAINS)}
+DESCENTS = (*MOUNTAINS,*(REVERSE[key] for key in MOUNTAINS))
+SPRINTS = ('winter', REVERSE['winter'], *DESCENTS)
 ROUTES = {'iroha': Course(tuple((x*180,y*180) for x,y in IROHA),174,66600,True,5760),
           'haruna': Course(tuple((x*208,y*208) for x,y in KNOTS),174,83200,True,5824),
           'pass': PASS, 'winter': WINTER, 'city': CITY, 'playground': TRAINING,
           'circuit': Course(TRAINING.points,246)}
+
+# Reverse stationing and rotate the world so the starting grid and
+# finish crossing still face positive Y. Original replay coordinates stay valid.
+for base, reverse in REVERSE.items():
+    source = ROUTES[base]
+    w,h = source.dimensions
+    ROUTES[reverse] = Course(tuple((w-x,h-y) for x,y in reversed(source.points)),
+                             source.width,h,True,source.span)
+
 
 def ribbon(surface, line, color, width, closed):
     pg.draw.lines(surface, color, closed, line, width)

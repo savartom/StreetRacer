@@ -10,3 +10,7 @@ The following original files are distributed under [CC BY 3.0](https://creativec
 idle.wav — domasx2, [Racing car engine sound loops](https://opengameart.org/content/racing-car-engine-sound-loops), loop_0.wav, [CC0](https://creativecommons.org/publicdomain/zero/1.0/).
 
 At runtime, the mixer selects excerpts, normalizes, loops, changes pitch and blends samples. These are representative sounds, not recordings of the exact vehicles.
+
+## Rain
+
+rain.ogg — ジダネ, [Rain.ogg](https://commons.wikimedia.org/wiki/File:Rain.ogg), 2007. Released into the public domain by the author. The game crossfades the loop and adjusts gain during playback.

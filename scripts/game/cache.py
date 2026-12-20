@@ -99,6 +99,15 @@ class Cache:
             source = sheet.subsurface((0, i * height, sheet.get_width(), height))
             layer = keyed(source.get_size())
             layer.blit(source, (0, 0))
+            if name=='frost':
+                with pygame.PixelArray(layer) as px:
+                    px.replace((24,52,64),(48,82,103))
+                    px.replace((117,164,188),(107,148,173))
+            if name=='pine':
+                # Keep the sunny side readable without the yellow-green stripe.
+                with pygame.PixelArray(layer) as px:
+                    for tone in ((128,175,88),(117,170,86)):
+                        px.replace(tone,(62,123,86))
             if name in BODY_SIZE:
                 w,h = BODY_SIZE[name]
                 sw,sh = layer.get_size()

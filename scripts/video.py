@@ -102,6 +102,8 @@ def mouse_pos():
 
 
 def events():
+    from scripts.game.music import mix
+    mix.update()
     batch = pg.event.get()
     for event in batch:
         if event.type in (pg.MOUSEBUTTONDOWN, pg.MOUSEBUTTONUP, pg.MOUSEMOTION):
