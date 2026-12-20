@@ -27,7 +27,10 @@ class ForestPass:
         app.player.finish_line = V(course.points[-2])
         self.ground = ground = pg.Surface((w//2,h//2))
         ground.fill('#617c43')
-        line = [p/2 for p in course.samples()]
+        from scripts.game.descent import Descent
+        points = list(course.samples())
+        self.descent = Descent(points,course)
+        line = [p/2 for p in points]
         for color,width in [('#756447',144),('#303443',122),('#aeb8bf',116),
                             ('#b9a47a',103),('#ffedbf',92),('#535862',87)]:
             ribbon(ground,line,color,width,False)
@@ -50,7 +53,13 @@ class ForestPass:
         rng = Random(33)
         ground = self.ground
         field = ground.map_rgb(pg.Color('#617c43'))
+        occupied = set()
         def place(kind,pt):
+            # Nearby traverses can seed the same stand of trees several times.
+            cell = int(pt.x//70), int(pt.y//70)
+            if cell in occupied and kind != 'flag':
+                return
+            occupied.add(cell)
             obj = StackedSprite(app,kind,pt*2/TILE_SIZE,rng.randrange(360))
             app.collision_group.remove(obj)
         # Scatter along the road, leaving distant empty terrain unallocated in the sprite index.
@@ -66,7 +75,7 @@ class ForestPass:
                     q = pt+side*sign*rng.randint(76,310)
                     if ground.get_at_mapped((int(q.x),int(q.y)))==field:
                         ground.fill(rng.choice(('#81964d','#486840','#a1a557')),(q.x,q.y,7,2))
-                if i%8==0:
+                if i%13==0:
                     for radius in (115,193,288,407):
                         q=pt+side*sign*(radius+rng.randint(-17,17))
                         if 30<q.x<ground.get_width()-30 and 30<q.y<ground.get_height()-30 and all(
@@ -84,4 +93,10 @@ class ForestPass:
         return 'asphalt' if self.asphalt.get_at(p) else 'dirt' if self.dirt.get_at(p) else 'grass'
 
     def barriers(self,walls,pad):
-        walls.draw(self.rails.scale(self.course.dimensions),pad)
+        # Mask.scale overflows its integer row accumulator on an 83,200 px map.
+        w,h = self.rails.get_size()
+        for y in range(0,h,2048):
+            rows = min(h-y,2048)
+            strip = pg.Mask((w,rows))
+            strip.draw(self.rails,(0,-y))
+            walls.draw(strip.scale((2*w,2*rows)),pad+(0,2*y))

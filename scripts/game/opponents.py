@@ -9,7 +9,7 @@ SAVE = Path('data/local')
 
 
 def replay_key(track):
-    return 'winter_v2' if track == 'winter' else track
+    return {'winter':'winter_v2','haruna':'haruna_downhill'}.get(track,track)
 
 
 def records(track, folder=SAVE):

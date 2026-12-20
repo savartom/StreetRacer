@@ -1,5 +1,6 @@
 """Arcade tyre model. Steer the velocity vector independently of engine thrust."""
 from dataclasses import dataclass
+from scripts.game.descent import TUNE, resistance
 import math
 from pygame.math import Vector2 as Vec
 
@@ -53,6 +54,12 @@ class Dynamics:
         drift = self.slide
         turn = steering * direction * min(1., speed / 105)
         target = turn * spec['step_rotation_angle'] * 1000 * (1 + drift * tune.slip)
+        slope = getattr(car.app.scene,'descent',None)
+        if slope:
+            mass, force, brakes, lateral = TUNE[car.name]
+            # Limit yaw by lateral acceleration. Handbrake assists rotation at turn-in.
+            limit = 16*9.81*lateral*(1+.33*drift)/max(1,speed)
+            target = max(-limit,min(limit,target))
         if tune.drive == 'FWD':
             target *= 1 - .23 * min(speed / 500, 1)
         self.yaw += (target * math.sqrt(grip) - self.yaw) * (1 - math.exp(-tune.front * dt))
@@ -76,6 +83,26 @@ class Dynamics:
             car.velocity.rotate_rad_ip(error * (1 - math.exp(-rate * grip * dt)))
         else:
             self.slip_angle = 0.
+        if slope:
+            slope.locate(car.pos)
+            if car.app.state != 'running':
+                return
+            braking = throttle*direction < 0
+            decel = resistance(speed/16,mass)*drag
+            if braking:
+                decel += brakes*9.81*grip
+            decel += 3.2*brake + (speed/16)*(.12*abs(math.sin(error)) if speed else 0)
+            if speed:
+                car.velocity *= max(0,1-dt*16*decel/speed)
+            if not braking:
+                car.velocity += forward*(dt*16*throttle*force/mass*power)
+            car.velocity += slope.tangent*(dt*16*9.81*slope.grade/math.hypot(1,slope.grade))
+            cap = spec['max_speed']*SPEED_UNIT
+            if car.velocity.dot(forward)<0:
+                cap = spec['reverse_speed']*SPEED_UNIT
+            if car.velocity.length_squared()>cap*cap:
+                car.velocity.scale_to_length(cap)
+            return
         friction = spec['slowdown'] * 1000 * SPEED_UNIT * drag
         friction += speed * (.18 * abs(math.sin(math.radians(self.slip_angle))) + .14 * (drag - 1))
         if brake:

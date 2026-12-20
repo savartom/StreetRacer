@@ -122,6 +122,9 @@ def garage(cache, selected, play):
         text(PROFILES[selected].drive,920,357,20,GOLD,True)
         text('C  /  '+PAINTS[settings['paint']],1055,357,18,ICE,True)
         top, sprint, stop = performance(selected)
+        if route == 'haruna':
+            from scripts.game.descent import stats
+            sprint,stop = stats(selected)
         screen.fill('#1c2a42',(627,382,540,76))
         for x,label,value in [(717,'Максимум',f'{top} км/ч'),(897,'0-100 км/ч',f'{sprint:.2f} с'),
                               (1077,'100-0 км/ч',f'{stop:.1f} м')]:

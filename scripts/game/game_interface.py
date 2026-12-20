@@ -63,6 +63,10 @@ class GameInterface:
             self.blit(self.time['font'], f'{m // 10}{m % 10}:{s // 10}{s % 10}:{ms // 10}{ms % 10}',
                       self.time['pos'], self.time['offset'])
 
+        slope = getattr(self.app.scene,'descent',None)
+        if slope:
+            screen.fill('#142033',(16,108,226,39))
+            self.blit(self.small,f'{slope.elevation:.0f} м   {-100*slope.grade:+.1f}%',(28,114),(1,1))
         motion = self.app.player.motion
         surface = {'grass': 'Трава', 'dirt': 'Грунт', 'asphalt': 'Асфальт'}[motion.surface]
         for i in range(16):
