@@ -8,32 +8,7 @@
       "program": "${workspaceFolder}/main.py",
       "cwd": "${workspaceFolder}",
       "console": "integratedTerminal",
-      "python": "${workspaceFolder}/.venv/Scripts/python.exe",
-      "env": {
-        "STREETRACER_HOST": "127.0.0.1"
-      }
-    },
-    {
-      "name": "Server (local)",
-      "type": "debugpy",
-      "request": "launch",
-      "program": "${workspaceFolder}/server.py",
-      "cwd": "${workspaceFolder}",
-      "console": "integratedTerminal",
-      "python": "${workspaceFolder}/.venv/Scripts/python.exe",
-      "env": {
-        "STREETRACER_HOST": "127.0.0.1"
-      }
-    }
-  ],
-  "compounds": [
-    {
-      "name": "StreetRacer Local",
-      "configurations": [
-        "Server (local)",
-        "StreetRacer"
-      ],
-      "stopAll": true
+      "python": "${workspaceFolder}/.venv/Scripts/python.exe"
     }
   ]
 }

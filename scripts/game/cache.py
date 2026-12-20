@@ -116,8 +116,7 @@ class Cache:
         self.map_cache = {}
         for name, attrs in STACKED_SPRITE_ATTRIBUTES.items():
             self.model(name, attrs)
-        for name, attrs in MAP_ATTRIBUTES.items():
-            self.load_map(name, attrs)
+
 
     def model(self, name, attrs):
         scale = attrs['scale']
@@ -203,7 +202,10 @@ class Cache:
         else:
             model['rotated_sprites'] = Views(self.pool,partial(stack,layers,1),2)
 
-    def load_map(self, name, attrs):
+    def load_map(self, name):
+        if name in self.map_cache:
+            return
+        attrs = MAP_ATTRIBUTES[name]
         path = attrs['path']
         tiles = pytmx.load_pygame(f'{path}/tiles.tmx')
         mini = pytmx.load_pygame(f'{path}/minimap.tmx')

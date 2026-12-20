@@ -18,7 +18,7 @@ class GameTests(unittest.TestCase):
         cls.cache = main.Cache()
 
     def race(self, name='ford_f-150'):
-        return App(None, self.cache, name, False, 100)
+        return App(self.cache, name, False)
 
     def test_all_cars_and_countdown(self):
         for name in CARS_ATTRIBUTES:
@@ -72,9 +72,9 @@ class GameTests(unittest.TestCase):
                 with patch.object(g.video,'events',side_effect=events), patch.object(g,'cue'), patch('scripts.gui.main_menu.play') as play:
                     play.return_value = None
                     g.garage(self.cache,'toyota_ae86',play)
-                    _,cache,car,route,data = play.call_args.args
+                    cache,car,route,data = play.call_args.args
                     self.assertEqual((car,route,data['car']),('toyota_ae86','pass:guest',expected))
-                    app = App(None,cache,car,False,0,route,data)
+                    app = App(cache, car, False,route,data)
                     self.assertEqual(app.opponent.car.name,expected)
 
     def test_menu_traffic(self):
@@ -258,7 +258,7 @@ class GameTests(unittest.TestCase):
 
     def test_fog_visibility_and_dry_grip(self):
         from scripts.game.weather import Lighting
-        app = App(None,self.cache,'toyota_ae86',False,0,'pass')
+        app = App(self.cache, 'toyota_ae86', False,'pass')
         app.renderer.projection.set(100)
         engine = Lighting(app.renderer.projection.width)
         app.weather = 4
@@ -319,7 +319,7 @@ class GameTests(unittest.TestCase):
         for name in CARS_ATTRIBUTES:
             model = self.cache.stacked_sprite_cache[name]
             self.assertEqual(len(lenses(model['rotated_sprites'],model['braking'])),2,name)
-        app = App(None,self.cache,'toyota_ae86',False,0,'pass')
+        app = App(self.cache, 'toyota_ae86', False,'pass')
         app.weather = 3
         car = app.player
         car.braking = True
@@ -387,7 +387,7 @@ class GameTests(unittest.TestCase):
         from pathlib import Path
         from scripts.game import exchange
         from scripts.game.opponents import Ghost, records
-        app = App(None,self.cache,'toyota_ae86',False,0,'pass')
+        app = App(self.cache, 'toyota_ae86', False,'pass')
         app.number_of_laps=2
         with TemporaryDirectory() as d:
             folder=Path(d)
@@ -408,7 +408,7 @@ class GameTests(unittest.TestCase):
                 exchange.load(exchange.store(data,folder))
 
     def test_wet_braking(self):
-        app = App(None,self.cache,'toyota_ae86',False,0,'pass')
+        app = App(self.cache, 'toyota_ae86', False,'pass')
         c = app.player
         speed = []
         for app.weather in range(6):
@@ -423,7 +423,7 @@ class GameTests(unittest.TestCase):
     def test_iroha(self):
         from scripts.gui.garage import distance
         self.assertTrue(8 < distance('iroha') < 9)
-        app = App(None,self.cache,'honda_civic_eg6',False,0,'iroha')
+        app = App(self.cache, 'honda_civic_eg6', False,'iroha')
         car = app.player
         self.assertEqual(car.motion.profile.drive,'FWD')
         self.assertEqual(app.track.walls.count(),4*app.scene.rails.count())
@@ -438,7 +438,7 @@ class GameTests(unittest.TestCase):
         app.render()
 
     def test_haruna_finish(self):
-        app = App(None,self.cache,'toyota_ae86',False,0,'haruna')
+        app = App(self.cache, 'toyota_ae86', False,'haruna')
         car = app.player
         hill = app.scene.descent
         self.assertEqual(app.track.walls.count(),4*app.scene.rails.count())
@@ -461,7 +461,7 @@ class GameTests(unittest.TestCase):
         from pathlib import Path
         import gc
         for base,route in REVERSE.items():
-            app=App(None,self.cache,'toyota_ae86',False,0,route+':solo')
+            app=App(self.cache, 'toyota_ae86', False,route+':solo')
             app.state='running'
             car=app.player
             origin=car.pos.copy()
@@ -494,7 +494,7 @@ class GameTests(unittest.TestCase):
         from tempfile import TemporaryDirectory
         from pathlib import Path
         from scripts.game.opponents import Ghost
-        app=App(None,self.cache,'toyota_ae86',False,0,'pass:solo')
+        app=App(self.cache, 'toyota_ae86', False,'pass:solo')
         with TemporaryDirectory() as d:
             folder=Path(d)
             app.number_of_laps=2
@@ -507,7 +507,7 @@ class GameTests(unittest.TestCase):
 
     def test_distant_ghost_trail(self):
         from scripts.game.stacked_sprite import StackedSprite
-        app=App(None,self.cache,'toyota_ae86',False,0,'pass:personal')
+        app=App(self.cache, 'toyota_ae86', False,'pass:personal')
         rival=StackedSprite(app,'mazda_rx-7',(0,0))
         rival.ghost=rival.braking=True
         rival.rot=180
@@ -601,7 +601,7 @@ class GameTests(unittest.TestCase):
         self.assertGreater(depths[-1], 5 * depths[0])
 
     def test_generated_lap(self):
-        app = App(None, self.cache, 'ford_f-150', False, 100, 'circuit')
+        app = App(self.cache, 'ford_f-150', False, 'circuit')
         car = app.player
         route = list(app.scene.course.samples())
         self.assertEqual(len(app.scene.start), 8)
@@ -616,7 +616,7 @@ class GameTests(unittest.TestCase):
         app.render()
 
     def test_training(self):
-        app = App(None, self.cache, 'hyundai_creta', False, 100, 'playground')
+        app = App(self.cache, 'hyundai_creta', False, 'playground')
         self.assertEqual(app.scene.surface((1500, 3000)), 'dirt')
         self.assertEqual(app.scene.surface((200, 3000)), 'grass')
         self.assertEqual(app.scene.surface((1730, 1920)), 'asphalt')
@@ -630,7 +630,7 @@ class GameTests(unittest.TestCase):
     def test_handbrake_release_and_drive_profiles(self):
         angles = []
         for name in ('dodge_challenger', 'nissan_skyline_r34'):
-            app = App(None, self.cache, name, False, 100, 'playground')
+            app = App(self.cache, name, False, 'playground')
             car = app.player
             car.pos.update(1730, 1800)
             car.velocity.update(0, 320)
@@ -671,7 +671,7 @@ class GameTests(unittest.TestCase):
         from pathlib import Path
         from scripts.game import exchange
         from scripts.game.opponents import Ghost
-        app = App(None,self.cache,'toyota_ae86',False,0,'pass')
+        app = App(self.cache, 'toyota_ae86', False,'pass')
         with TemporaryDirectory() as d:
             folder=Path(d)
             frames=[[480,1100,180,True],[480,1102,180,False]]
@@ -691,7 +691,7 @@ class GameTests(unittest.TestCase):
         from scripts.game.opponents import Ghost
         from tempfile import TemporaryDirectory
         from pathlib import Path
-        app=App(None,self.cache,'toyota_ae86',False,0,'pass')
+        app=App(self.cache, 'toyota_ae86', False,'pass')
         with TemporaryDirectory() as d:
             ghost=Ghost(app,Path(d))
             for point in ghost.gates:
@@ -746,7 +746,7 @@ class GameTests(unittest.TestCase):
             app.render()
 
     def test_wall_escape(self):
-        app = App(None,self.cache,'toyota_ae86',False,100,'playground')
+        app = App(self.cache, 'toyota_ae86', False,'playground')
         car = app.player
         car.pos.update(600,4110)
         car.velocity.update(0,480)
@@ -761,7 +761,7 @@ class GameTests(unittest.TestCase):
         self.assertIsNone(app.track.contact(car.pos,app.track.shape(car)))
 
     def test_pass_clearance(self):
-        app = App(None,self.cache,'toyota_ae86',False,100,'pass')
+        app = App(self.cache, 'toyota_ae86', False,'pass')
         shape = app.track.shape(app.player)
         for pos in app.scene.course.samples():
             self.assertIsNone(app.track.contact(pos,shape))

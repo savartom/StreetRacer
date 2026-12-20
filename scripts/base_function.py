@@ -1,10 +1,8 @@
-import pygame
-import os
-import sys
-import socket
-import csv
+"""Shared resources used by menus and race overlays."""
+from functools import lru_cache
+from pathlib import Path
 
-PROFILE = 'data/files/local.json'
+import pygame
 
 
 def start_music():
@@ -12,48 +10,14 @@ def start_music():
     mix.start()
 
 
-# Функция для загрузки изображений.
-def load_image(name, colorkey=None):
-    fullname = os.path.join('data', 'images', 'gui', name)
-    if not os.path.isfile(fullname):
-        print(f'Файл с изображением {fullname} не найден')
-        sys.exit()
-    image = pygame.image.load(fullname)
-    if colorkey is not None:
-        image = image.convert()
-        if colorkey == -1:
-            colorkey = image.get_it((0, 0))
-        image.set_colorkey(colorkey)
-    else:
-        image = image.convert_alpha()
-
-    return image
+def load_image(name):
+    return pygame.image.load(Path('data/images/gui') / name).convert_alpha()
 
 
-# Функция для загрузки шрифтов.
 def load_font(name):
-    fullname = os.path.join('data', 'fonts', name)
-    if not os.path.isfile(fullname):
-        print(f'Файл {fullname} не найден')
-        sys.exit()
-    return fullname
+    return str(Path('data/fonts') / name)
 
 
-# Функция для получения локального ip
-def get_local_ip():
-    hostname = socket.gethostname()
-    local_ip = socket.gethostbyname(hostname)
-    return local_ip
-
-
-# Функция для получения ip и порта
-def get_host_port():
-    with open('data/files/host_and_port.csv', encoding='utf-8') as csvfile:
-        reader = csv.reader(csvfile, delimiter=';', quotechar='"')
-        host, port = list(reader)[0]
-    return os.getenv('STREETRACER_HOST', host), int(port)
-
-
-# Функция для возврата нужного размера шрифта.
+@lru_cache(maxsize=32)
 def need_font(size):
     return pygame.font.Font(load_font('Minecraft Rus NEW.otf'), size)

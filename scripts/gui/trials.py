@@ -253,11 +253,11 @@ def library(cache,play):
             if k==pg.K_e:
                 note=export(data,driver if local else data['driver'])
             elif k==pg.K_g:
-                play(None,cache,settings.get('car') or car,track+':guest',data)
+                play(cache,settings.get('car') or car,track+':guest',data)
                 items=sorted(ex.catalog())
                 index=max(0,min(index,len(items)-1))
             else:
-                app=App(None,cache,car,False,0,track+':replay',data)
+                app=App(cache, car, False,track+':replay',data)
                 app.opponent=None
                 replay(app,data['frames'])
                 app.renderer.texture=None

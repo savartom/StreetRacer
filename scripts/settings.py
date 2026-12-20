@@ -1,20 +1,6 @@
 import pygame
-from scripts.base_function import get_host_port
-
-# Обновление клиента
-CLIENT_UPDATE = pygame.USEREVENT + 1
-# Конец старта
-END_BEGINNING = pygame.USEREVENT + 2
-# Конец заезда
-END_GAME = pygame.USEREVENT + 3
-
 # Короткое название для двумерного вектора
 vec2 = pygame.math.Vector2
-
-# Адрес сервера
-HOST, PORT = get_host_port()
-# Максимальное кол-во подключений
-MAX_PLAYERS = 8
 
 # Размеры экрана
 WINDOW_SIZE = WINDOW_WIDTH, WINDOW_HEIGHT = vec2(600, 360)
@@ -25,12 +11,6 @@ PLAYER_OFFSET = CENTER_HEIGHT // 2 + 15
 
 # Размер тайла на карте
 TILE_SIZE = 219
-
-# Событие: Движениe по диагонали
-DIAGONAl_MOVE_EVENT = pygame.USEREVENT + 4
-
-# Событие: Начало игры
-WAITING = pygame.USEREVENT + 5
 
 # Цвет фона
 BG_COLOR = '#729809'

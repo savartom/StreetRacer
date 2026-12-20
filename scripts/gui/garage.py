@@ -214,7 +214,7 @@ def garage(cache, selected, play):
                 SAVE.mkdir(parents=True,exist_ok=True)
                 path.write_text(route+':'+mode)
                 args = (route+':guest',choices[mode]) if mode in choices else (route+':'+mode,)
-                if play(None,cache,selected,*args)=='garage':
+                if play(cache,selected,*args)=='garage':
                     table, choices, mode = refresh(mode)
                     break
                 return selected

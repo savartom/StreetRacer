@@ -8,3 +8,7 @@ __pycache__/
 !.vscode/settings.json
 data/files/local.json
 *.prof
+.idea/
+build/
+dist/
+*.dll

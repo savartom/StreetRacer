@@ -1,12 +1,11 @@
 """Race lifecycle. Simulation runs at 120 Hz independently of presentation."""
-from scripts.game.course import SPRINTS, DESCENTS
+from scripts.game.course import SPRINTS, DESCENTS, TrainingScene
 from scripts.preferences import settings, save
 from scripts.game.sound import Motor
 from scripts.gui.panel import panel
 import math
 from scripts import video
 import pygame
-from scripts.game.course import TrainingScene
 from scripts.game.forest_pass import ForestPass
 
 from scripts.settings import MAP_ATTRIBUTES
@@ -25,14 +24,11 @@ STEP = 1 / HZ
 
 
 class App:
-    def __init__(self, client, cache, name_car, fps_counter, sound, map_name='green_forest', rival=None):
+    def __init__(self, cache, name_car, fps_counter, map_name='green_forest', rival=None):
         self.map_name, _, self.mode = map_name.partition(':')
         map_name = self.map_name
         self.weather = (rival.get('weather',0) if rival else
                         settings['weather'] if self.mode in ('personal','overall','solo') else 0)
-        self.client = client
-        if client:
-            client.set_app(self)
         video.initialize()
         self.screen = video.screen
         self.effects = Effects()
@@ -46,19 +42,17 @@ class App:
         self.collision_group = pygame.sprite.Group()
         self.camera = Camera()
         self.player = Player(self, name_car)
-        self.players = {}
         self.fps_counter = fps_counter
-        self.sound = sound
         self.number_of_laps = 0
         self.free = map_name == 'playground'
-        self.max_number_of_laps = MAP_ATTRIBUTES.get(map_name, {}).get('number_of_laps', 3) if client else 1
+        self.max_number_of_laps = 1
         self.speed = 0
         self.gear = 1
         self.revs = 0.
         self.labels = GameInterface(self)
         self.state = 'beginning'
-        self.time = self.accumulator = self.network_time = 0.0
-        self.countdown = 10 if client else 3
+        self.time = self.accumulator = 0.0
+        self.countdown = 3
         self.ticks = 0
         self.scene = (Scene(self, map_name) if map_name in MAP_ATTRIBUTES
                       else ForestPass(self) if map_name in DESCENTS else TrainingScene(self, self.free))
@@ -66,12 +60,9 @@ class App:
         self.track = Track(self)
         self.opponent = None
         if self.mode in ('personal', 'overall', 'solo', 'guest') or (map_name in SPRINTS and self.mode != 'replay'):
-            self.max_number_of_laps = 1
             self.opponent = Ghost(self,rival=rival)
         self.camera.update()
-        if client:
-            client.update(self.player)
-        pygame.display.set_caption('Speed Racer')
+        pygame.display.set_caption('Street Racer')
 
     def advance(self, elapsed, keys=None):
         if keys is None:
@@ -92,14 +83,8 @@ class App:
             if self.opponent and self.state == 'running':
                 self.opponent.step(self, STEP)
             if self.state == 'running' and self.number_of_laps > self.max_number_of_laps:
-                if self.client:
-                    self.client.finish()
                 self.state = 'ending'
                 self.finish_time = self.time
-        self.network_time += elapsed
-        if self.client and self.network_time >= 0.1:
-            self.network_time %= 0.1
-            self.client.update(self.player)
 
     def render(self):
         self.camera.update()
@@ -120,14 +105,12 @@ class App:
                 for event in video.events():
                     if event.type == pygame.QUIT:
                         raise SystemExit
-                    if (not self.client and self.state == 'ending'
+                    if (self.state == 'ending'
                             and event.type == pygame.KEYDOWN and event.key == pygame.K_RETURN):
                         return self.finish_screen(motor)
                     if event.type == pygame.KEYDOWN and (
                             event.key == pygame.K_ESCAPE or
-                            (not self.client and not self.free and event.key == pygame.K_r)):
-                        if self.client:
-                            return True
+                            (not self.free and event.key == pygame.K_r)):
                         settings['camera'] = round(self.renderer.projection.value)
                         motor.stop()
                         pygame.transform.scale(pygame.display.get_surface().subsurface(video.viewport), video.SIZE, video.screen)
@@ -138,7 +121,7 @@ class App:
                         self.fps_counter=settings['fps']
                         self.clock.tick()
                         break
-                    if not self.client and event.type == pygame.KEYDOWN and event.key == pygame.K_r:
+                    if event.type == pygame.KEYDOWN and event.key == pygame.K_r:
                         self.player.pos = self.scene.start[0].copy()
                         self.player.velocity.update(0, 0)
                         self.player.heading = self.player.camera_angle = math.pi
@@ -157,15 +140,11 @@ class App:
                 self.advance(dt, keys)
                 motor.update(self)
                 self.render()
-                if not self.client and self.state == 'ending' and self.time - self.finish_time >= 4:
+                if self.state == 'ending' and self.time - self.finish_time >= 4:
                     if not self.opponent or self.opponent.cursor >= len(self.opponent.best)+120:
                         return self.finish_screen(motor)
-                if self.client and self.time >= 410:
-                    return True
         finally:
             motor.stop()
             settings['camera']=round(self.renderer.projection.value)
             save()
             self.renderer.texture = None
-            if self.client:
-                self.client.exit_the_game()

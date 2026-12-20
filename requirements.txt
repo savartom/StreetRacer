@@ -1,5 +1,3 @@
 pygame==2.6.1
-pygame-widgets==1.3.2
 PyTMX==3.32
-Pillow==13.0.0
 numpy==2.5.5

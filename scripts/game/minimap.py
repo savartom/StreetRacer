@@ -84,12 +84,6 @@ class Minimap:
             pygame.draw.circle(self.app.screen, '#102232', pt, 10)
             pygame.draw.circle(self.app.screen, '#56ffff', pt, 9, 2)
             pygame.draw.circle(self.app.screen, STACKED_SPRITE_ATTRIBUTES[ghost.name]['color'],pt,5)
-        for player in self.app.players.values():
-            pos = player.pos * self.tile_size / TILE_SIZE + self.offset
-            pos = pos + (vec2(-5) if hasattr(self.app.scene, "ground") else vec2(2.5)) + self.pos
-            color = STACKED_SPRITE_ATTRIBUTES[player.name]['color']
-            pygame.draw.ellipse(self.app.screen, pygame.Color(color), (*pos, 10, 10), 0)
-
         pos = self.app.player.pos * self.tile_size / TILE_SIZE + self.offset
         pos = pos + (vec2(-5) if hasattr(self.app.scene, "ground") else vec2(2.5)) + self.pos
         center = pos + (5,5)

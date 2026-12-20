@@ -197,7 +197,6 @@ class Renderer:
         yield app.player
         if app.opponent and app.opponent.car and app.opponent.car.alive():
             yield app.opponent.car
-        yield from app.players.values()
         p = self.projection
         # Transform the four frustum corners once, not every tree on the mountain.
         extent = 1/(1-265*p.k)

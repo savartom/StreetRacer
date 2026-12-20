@@ -1,9 +1,8 @@
 from scripts import video
 import pygame
 import sys
-import os
-from scripts.settings import *
-from scripts.base_function import *
+from scripts.settings import WINDOW_SIZE
+from scripts.base_function import load_image, load_font
 
 
 # Инициализируем pygame и создаём экран.
@@ -11,7 +10,7 @@ pygame.init()
 size = width, height = WINDOW_SIZE * 2
 video.initialize()
 screen = video.screen
-pygame.display.set_caption('Speed Racer')
+pygame.display.set_caption('Street Racer')
 pygame.display.set_icon(load_image('logo.png'))
 FPS = 18
 start_fon = pygame.sprite.Group()
@@ -88,6 +87,7 @@ def start_screen():
             # если выполнены необходимые условия для запуска
             # следующего окна.
             if event.type == pygame.KEYDOWN or event.type == pygame.MOUSEBUTTONDOWN:
+                start_fon.empty()
                 return True
         # Отрисовываем задний фон.
         start_fon.update()

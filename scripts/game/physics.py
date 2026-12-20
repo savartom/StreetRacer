@@ -40,12 +40,6 @@ class Track:
         x, y = self.offset(pos + self.pad, mask)
         if self.walls.overlap(mask, (x, y)):
             return self.walls, x, y
-        for other in self.app.players.values():
-            if other.pos.distance_squared_to(pos) < 120 ** 2:
-                target = self.shape(other)
-                ox, oy = self.offset(other.pos + self.pad, target)
-                if target.overlap(mask, (x - ox, y - oy)):
-                    return target, x - ox, y - oy
         return None
 
     def can_turn(self, car):

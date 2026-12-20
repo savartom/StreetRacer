@@ -1,6 +1,6 @@
 from scripts.game.course import SPRINTS, MOUNTAINS
 from scripts.game.route_map import grade_color
-from scripts.base_function import *
+from scripts.base_function import need_font
 from scripts.settings import *
 from math import ceil
 from functools import lru_cache
@@ -38,7 +38,7 @@ class GameInterface:
         text_render = label(font, text, 'white')
         self.app.screen.blit(text_render, pos)
 
-    # Отрисовка всех элиментов
+    # Отрисовка всех элементов
     def draw(self):
         screen = self.app.screen
         if self.app.state=='replay':
@@ -131,9 +131,7 @@ class GameInterface:
         elif self.app.time < 1:
             message = 'ПОЕХАЛИ'
         elif self.app.state == 'ending':
-            place = {1: '1-ый', 2: '2-ой', 3: '3-ий', 4: '4-ый',
-                     5: '5-ый', 6: '6-ой', 7: '7-ой', 8: '8-ой'}.get(self.app.client.place, 'ФИНИШ') if self.app.client else 'ФИНИШ'
-            message = f'{place}'
+            message = 'ФИНИШ'
             if self.app.opponent and self.app.opponent.playing:
                 left = ceil((len(self.app.opponent.best)-self.app.opponent.cursor)/120)
                 notice = f'Тень финиширует через {left} с    Enter  /  Пропустить'
