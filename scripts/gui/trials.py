@@ -5,7 +5,7 @@ from math import radians
 import pygame as pg
 from scripts import video
 from scripts.base_function import need_font
-from scripts.gui.garage import TRACKS, distance
+from scripts.gui.garage import TRACKS, distance, sector_map, SECTORS
 from scripts.preferences import settings, save
 from scripts.game.opponents import stamp
 from scripts.game import exchange as ex
@@ -103,6 +103,7 @@ def results(app):
     clock=pg.time.Clock()
     while True:
         screen.fill(NAVY)
+        screen.blit(sector_map(app.map_name),(602,24))
         text('ФИНИШ',56,44,40,GOLD)
         text(TRACKS[app.map_name]+'   /   '+app.player.name.upper().replace('_',' '),56,109,23,MINT)
         text(stamp(frames),55,163,66)
@@ -120,7 +121,8 @@ def results(app):
         for j,t in enumerate(times):
             y=234+61*j
             screen.fill(PANEL,(602,y-12,540,53))
-            text(str(j+1),628,y)
+            screen.fill(SECTORS[j],(602,y-12,6,53))
+            text(str(j+1),628,y,21,SECTORS[j])
             text(elapsed(t),765,y)
             if ref:
                 diff=(t-ref[j])/120

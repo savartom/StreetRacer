@@ -51,7 +51,7 @@ class GameInterface:
             self.blit(self.small, self.app.opponent.status(self.app), (600, 39), (2, 2), True)
             if self.app.state=='running' and pygame.time.get_ticks()>=self.app.notice_until:
                 sector,delta = self.app.opponent.split()
-                screen.fill('#142033',(417,61,366,38))
+                screen.fill('#142033',(385,61,430,38))
                 screen.blit(label(self.small,f'Сектор {sector}/4','white'),(434,67))
                 if delta is not None:
                     color = '#ff806b' if delta>0 else '#86eedb'
@@ -77,7 +77,12 @@ class GameInterface:
         slope = getattr(self.app.scene,'descent',None)
         if slope:
             screen.fill('#142033',(16,108,226,39))
-            self.blit(self.small,f'{slope.elevation:.0f} м   {-100*slope.grade:+.1f}%',(28,114),(1,1))
+            self.blit(self.small,f'{slope.elevation:.0f} м',(28,114),(1,1))
+            percent = round(-100*slope.grade,1) or 0.
+            end = '#ff655b' if percent>0 else '#36f594'
+            color = pygame.Color('#e3ecff').lerp(end,min(1,abs(percent)/10))
+            value = label(self.small,f'{percent:+.1f}%',tuple(color))
+            screen.blit(value,value.get_rect(topright=(230,114)))
         motion = self.app.player.motion
         surface = {'grass': 'Трава', 'dirt': 'Грунт', 'asphalt': 'Асфальт'}[motion.surface]
         for i in range(16):

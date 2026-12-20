@@ -38,24 +38,42 @@ def performance(name):
     return round(top), 100/3.6/accel, (100/3.6)**2/(2*decel)
 
 
+SECTORS = (ICE, GOLD, '#ff8972', '#b69cff')
+
+
+@lru_cache(None)
+def sector_map(route, height=132):
+    from scripts.game.opponents import sector_cuts
+    course = ROUTES[route]
+    pts = list(course.samples())
+    gates = course.points[2:-2] if course.sprint else course.points[2::2]
+    if course.sprint:
+        pts = pts[pts.index(pg.Vector2(course.points[1])):pts.index(pg.Vector2(course.points[-2]))+1]
+    else:
+        pts.append(pts[0])
+    cuts = [0]+[pts.index(pg.Vector2(gates[i])) for i in sector_cuts(len(gates))]+[len(pts)-1]
+    if route in DESCENTS:
+        pts = [pg.Vector2(p.y,-p.x) for p in pts]
+    xs,ys = zip(*pts)
+    scale = min(514/(max(xs)-min(xs)),(height-18)/(max(ys)-min(ys)))
+    center = pg.Vector2(min(xs)+max(xs),min(ys)+max(ys))/2
+    pts = [(p-center)*scale+pg.Vector2(270,height/2) for p in pts]
+    img = pg.Surface((540,height))
+    img.fill('#18283c')
+    for color,a,b in zip(SECTORS,cuts,cuts[1:]):
+        pg.draw.lines(img,color,False,pts[a:b+1],2)
+        pg.draw.circle(img,color,pts[a],4)
+    if course.sprint:
+        pg.draw.circle(img,'white',pts[-1],4)
+    return img
+
+
 def route_image(cache, route):
     course = ROUTES[route]
     img = pg.Surface((216,216))
     img.fill('#18283c')
     if route in DESCENTS:
-        # Read the long road in four successive strips, left to right.
-        height = course.size/4
-        scale = 188/height
-        pts = list(course.samples())
-        for column in range(4):
-            strip = img.subsurface((column*54,24,54,188))
-            img.blit(need_font(16).render(str(column+1),True,ICE),(column*54+21,3))
-            offset = pg.Vector2((54-course.span*scale)/2,-column*188)
-            pg.draw.lines(strip,'#e8ede7',False,[p*scale+offset for p in pts],2)
-            if column in (0,3):
-                gate = course.points[1 if column==0 else -2]
-                pg.draw.circle(strip,ICE if column==0 else '#f57850',pg.Vector2(gate)*scale+offset,5)
-        return img
+        return sector_map(route,76)
     offset = course.map_offset(216)
     pts = [p*216/course.size+offset for p in course.samples()]
     pg.draw.lines(img, '#e8ede7', not course.sprint, pts, 2 if course.span else 4)
@@ -111,10 +129,15 @@ def garage(cache, selected, play):
         pg.draw.rect(screen,GOLD,start)
         text('СТАРТ    ENTER',*start.center,30,'#182437',True)
         model.run()
-        screen.blit(maps[route],(632,118))
+
         length = f'{distance(route):.2f} км'.replace('.',',')
+        if route in DESCENTS:
+            screen.blit(maps[route],(627,260))
+            screen.blit(pg.transform.scale(preview,(184,184)),(805,75))
+        else:
+            screen.blit(maps[route],(632,118))
+            screen.blit(pg.transform.scale(preview,(244,244)),(898,99))
         text(length,740,357,21,GOLD,True)
-        screen.blit(pg.transform.scale(preview,(244,244)),(898,99))
         text(PROFILES[selected].drive,920,357,20,GOLD,True)
         text('C  /  '+PAINTS[settings['paint']],1055,357,18,ICE,True)
         top, sprint, stop = performance(selected)

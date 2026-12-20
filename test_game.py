@@ -176,6 +176,22 @@ class GameTests(unittest.TestCase):
         for x,y in ROUTES['haruna'].samples():
             self.assertTrue(140 < x < width-140 and 140 < y < height-140)
 
+    def test_lamp_layers(self):
+        from scripts.game.paint import tint
+        for name in CARS_ATTRIBUTES:
+            model = self.cache.stacked_sprite_cache[name]
+            for paint in (0,2):
+                off,on = [model[k][0] for k in ('rotated_sprites','braking')]
+                if paint:
+                    off,on = tint(off,name,paint),tint(on,name,paint)
+                w,h = on.get_size()
+                changed = [(x,y) for x in range(w) for y in range(h)
+                           if off.get_at((x,y)) != on.get_at((x,y))]
+                self.assertTrue(any(x<w/2 for x,y in changed),name)
+                self.assertTrue(any(x>w/2 for x,y in changed),name)
+                self.assertTrue(all(y>=h-24 for x,y in changed),name)
+                self.assertEqual(pg.mask.from_surface(off).count(),pg.mask.from_surface(on).count())
+
     def test_ae86_rear(self):
         image = self.cache.stacked_sprite_cache['toyota_ae86']['rotated_sprites'][0]
         w,h = image.get_size()

@@ -187,7 +187,8 @@ class Renderer:
                     continue
             obj.screen_pos = point
             obj.get_angle()
-            image = obj.rotated_sprites[obj.angle]
+            views = obj.cache[obj.name]['braking'] if not tree and getattr(obj,'braking',False) else obj.rotated_sprites
+            image = views[obj.angle]
             if obj is app.player:
                 image = finish(image,obj.name)
             height = scale if tree else scale * p.pitch
@@ -247,18 +248,6 @@ class Renderer:
                 shadow.set_alpha(90)
                 self.target.blit(shadow, rect.move(4, 6))
             self.target.blit(image, rect)
-            if not tree and getattr(obj,'braking',False):
-                base = obj.cache[obj.name]['footprint']
-                angle = math.radians(obj.rot) - app.camera.angle
-                delta = (obj.pos-app.camera.offset).rotate_rad(app.camera.angle)
-                _,scale = self.projection.project(delta)
-                for side in (-1,1):
-                    rear = pygame.Vector2(side*base.get_width()*.31,base.get_height()*.44)
-                    # Ground projection keeps lamps attached to the car through a slide.
-                    offset = rear.rotate_rad(-angle)
-                    lamp = obj.screen_pos + pygame.Vector2(offset.x,offset.y*self.projection.pitch)*scale
-                    pygame.draw.circle(self.target,'#ff3022',lamp,max(1,round(3*scale)))
-                    pygame.draw.circle(self.target,'#ffe7ad',lamp,max(1,round(1.4*scale)))
         if video.viewport.size == video.SIZE and width == 600:
             pygame.transform.scale(self.target,video.SIZE,app.screen)
             app.labels.draw()

@@ -68,6 +68,16 @@ BODY_SIZE = {
 }
 
 
+# Inclusive source layer and rear-row ranges of each red lens.
+LENSES = {
+    'honda_civic_eg6': (4,5,0,1), 'mazda_rx-7': (4,6,2,2),
+    'mitsubishi_evo_iii': (4,6,1,1), 'toyota_ae86': (4,6,0,0),
+    'ford_f-150': (5,6,1,2), 'toyota_land_cruiser': (6,7,1,3),
+    'hyundai_creta': (6,6,0,1), 'dodge_challenger': (6,6,1,1),
+    'nissan_skyline_r34': (5,5,1,1), 'lamborghini_aventador': (5,5,2,2),
+}
+
+
 class Cache:
     viewing_angle = 1
 
@@ -84,22 +94,34 @@ class Cache:
         scale = attrs['scale']
         sheet = pygame.image.load(attrs['path']).convert_alpha()
         height = sheet.get_height() // attrs['number_layers']
-        layers = []
+        layers, lit = [], []
         for i in reversed(range(attrs['number_layers'])):
             source = sheet.subsurface((0, i * height, sheet.get_width(), height))
             layer = keyed(source.get_size())
             layer.blit(source, (0, 0))
-            if name == 'toyota_ae86':
-                # Sample the centre of each destination cell, preserving both rear corners.
+            if name in BODY_SIZE:
                 w,h = BODY_SIZE[name]
                 sw,sh = layer.get_size()
                 centered = keyed((w,h))
+                lamps = keyed((w,h))
+                low,high,near,far = LENSES[name]
                 for x in range(w):
+                    # Resolve ties towards the outside on both sides.
+                    edge = min(x,w-1-x)
+                    sx = ((2*edge+1)*sw-1)//(2*w)
+                    if x >= w/2:
+                        sx = sw-1-sx
                     for y in range(h):
-                        centered.set_at((x,y),layer.get_at(((2*x+1)*sw//(2*w),(2*y+1)*sh//(2*h))))
+                        sy = (2*y+1)*sh//(2*h)
+                        color = layer.get_at((sx,sy))
+                        centered.set_at((x,y),color)
+                        r,g,b,_ = color
+                        if (low <= len(layers) <= high and near <= sy <= far
+                                and r > 100 and g < 110 and r > 1.8*g and r > 1.6*b):
+                            color = (255,148,125) if r >= 230 else (255,38,45)
+                        lamps.set_at((x,y),color)
                 layer = centered
-            elif name in BODY_SIZE:
-                layer = pygame.transform.scale(layer, BODY_SIZE[name])
+                lit.append(lamps)
             layers.append(layer)
         footprint = pygame.transform.flip(layers[attrs['mask_layer']], True, True)
         footprint = pygame.transform.scale_by(footprint, scale)
@@ -108,6 +130,9 @@ class Cache:
                                      2 if name not in CARS_ATTRIBUTES else 1),
             'footprint': footprint,
         }
+
+        if lit:
+            self.stacked_sprite_cache[name]['braking'] = Views(self.pool, partial(stack,lit,scale))
 
     def load_map(self, name, attrs):
         path = attrs['path']

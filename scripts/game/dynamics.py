@@ -45,17 +45,20 @@ class Dynamics:
         speed = car.velocity.length()
         longitudinal = car.velocity.dot(forward)
         direction = -1 if longitudinal < 0 else 1
+        slope = getattr(car.app.scene,'descent',None)
+        recovery = tune.recovery
+        if slope:
+            recovery *= 1 + .15*max(0,min(1,(1350-TUNE[car.name][0])/390))
         # A tap breaks rear traction. Holding the brake also slows the car.
         if brake and speed > 65:
             self.slide = 1.
         else:
-            self.slide = max(0., self.slide - dt / tune.recovery)
+            self.slide = max(0., self.slide - dt / recovery)
         if speed < 35:
             self.slide = 0.
         drift = self.slide
         turn = steering * direction * min(1., speed / 105)
         target = turn * spec['step_rotation_angle'] * 1000 * (1 + drift * tune.slip)
-        slope = getattr(car.app.scene,'descent',None)
         if slope:
             mass, force, brakes, lateral = TUNE[car.name]
             # Limit yaw by lateral acceleration. Handbrake assists rotation at turn-in.

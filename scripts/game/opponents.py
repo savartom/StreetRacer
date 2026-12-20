@@ -59,6 +59,10 @@ def stamp(frames):
     return f'{t//6000}:{t//100%60:02}.{t%100:02}'
 
 
+def sector_cuts(count):
+    return [round(count*k/4)-1 for k in (1,2,3)]
+
+
 class Ghost:
     def __init__(self, app, folder=SAVE, rival=None):
         name = app.player.name
@@ -81,7 +85,7 @@ class Ghost:
             self.trace.setdefault((int(x//96),int(y//96)),[]).append(tick)
         self.delta = None
         self.crossings = []
-        self.cuts = [round(len(self.gates)*k/4)-1 for k in (1,2,3)]
+        self.cuts = sector_cuts(len(self.gates))
         self.peak = self.drift_ticks = 0
         self.cursor = 0
         self.frames = []
