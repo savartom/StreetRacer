@@ -7,15 +7,15 @@ from scripts.settings import CARS_ATTRIBUTES
 
 
 class Overlook:
-    def __init__(self, cache):
-        self.models = cache.stacked_sprite_cache
+    def __init__(self, cache, width=320):
+        self.models = cache.stacked_sprite_cache if cache else None
         self.rng = random.Random()
         self.last_car = None
         self.traffic = None
         self.next_pass = pg.time.get_ticks()*.001 + .65
-        self.frame = pg.Surface((320,360))
-        self.output = pg.Surface((640,720))
-        self.scene = pg.Surface((320,204))
+        self.frame = pg.Surface((width,360))
+        self.output = pg.Surface((2*width,720))
+        self.scene = pg.Surface((width,204))
         self.ridges = []
         rng = random.Random(86)
         self.rain = [(rng.random()*320,rng.random()*320,rng.uniform(100,270),
@@ -68,11 +68,12 @@ class Overlook:
     def draw(self, screen, weather):
         t = pg.time.get_ticks()*.001
         sky = self.scene
+        width = sky.get_width()
         night = weather & 1
         top,base = ('#111a35','#60629e') if night else ('#45487f','#ffac76')
         for y in range(0,204,4):
-            sky.fill(pg.Color(top).lerp(base,min(1,y/124)),(0,y,320,4))
-        pg.draw.circle(sky,'#d0edff' if night else '#ffe090',(217,76),29)
+            sky.fill(pg.Color(top).lerp(base,min(1,y/124)),(0,y,width,4))
+        pg.draw.circle(sky,'#d0edff' if night else '#ffe090',(width-103,76),29)
         for k,layer in enumerate(self.ridges):
             offset = int(t*(2+3*k))%640
             sky.blit(layer,(-offset,0))
@@ -85,14 +86,15 @@ class Overlook:
         frame.fill('#18253b')
         frame.blit(sky,(0,0))
         for y,color in [(201,'#8596ae'),(204,'#313e59'),(207,'#667792')]:
-            frame.fill(color,(0,y,320,3))
+            frame.fill(color,(0,y,width,3))
         for x in range(0,frame.get_width()+48,48):
             frame.fill('#ffc27e',(x-int(t*14)%48,202,9,3))
         # Road markings scroll past the mountain overlook.
         for x in range(0, frame.get_width()+96, 96):
             frame.fill('#61718a',(x-int(t*46)%96,274,53,4))
-        frame.fill('#424f66',(0,339,320,5))
-        self.draw_traffic(t, weather)
+        frame.fill('#424f66',(0,339,width,5))
+        if self.models is not None:
+            self.draw_traffic(t, weather)
         if weather & 2:
             for x,y,speed,wind,phase in self.rain:
                 x = (x-t*wind+7*sin(t*1.7+phase))%320
@@ -100,4 +102,4 @@ class Overlook:
                 pg.draw.line(frame,'#9bafbf' if speed>205 else '#657692',
                              (x,y),(x-wind/24,y+speed/40))
         pg.transform.scale(frame,self.output.get_size(),self.output)
-        screen.blit(self.output,(560,0))
+        screen.blit(self.output,(screen.get_width()-self.output.get_width(),0))

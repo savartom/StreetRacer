@@ -1,6 +1,8 @@
 from scripts import video
 import pygame
 import sys
+from pathlib import Path
+from scripts.gui.overlook import Overlook
 from scripts.settings import WINDOW_SIZE
 from scripts.base_function import load_image, load_font
 
@@ -74,9 +76,14 @@ def start_screen():
     # Координаты размещения на экране указанного выше текста.
     coord_y_name = 100 / 600
     coord_y_label = 550 / 600
-    # Устанавливаем Гиф-изображение на задний фон.
-    GifInPygame(pygame.transform.scale(load_image('wallpaper.png'), (width * 7, height * 1.4)),
-                7, 1, 0, -height*0.3)
+    wallpaper = Path('data/local/images/gui/wallpaper.png')
+    if wallpaper.is_file():
+        sheet = pygame.image.load(wallpaper).convert_alpha()
+        GifInPygame(pygame.transform.scale(sheet, (width * 7, height * 1.4)),
+                    7, 1, 0, -height*0.3)
+    else:
+        panorama = Overlook(None, width=600)
+        coord_y_label = .84
     # Основной цикл.
     while True:
         # Обработка событий
@@ -90,8 +97,11 @@ def start_screen():
                 start_fon.empty()
                 return True
         # Отрисовываем задний фон.
-        start_fon.update()
-        start_fon.draw(screen)
+        if start_fon:
+            start_fon.update()
+            start_fon.draw(screen)
+        else:
+            panorama.draw(screen, 0)
         # Отрисовываем нужный текст.
         draw_text(name, coord_y_name, 90)
         draw_text(label, coord_y_label, 34)

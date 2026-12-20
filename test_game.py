@@ -536,16 +536,41 @@ class GameTests(unittest.TestCase):
             app.render()
         self.assertGreater(app.renderer.ghost_trail.layer.get_bounding_rect().height,3)
 
+    def test_music_sources(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from scripts.game.music import Mix
+        with TemporaryDirectory() as tmp:
+            local = Path(tmp)
+            (local/'invalid.mp3').write_bytes(b'broken')
+            mix = Mix(local)
+            mix.start()
+            self.assertFalse(mix.personal)
+            self.assertEqual(len(mix.songs),10)
+            (local/'tyres.wav').write_bytes(Path('data/audio/skid.wav').read_bytes())
+            mix.switch()
+            self.assertTrue(mix.personal)
+            self.assertEqual(mix.current[0].suffix,'.wav')
+            mix.switch()
+            self.assertFalse(mix.personal)
+            self.assertEqual(mix.current[0].suffix,'.ogg')
+            pg.mixer.music.unload()
+        empty = Mix(local,local)
+        empty.start()
+        self.assertIsNone(empty.current)
+
     def test_shuffle_and_impact_debounce(self):
-        from scripts.game.music import Mix, CUES
+        from scripts.game.music import Mix
         from scripts.game.effects import Effects
         mix=Mix()
+        mix._select(False)
+        self.assertEqual(len(mix.songs),10)
         played=[]
         with patch.object(pg.mixer.music,'load'),patch.object(pg.mixer.music,'play'):
-            for _ in range(len(CUES)):
+            for _ in range(len(mix.songs)+1):
                 mix.next()
                 played.append(mix.current)
-        self.assertEqual(len(set(played[:-1])),len(CUES)-1)
+        self.assertEqual(len(set(played[:-1])),len(mix.songs))
         self.assertNotEqual(played[-1],played[-2])
         effects=Effects()
         with patch('scripts.game.sound.cue') as cue:

@@ -106,6 +106,10 @@ def events():
     mix.update()
     batch = pg.event.get()
     for event in batch:
+        if event.type == pg.KEYDOWN and event.key == pg.K_F8:
+            mix.next()
+        elif event.type == pg.KEYDOWN and event.key == pg.K_F9:
+            mix.switch()
         if event.type in (pg.MOUSEBUTTONDOWN, pg.MOUSEBUTTONUP, pg.MOUSEMOTION):
             event.pos = logical(event.pos)
     return batch

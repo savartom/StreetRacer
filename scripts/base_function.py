@@ -15,9 +15,13 @@ def load_image(name):
 
 
 def load_font(name):
-    return str(Path('data/fonts') / name)
+    local = Path('data/local/fonts') / name
+    return str(local if local.is_file() else Path('data/fonts/PixelifySans[wght].ttf'))
 
 
 @lru_cache(maxsize=32)
 def need_font(size):
-    return pygame.font.Font(load_font('Minecraft Rus NEW.otf'), size)
+    path = load_font('Minecraft Rus NEW.otf')
+    if path.endswith('PixelifySans[wght].ttf'):
+        size = round(size*1.08)
+    return pygame.font.Font(path, size)
