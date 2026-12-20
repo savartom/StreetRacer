@@ -20,6 +20,22 @@ class GameTests(unittest.TestCase):
     def race(self, name='ford_f-150'):
         return App(self.cache, name, False)
 
+    def test_overlook_scroll_at_left_edge(self):
+        from scripts.gui.overlook import Overlook
+        for width in (320, 600):
+            scene = Overlook(None, width)
+            screen = pg.Surface((1200, 720))
+            for ms in range(0, 3500, 20):
+                with patch.object(pg.time, 'get_ticks', return_value=ms):
+                    scene.draw(screen, 0)
+                for speed, period, length, y, color in (
+                        (46, 96, 53, 274, '#61718a'), (14, 48, 9, 202, '#ffc27e')):
+                    phase = int(ms * .001 * speed)
+                    actual = [x for x in range(width)
+                              if scene.frame.get_at((x, y)) == pg.Color(color)]
+                    expected = [x for x in range(width) if (x + phase) % period < length]
+                    self.assertEqual(actual, expected, (width, ms, y))
+
     def test_all_cars_and_countdown(self):
         for name in CARS_ATTRIBUTES:
             app = self.race(name)

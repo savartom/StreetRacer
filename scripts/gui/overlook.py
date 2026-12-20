@@ -82,11 +82,16 @@ class Overlook:
         frame.blit(sky,(0,0))
         for y,color in [(201,'#8596ae'),(204,'#313e59'),(207,'#667792')]:
             frame.fill(color,(0,y,width,3))
-        for x in range(0,frame.get_width()+48,48):
-            frame.fill('#ffc27e',(x-int(t*14)%48,202,9,3))
-        # Road markings scroll past the mountain overlook.
-        for x in range(0, frame.get_width()+96, 96):
-            frame.fill('#61718a',(x-int(t*46)%96,274,53,4))
+        # Surface.fill clamps a negative x without shortening the visible stripe.
+        bounds = frame.get_rect()
+        for speed, period, length, y, height, color in (
+                (14, 48, 9, 202, 3, '#ffc27e'),
+                (46, 96, 53, 274, 4, '#61718a')):
+            offset = int(t * speed) % period
+            for x in range(-offset, width, period):
+                stripe = bounds.clip((x, y, length, height))
+                if stripe:
+                    frame.fill(color, stripe)
         frame.fill('#424f66',(0,339,width,5))
         if self.models is not None:
             self.draw_traffic(t, weather)
