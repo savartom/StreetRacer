@@ -58,11 +58,6 @@ class Overlook:
             return
         left = distance-width-20 if direction>0 else self.frame.get_width()+20-distance
         rect = image.get_rect(left=left, centery=306 if direction>0 else 240)
-        if weather & 1:
-            nose = rect.right if direction>0 else rect.left
-            pg.draw.polygon(self.frame,'#505364',[(nose,rect.centery),
-                            (nose+direction*19,rect.centery-3),
-                            (nose+direction*19,rect.centery+6)])
         self.frame.blit(image,rect)
 
     def draw(self, screen, weather):
