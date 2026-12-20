@@ -30,32 +30,33 @@ class Effects:
 
     def update(self, car, now):
         dirt = car.motion.surface != 'asphalt'
-        if car.velocity.length() < 65 or (not dirt and abs(car.motion.slip_angle) < 14):
+        wet = car.app.weather & 2
+        if car.velocity.length() < 65 or (not wet and not dirt and abs(car.motion.slip_angle) < 14):
             self.last = None
             return
         axle = car.pos + pg.Vector2(0, 21).rotate_rad(car.heading)
         if self.last and self.last[0].distance_to(axle) < 7:
             return
         side = pg.Vector2(11, 0).rotate_rad(car.heading)
-        if self.last and self.last[0].distance_to(axle) < 30:
+        if not wet and self.last and self.last[0].distance_to(axle) < 30:
             for sign in (-1, 1):
                 self.marks.append((self.last[0]+self.last[1]*sign, axle+side*sign))
         self.last = axle, side
-        self.puffs.append((axle + side * self.rng.choice((-1, 1)), now, '#ceb080' if dirt else '#d3d9db'))
+        self.puffs.append((axle + side * self.rng.choice((-1, 1)), now, '#adcada' if wet else '#ceb080' if dirt else '#d3d9db'))
 
     def draw(self, app, renderer):
         def project(p):
             rel = (p-app.camera.offset).rotate_rad(app.camera.angle)
             if rel.y < 140:
                 return renderer.projection.project(rel)[0]
-        if app.map_name == 'winter':
+        if not app.weather & 2 and app.map_name == 'winter':
             t = (app.countdown if app.state != "beginning" else 0) + app.time
             for x,y,speed,drift,phase in self.flakes:
                 size = 1+int(speed>50)+int(speed>83)
                 dx = drift*t + 13*sin(.84*t+phase)
                 renderer.target.fill('#f6fcff' if size>1 else '#cfdfed',
                                      ((x*renderer.projection.width/600+dx)%renderer.projection.width,(y+t*speed)%360,size,size))
-        elif not app.free and app.map_name != 'city':
+        elif not app.weather & 2 and not app.free and app.map_name != 'city':
             # Small leaves move across the verge, anchored in track coordinates.
             for i in range(28):
                 t = app.time + i*11

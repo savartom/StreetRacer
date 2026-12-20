@@ -28,6 +28,8 @@ class App:
     def __init__(self, client, cache, name_car, fps_counter, sound, map_name='green_forest', rival=None):
         self.map_name, _, self.mode = map_name.partition(':')
         map_name = self.map_name
+        self.weather = (rival.get('weather',0) if rival else
+                        settings['weather'] if self.mode in ('personal','overall') else 0)
         self.client = client
         if client:
             client.set_app(self)

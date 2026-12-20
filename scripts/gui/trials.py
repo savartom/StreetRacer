@@ -6,7 +6,7 @@ import pygame as pg
 from scripts import video
 from scripts.base_function import need_font
 from scripts.gui.garage import TRACKS, distance, sector_map, SECTORS
-from scripts.preferences import settings, save
+from scripts.preferences import settings, save, WEATHER
 from scripts.game.opponents import stamp
 from scripts.game import exchange as ex
 from scripts.game.effects import Effects
@@ -94,7 +94,7 @@ def export(data,driver):
 def results(app):
     ghost=app.opponent
     frames=ghost.frames
-    data=ex.run(app.map_name,app.player.name,frames)
+    data=ex.run(app.map_name,app.player.name,frames,weather=app.weather)
     times=ghost.sectors()
     ref=ghost.sectors(True)
     rows=[pg.Rect(54+i*276,576,260,62) for i in range(4)]
@@ -105,6 +105,7 @@ def results(app):
         screen.fill(NAVY)
         screen.blit(sector_map(app.map_name),(602,24))
         text('ФИНИШ',56,44,40,GOLD)
+        text(WEATHER[app.weather],320,57,22,MINT)
         text(TRACKS[app.map_name]+'   /   '+app.player.name.upper().replace('_',' '),56,109,23,MINT)
         text(stamp(frames),55,163,66)
         text(ghost.record if 'Рекорд' in ghost.record else 'Результат заезда',56,256,23,MINT)
@@ -175,11 +176,11 @@ def library(cache,play):
         offset=index//8*8
         if not items:
             text('Завершите заезд или импортируйте тень',600,330,24,MINT,True)
-        for j,(track,n,car,name,path,local) in enumerate(items[offset:offset+8]):
+        for j,(track,n,car,name,path,local,weather) in enumerate(items[offset:offset+8]):
             y=158+j*50
             active=index==offset+j
             screen.fill(GOLD if active else PANEL,(55,y,1090,45))
-            for x,value in [(70,TRACKS[track]),(385,car.upper().replace('_',' ')),
+            for x,value in [(70,TRACKS[track]),(289,WEATHER[weather]),(475,car.upper().replace('_',' ')),
                             (795,'Мой' if local else name),(992,elapsed(n-1))]:
                 text(value,x,y+12,18,NAVY if active else 'white')
         text(note or f'{index+1 if items else 0} / {len(items)}    Экспорт в data/local/exports',55,574,18,MINT)
@@ -233,7 +234,7 @@ def library(cache,play):
                 note=''
             if k not in (pg.K_RETURN,pg.K_e,pg.K_g):
                 continue
-            track,_,car,_,path,local=items[index]
+            track,_,car,_,path,local,_=items[index]
             try:
                 data=ex.load(path,local)
             except (OSError,ValueError,RecursionError):
@@ -246,7 +247,7 @@ def library(cache,play):
                 items=sorted(ex.catalog())
                 index=max(0,min(index,len(items)-1))
             else:
-                app=App(None,cache,car,False,0,track+':replay')
+                app=App(None,cache,car,False,0,track+':replay',data)
                 app.opponent=None
                 replay(app,data['frames'])
                 app.renderer.texture=None

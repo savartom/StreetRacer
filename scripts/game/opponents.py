@@ -8,8 +8,9 @@ from scripts.settings import CARS_ATTRIBUTES, TILE_SIZE, vec2
 SAVE = Path('data/local')
 
 
-def replay_key(track):
-    return {'winter':'winter_v2','haruna':'haruna_downhill'}.get(track,track)
+def replay_key(track, weather=0):
+    base = {'winter':'winter_v2','haruna':'haruna_downhill'}.get(track,track)
+    return base + ('','_night','_rain','_storm')[weather]
 
 
 def valid(frames):
@@ -37,9 +38,9 @@ def checkpoints(app, frames):
     return times
 
 
-def records(track, folder=SAVE):
+def records(track, folder=SAVE, weather=0):
     table = {}
-    paths = list(folder.glob(replay_key(track) + '-*.json'))
+    paths = list(folder.glob(replay_key(track,weather) + '-*.json'))
     if track == 'circuit':
         paths.append(folder / 'ring-v1.json')
     for path in paths:
@@ -67,8 +68,8 @@ class Ghost:
     def __init__(self, app, folder=SAVE, rival=None):
         name = app.player.name
         self.sprint = app.map_name in SPRINTS
-        self.path = folder / f'{replay_key(app.map_name)}-{name}.json'
-        table = records(app.map_name, folder)
+        self.path = folder / f'{replay_key(app.map_name,app.weather)}-{name}.json'
+        table = records(app.map_name, folder,app.weather)
         self.personal = table.get(name, [])
         self.leader = next(iter(table.values()), [])
         target = next(iter(table), name) if app.mode == 'overall' else name
@@ -129,7 +130,7 @@ class Ghost:
             if not self.personal or len(self.frames) < len(self.personal):
                 self.path.parent.mkdir(exist_ok=True, parents=True)
                 tmp = self.path.with_suffix('.tmp')
-                tmp.write_text(json.dumps(dict(car=p.name, frames=self.frames)))
+                tmp.write_text(json.dumps(dict(car=p.name, frames=self.frames, weather=app.weather)))
                 tmp.replace(self.path)
                 title = 'Рекорд трассы' if not self.leader or len(self.frames) < len(self.leader) else 'Рекорд авто'
                 self.record = title + '  ' + self.record

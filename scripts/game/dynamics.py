@@ -41,6 +41,9 @@ class Dynamics:
     def integrate(self, car, dt, throttle, steering, brake):
         spec, tune = car.spec, self.profile
         grip, drag, power = TERRAIN[self.surface]
+        if getattr(car.app,'weather',0) & 2:
+            grip *= .79
+            power *= .82 if throttle < 0 else .94
         forward = Vec(0, -1).rotate_rad(car.heading)
         speed = car.velocity.length()
         longitudinal = car.velocity.dot(forward)

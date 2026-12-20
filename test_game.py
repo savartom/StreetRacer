@@ -192,12 +192,51 @@ class GameTests(unittest.TestCase):
                 self.assertTrue(all(y>=h-24 for x,y in changed),name)
                 self.assertEqual(pg.mask.from_surface(off).count(),pg.mask.from_surface(on).count())
 
-    def test_ae86_rear(self):
-        image = self.cache.stacked_sprite_cache['toyota_ae86']['rotated_sprites'][0]
-        w,h = image.get_size()
-        for y in range(h-18,h):
-            for x in range(w//2):
-                self.assertEqual(image.get_at((x,y)),image.get_at((w-1-x,y)))
+    def test_symmetric_rears(self):
+        for name in CARS_ATTRIBUTES:
+            for view in ('rotated_sprites','braking'):
+                image = self.cache.stacked_sprite_cache[name][view][0]
+                w,h = image.get_size()
+                for y in range(h-18,h):
+                    for x in range(w//2):
+                        self.assertEqual(image.get_at((x,y)),image.get_at((w-1-x,y)),name)
+
+    def test_conditions(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from scripts.game import exchange
+        from scripts.game.opponents import Ghost, records
+        app = App(None,self.cache,'toyota_ae86',False,0,'pass')
+        app.number_of_laps=2
+        with TemporaryDirectory() as d:
+            folder=Path(d)
+            for w in range(4):
+                app.weather=w
+                ghost=Ghost(app,folder)
+                self.assertFalse(ghost.personal)
+                ghost.step(app,1/120)
+                self.assertEqual(records('pass',folder,w)[app.player.name],ghost.frames)
+                data=exchange.run('pass',app.player.name,ghost.frames,weather=w)
+                if not w:
+                    data.pop('weather')
+                self.assertEqual(exchange.load(exchange.store(data,folder))['weather'],w)
+                app.render()
+            self.assertEqual(len(list(folder.glob('*.json'))),4)
+            data['weather']=1
+            with self.assertRaises(ValueError):
+                exchange.load(exchange.store(data,folder))
+
+    def test_wet_braking(self):
+        app = App(None,self.cache,'toyota_ae86',False,0,'pass')
+        c = app.player
+        speed = []
+        for app.weather in range(4):
+            c.velocity.update(0,400)
+            c.motion.integrate(c,1/120,-1,0,False)
+            speed.append(c.velocity.length())
+        self.assertEqual(speed[0],speed[1])
+        self.assertLess(speed[0],speed[2])
+        self.assertEqual(speed[2],speed[3])
 
     def test_iroha(self):
         from scripts.gui.garage import distance

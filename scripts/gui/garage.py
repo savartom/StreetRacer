@@ -1,7 +1,7 @@
 from scripts import video
 import pygame as pg
 from scripts.game.paint import PAINTS
-from scripts.preferences import settings, save
+from scripts.preferences import settings, save, WEATHER
 from scripts.game.sound import cue
 from scripts.settings import CARS_ATTRIBUTES
 from scripts.base_function import need_font
@@ -99,7 +99,7 @@ def garage(cache, selected, play):
         route = 'haruna'
     route = route if route in TRACKS else 'pass'
     mode = mode if mode in MODES else 'personal'
-    table = records(route)
+    table = records(route,weather=settings['weather'])
     maps = {key: route_image(cache,key) for key in TRACKS}
     preview = pg.Surface((300,300))
     model = Platform(preview, cache, selected)
@@ -157,6 +157,8 @@ def garage(cache, selected, play):
             color=GOLD if i==0 else ICE if name==selected else 'white'
             text(f'{i+1}   '+name.replace('_',' ').upper(),635,y,18,color)
             text(stamp(frames),1050,y,18,color)
+        weather_box = screen.fill('#26405a',(55,612,525,38))
+        text('V    /    '+WEATHER[settings['weather']],*weather_box.center,20,ICE,True)
         text('Tab   поле       A / D   выбор       Esc   меню',55,663,18)
         video.present()
         for event in video.events():
@@ -164,12 +166,19 @@ def garage(cache, selected, play):
                 raise SystemExit
             key = event.key if event.type==pg.KEYDOWN else None
             if event.type==pg.MOUSEBUTTONDOWN and event.button==1:
+                if weather_box.collidepoint(event.pos):
+                    key=pg.K_v
                 if start.collidepoint(event.pos):
                     key=pg.K_RETURN
                 for i,r in enumerate(rows):
                     if r.collidepoint(event.pos):
                         focus=i
                         key=pg.K_LEFT if event.pos[0]<r.centerx else pg.K_RIGHT
+            if key == pg.K_v:
+                settings['weather']=(settings['weather']+1)%len(WEATHER)
+                table=records(route,weather=settings['weather'])
+                save()
+                cue('click',.3)
             if key == pg.K_c or (event.type==pg.MOUSEBUTTONDOWN and pg.Rect(961,341,209,34).collidepoint(event.pos)):
                 settings['paint']=(settings['paint']+1)%len(PAINTS)
                 save()
@@ -182,7 +191,7 @@ def garage(cache, selected, play):
                 SAVE.mkdir(parents=True,exist_ok=True)
                 path.write_text(route+':'+mode)
                 if play(None,cache,selected,route+':'+mode)=='garage':
-                    table=records(route)
+                    table=records(route,weather=settings['weather'])
                     break
                 return selected
             if key in (pg.K_LEFT,pg.K_RIGHT,pg.K_a,pg.K_d):
@@ -193,7 +202,7 @@ def garage(cache, selected, play):
                     return names[(names.index(value)+step)%len(names)]
                 if focus==0:
                     route=cycle(TRACKS,route)
-                    table=records(route)
+                    table=records(route,weather=settings['weather'])
                 elif focus==1:
                     mode=cycle(MODES,mode)
                 elif focus==2:

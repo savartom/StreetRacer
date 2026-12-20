@@ -11,8 +11,8 @@ OUT = SAVE/'exports'
 INBOX = SAVE/'guests'
 
 
-def run(track, car, frames, driver='Игрок'):
-    return dict(version=1, track=track, layout=replay_key(track), driver=driver,
+def run(track, car, frames, driver='Игрок', weather=0):
+    return dict(version=1, track=track, weather=weather, layout=replay_key(track,weather), driver=driver,
                 car=car, frames=frames)
 
 
@@ -25,17 +25,20 @@ def load(path, local=None):
     car,frames=data.get('car'),data.get('frames')
     if not isinstance(car,str) or car not in CARS_ATTRIBUTES or not valid(frames):
         raise ValueError
+    weather=data.get('weather',0)
+    if type(weather)!=int or not 0<=weather<4:
+        raise ValueError
     if local:
-        return run(local,car,frames)
+        return run(local,car,frames,weather=weather)
     track=data.get('track')
     driver=data.get('driver')
-    if (track not in TRACKS or data.get('version')!=1 or data.get('layout')!=replay_key(track)
+    if (track not in TRACKS or data.get('version')!=1 or data.get('layout')!=replay_key(track,weather)
             or not isinstance(driver,str) or not driver.isprintable() or not 1<=len(driver)<=14):
         raise ValueError
     w,h=ROUTES[track].dimensions
     if any(not (0<=f[0]<w and 0<=f[1]<h and 0<=f[2]<=360) for f in frames):
         raise ValueError
-    return run(track,car,frames,driver)
+    return run(track,car,frames,driver,weather)
 
 
 def store(data,folder):
@@ -48,12 +51,13 @@ def store(data,folder):
 def catalog():
     rows=[]
     for track in TRACKS:
-        for path in SAVE.glob(replay_key(track)+'-*.json'):
-            rows.append((path,track))
+        for weather in range(4):
+            for path in SAVE.glob(replay_key(track,weather)+'-*.json'):
+                rows.append((path,track))
     rows.extend((path,None) for path in INBOX.glob('*.srghost'))
     for path,local in rows:
         try:
             data=load(path,local)
-            yield (data['track'],len(data['frames']),data['car'],data['driver'],path,local)
+            yield (data['track'],len(data['frames']),data['car'],data['driver'],path,local,data['weather'])
         except (ValueError,OSError,RecursionError):
             continue

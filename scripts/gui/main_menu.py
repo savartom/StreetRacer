@@ -183,9 +183,11 @@ def lobby(client, cache, name_car):
 
 # Главное меню.
 def main_menu(cache, name_car):
+    from scripts.gui.overlook import Overlook
+    backdrop = Overlook()
     global SOUND, FPS_COUNTER
     font = need_font(31)
-    title = need_font(71)
+    title = need_font(55)
     sub = need_font(20)
     buttons = [pygame.Rect(85,242+i*90,465,70) for i in range(4)]
     preview = pygame.Surface((300,300))
@@ -194,15 +196,15 @@ def main_menu(cache, name_car):
     error = None
     while True:
         screen.fill('#111b2c')
-        for row in range(13):
-            for col in range(12):
-                if (row+col)%2:
-                    screen.fill('#233550',(560+col*72-row*16, row*72,72,72))
+        backdrop.draw(screen,settings['weather'])
         for i in range(16):
             screen.fill('#86eedb',(86+i*24,72,12,10))
         screen.blit(title.render('STREET RACER', True, 'white'),(80,108))
         model.run()
-        screen.blit(pygame.transform.scale(preview,(420,420)),(648,144))
+        car_view = pygame.transform.scale(preview,(350,203))
+        shadow = pygame.mask.from_surface(car_view).to_surface(setcolor='#1c2a42',unsetcolor=None)
+        screen.blit(shadow,(691,360))
+        screen.blit(car_view,(687,345))
         car=sub.render(name_car.replace('_',' ').upper(),True,'#86eedb')
         screen.blit(car,car.get_rect(center=(862,604)))
         for i,(rect,label) in enumerate(zip(buttons,('В гараж','Повторы','Настройки','Выход'))):

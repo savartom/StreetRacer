@@ -9,6 +9,7 @@ import pygame
 from scripts.settings import TILE_SIZE, WINDOW_SIZE, CARS_ATTRIBUTES
 from scripts.game.decor import decorate
 from scripts.game.paint import finish
+from scripts.game.weather import Lighting
 from scripts.game.accelerator import road, scenery
 
 
@@ -248,6 +249,10 @@ class Renderer:
                 shadow.set_alpha(90)
                 self.target.blit(shadow, rect.move(4, 6))
             self.target.blit(image, rect)
+        if app.weather:
+            if not hasattr(self,'lighting') or self.lighting.mask.get_width()!=width:
+                self.lighting = Lighting(width)
+            self.lighting.apply(self.target,app,self.projection)
         if video.viewport.size == video.SIZE and width == 600:
             pygame.transform.scale(self.target,video.SIZE,app.screen)
             app.labels.draw()
