@@ -40,8 +40,10 @@ class Overlook:
             self.last_car = self.rng.choice(names)
             direction = self.rng.choice((-1, 1))
             near = direction > 0
-            views = self.models[self.last_car]['preview']
-            image = pg.transform.scale_by(views[270 if near else 90], 1.24 if near else 1).convert_alpha()
+            side = self.models[self.last_car]['side']
+            image = pg.transform.scale_by(side, 1.35 if near else 1.1)
+            if not near:
+                image = pg.transform.flip(image, True, False)
             if weather & 1:
                 image.fill((145,164,203), special_flags=pg.BLEND_RGB_MULT)
             if weather & 4:
@@ -58,7 +60,6 @@ class Overlook:
             return
         left = distance-width-20 if direction>0 else self.frame.get_width()+20-distance
         rect = image.get_rect(left=left, centery=306 if direction>0 else 240)
-        pg.draw.ellipse(self.frame,'#0c1424',rect.move(0,5))
         if weather & 1:
             nose = rect.right if direction>0 else rect.left
             pg.draw.polygon(self.frame,'#505364',[(nose,rect.centery),
@@ -87,10 +88,10 @@ class Overlook:
         frame.blit(sky,(0,0))
         for y,color in [(201,'#8596ae'),(204,'#313e59'),(207,'#667792')]:
             frame.fill(color,(0,y,320,3))
-        for x in range(-48,350,48):
+        for x in range(0,frame.get_width()+48,48):
             frame.fill('#ffc27e',(x-int(t*14)%48,202,9,3))
         # Road markings scroll past the mountain overlook.
-        for x in range(-96, 352, 96):
+        for x in range(0, frame.get_width()+96, 96):
             frame.fill('#61718a',(x-int(t*46)%96,274,53,4))
         frame.fill('#424f66',(0,339,320,5))
         self.draw_traffic(t, weather)

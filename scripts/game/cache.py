@@ -76,6 +76,21 @@ def stack(layers, zoom, angle, *, preview=False, body_height=None):
 BODY_SIZE = {name:spec.size for name,spec in FLEET.items()}
 
 
+def side_profile(layers, scale, rise):
+    # One visible voxel per row of each slice, without looking down on the roof.
+    width, length = layers[0].get_size()
+    image = pygame.Surface((length,len(layers)), pygame.SRCALPHA)
+    for z,layer in enumerate(layers):
+        key = layer.get_colorkey()
+        for y in range(length):
+            for x in range(width):
+                colour = layer.get_at((x,y))
+                if colour != key:
+                    image.set_at((y,len(layers)-1-z),colour)
+                    break
+    return pygame.transform.scale(image,(length*scale,rise))
+
+
 def wheels(layer,name,z):
     # Five-voxel tyres, like the stock Skyline, with an inset three-voxel rim.
     if z>4:
@@ -172,6 +187,8 @@ class Cache:
                                 continue
                             for edge_x in (x,w-1-x):
                                 r,g,b,_ = centered.get_at((edge_x,y))
+                                if name=='honda_civic_eg6' and z==4 and (r,g,b)==(153,27,51):
+                                    r,g,b = 227,39,51
                                 if z>=7 and y>=h-3 and x<2:
                                     shade = (240,230,140)
                                 else:
@@ -191,6 +208,7 @@ class Cache:
         model = self.stacked_sprite_cache[name] = {'footprint': footprint}
         if lit:
             rise = round(FLEET[name].height*scale/125)
+            model['side'] = side_profile(layers,scale,rise)
             # Rotate at display resolution so narrow details survive diagonal views.
             layers = [pygame.transform.scale_by(layer,scale) for layer in layers]
             lit = [pygame.transform.scale_by(layer,scale) for layer in lit]

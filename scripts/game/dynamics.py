@@ -13,6 +13,8 @@ class Handling:
     recovery: float   # duration of the grip transition after release
     slip: float       # yaw gain during a slide
     bounce: float
+    slide_drag: float = 1.0
+    slide_yaw: float = .33
 
 
 PROFILES = {
@@ -22,7 +24,7 @@ PROFILES = {
     'honda_civic_eg6': Handling('FWD', 13, 16, .69, .19, .12),
     'mazda_rx-7': Handling('RWD', 11, 9.0, 1.18, .38, .13),
     'mitsubishi_evo_iii': Handling('AWD', 12, 19, .62, .15, .12),
-    'toyota_ae86': Handling('RWD', 10, 9.5, 1.15, .37, .13),
+    'toyota_ae86': Handling('RWD', 10, 9.2, 1.15, .43, .13, slide_drag=.76, slide_yaw=.45),
     'ford_f-150': Handling('RWD', 6, 9, 1.0, .30, .11),
     'toyota_land_cruiser': Handling('AWD', 7, 14, .65, .12, .10),
     'hyundai_creta': Handling('FWD', 10, 15, .55, .08, .14),
@@ -63,12 +65,13 @@ class Dynamics:
         if speed < 35:
             self.slide = 0.
         drift = self.slide
+        loss = 1 - drift * (1 - tune.slide_drag)
         turn = steering * direction * min(1., speed / 105)
         target = turn * spec['step_rotation_angle'] * 1000 * (1 + drift * tune.slip)
         if slope:
             mass, force, brakes, lateral = TUNE[car.name]
             # Limit yaw by lateral acceleration. Handbrake assists rotation at turn-in.
-            limit = 16*9.81*lateral*(1+.33*drift)/max(1,speed)
+            limit = 16*9.81*lateral*(1+tune.slide_yaw*drift)/max(1,speed)
             target = max(-limit,min(limit,target))
         if tune.drive == 'FWD':
             # The front tyres share traction between propulsion and steering.
@@ -103,7 +106,7 @@ class Dynamics:
             decel = resistance(speed/16,mass)*drag
             if braking:
                 decel += brakes*9.81*grip
-            decel += 3.2*brake + (speed/16)*(.12*abs(math.sin(error)) if speed else 0)
+            decel += loss * (3.2*brake + (speed/16)*(.12*abs(math.sin(error)) if speed else 0))
             if speed:
                 car.velocity *= max(0,1-dt*16*decel/speed)
             nominal = spec['max_speed']*SPEED_UNIT
@@ -125,9 +128,9 @@ class Dynamics:
                 car.velocity.scale_to_length(cap)
             return
         friction = spec['slowdown'] * 1000 * SPEED_UNIT * drag
-        friction += speed * (.18 * abs(math.sin(math.radians(self.slip_angle))) + .14 * (drag - 1))
+        friction += speed * (.18 * loss * abs(math.sin(math.radians(self.slip_angle))) + .14 * (drag - 1))
         if brake:
-            friction += 95
+            friction += 95 * loss
         if speed:
             car.velocity *= max(0., 1 - dt * friction / speed)
         thrust = spec['gas'] if throttle > 0 else spec['brake']

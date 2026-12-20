@@ -54,6 +54,29 @@ class GameTests(unittest.TestCase):
                     self.assertEqual(model['rotated_sprites'][angle].get_size(),
                                      model['braking'][angle].get_size())
 
+    def test_selected_rival(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from scripts.gui import garage as g
+        from scripts.game import exchange
+        frames = [[100,100,180,False]] * 121
+        with TemporaryDirectory() as folder, patch.object(g,'SAVE',Path(folder)), \
+                patch.object(exchange,'INBOX',Path(folder)), patch.dict(g.settings,weather=0), \
+                patch.object(g,'records',return_value={'mazda_rx-7':frames}):
+            exchange.store(exchange.run('pass','honda_s2000',frames,'Alex'),Path(folder))
+            exchange.store(exchange.run('pass','toyota_ae86',frames,'Rain',2),Path(folder))
+            self.assertEqual(len(g.rivals('pass',0,{})),1)
+            for event, expected in [(pg.event.Event(pg.MOUSEBUTTONDOWN,button=1,pos=(680,512)), 'mazda_rx-7'),
+                                    (pg.event.Event(pg.KEYDOWN,key=pg.K_g), 'honda_s2000')]:
+                events = [[event],[pg.event.Event(pg.KEYDOWN,key=pg.K_RETURN)]]
+                with patch.object(g.video,'events',side_effect=events), patch.object(g,'cue'), patch('scripts.gui.main_menu.play') as play:
+                    play.return_value = None
+                    g.garage(self.cache,'toyota_ae86',play)
+                    _,cache,car,route,data = play.call_args.args
+                    self.assertEqual((car,route,data['car']),('toyota_ae86','pass:guest',expected))
+                    app = App(None,cache,car,False,0,route,data)
+                    self.assertEqual(app.opponent.car.name,expected)
+
     def test_menu_traffic(self):
         from scripts.gui.overlook import Overlook
         scene = Overlook(self.cache)

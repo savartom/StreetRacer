@@ -1,5 +1,6 @@
 from scripts import video
 import pygame as pg
+from scripts.game import exchange
 from scripts.game.paint import PAINTS
 from scripts.preferences import settings, save, WEATHER
 from scripts.game.sound import cue, ambience
@@ -49,6 +50,19 @@ def sector_map(route, height=132, width=540):
     return img
 
 
+def rivals(route, weather, table):
+    choices = {car: exchange.run(route, car, frames, 'Мой', weather)
+               for car, frames in table.items()}
+    for path in sorted(exchange.INBOX.glob('*.srghost')):
+        try:
+            run = exchange.load(path)
+        except (ValueError, OSError, RecursionError):
+            continue
+        if run['track'] == route and run['weather'] == weather:
+            choices[path.name] = run
+    return choices
+
+
 def garage(cache, selected, play):
     screen = video.screen
     clock = pg.time.Clock()
@@ -64,8 +78,14 @@ def garage(cache, selected, play):
     if route in ('meadow','amber'):
         route = 'haruna'
     route = route if route in ROUTE_LABELS else 'pass'
-    mode = mode if mode in MODES else 'personal'
-    table = records(route,weather=settings['weather'])
+    def refresh(mode):
+        table = records(route,weather=settings['weather'])
+        choices = rivals(route,settings['weather'],table)
+        if mode not in MODES and mode not in choices:
+            mode = 'personal'
+        return table, choices, mode
+
+    table, choices, mode = refresh(mode)
     preview = pg.Surface((300,300))
     model = Platform(preview, cache, selected)
     focus = 0
@@ -89,15 +109,20 @@ def garage(cache, selected, play):
         text(badge,475,109,24,'#111b2c',True)
         direction = ('Подъём' if reverse else 'Спуск') if mountain else (
             ('Обратно' if reverse else 'Вперёд') if base=='winter' else 'Один круг')
-        labels = (TRACKS[base], MODES[mode], selected.replace('_',' ').upper(),direction,
+        rival = choices.get(mode)
+        label = 'Тень  '+rival['car'].replace('_',' ').upper() if rival else MODES[mode]
+        labels = (TRACKS[base], label, selected.replace('_',' ').upper(),direction,
                   'Ночь' if settings['weather']&1 else 'День',('Ясно','Дождь','Туман')[settings['weather']//2])
         for i, rect in enumerate(rows):
             fixed = i==3 and base=='pass'
             pg.draw.rect(screen,'#26405a' if focus==i else '#1c2a42',rect)
             if i==focus:
                 screen.fill(accent,(rect.x,rect.y,6,rect.h))
-            text(('ТРАССА','РЕЖИМ','АВТО','НАПРАВЛЕНИЕ','СВЕТ','ПОГОДА')[i],rect.centerx,rect.y+16,18,accent,True)
-            text(labels[i],rect.centerx,rect.y+45,24,'white',True)
+            title = ('ТРАССА','РЕЖИМ','АВТО','НАПРАВЛЕНИЕ','СВЕТ','ПОГОДА')[i]
+            if i==1 and rival:
+                title = rival['driver']+'   '+stamp(rival['frames'])
+            text(title,rect.centerx,rect.y+16,18,accent,True)
+            text(labels[i],rect.centerx,rect.y+45,20 if i==1 and rival else 24,'white',True)
             if not fixed:
                 for x,s in [(rect.x+24,'<'),(rect.right-24,'>')]:
                     text(s,x,rect.centery,24,GOLD,True)
@@ -126,23 +151,26 @@ def garage(cache, selected, play):
                 text(title,x+12,417,18,color)
         else:
             screen.blit(sector_map(route,154,192),(627,303))
-            text(TRACKS[route],844,341,21,ICE)
+            text(TRACKS[base],844,341,21,ICE)
             text(length,844,386,21,GOLD)
         text('РЕКОРДЫ ТРАССЫ',635,477,20,ICE)
         if not table:
             text('Нет записей',635,519,21)
         entries = list(table.items())
-        rank = list(table).index(selected) if selected in table else 0
+        anchor = mode if mode in table else selected
+        rank = list(table).index(anchor) if anchor in table else 0
         start_row = max(0,min(rank-4,len(entries)-9))
         if len(entries)>9:
             text(f'{start_row+1}–{start_row+9} / {len(entries)}',987,477,18,GOLD)
         for i,(name,frames) in enumerate(entries[start_row:start_row+9]):
             y=505+i*21
+            if name==mode:
+                screen.fill('#31516b',(627,y,540,21))
             color=GOLD if start_row+i==0 else ICE if name==selected else 'white'
             text(f'{start_row+i+1}   '+name.replace('_',' ').upper(),635,y,18,color)
             text(stamp(frames),1050,y,18,color)
         text('Tab   поле     A / D   выбор     V   условия',55,638,18)
-        text('Esc   меню',55,668,18,ICE)
+        text('Esc   меню     '+('G   выбрать тень' if choices else 'Нет теней для этих условий'),55,668,18,ICE)
         video.present()
         for event in video.events():
             if event.type==pg.QUIT:
@@ -151,15 +179,25 @@ def garage(cache, selected, play):
             reverse = route != base
             key = event.key if event.type==pg.KEYDOWN else None
             if event.type==pg.MOUSEBUTTONDOWN and event.button==1:
+                if pg.Rect(627,505,540,21*min(len(entries),9)).collidepoint(event.pos):
+                    mode = entries[start_row+(event.pos[1]-505)//21][0]
+                    focus = 1
+                    cue('click',.3)
+                    break
                 if start.collidepoint(event.pos):
                     key=pg.K_RETURN
                 for i,r in enumerate(rows):
                     if r.collidepoint(event.pos):
                         focus=i
                         key=pg.K_LEFT if event.pos[0]<r.centerx else pg.K_RIGHT
+            if key == pg.K_g and choices:
+                keys = list(choices)
+                mode = keys[(keys.index(mode)+1)%len(keys)] if mode in choices else keys[0]
+                focus = 1
+                cue('click',.3)
             if key == pg.K_v:
                 settings['weather']=(settings['weather']+1)%len(WEATHER)
-                table=records(route,weather=settings['weather'])
+                table, choices, mode = refresh(mode)
                 save()
                 cue('click',.3)
             if key == pg.K_c or (event.type==pg.MOUSEBUTTONDOWN and pg.Rect(841,255,318,38).collidepoint(event.pos)):
@@ -175,8 +213,9 @@ def garage(cache, selected, play):
             if key in (pg.K_RETURN,pg.K_SPACE):
                 SAVE.mkdir(parents=True,exist_ok=True)
                 path.write_text(route+':'+mode)
-                if play(None,cache,selected,route+':'+mode)=='garage':
-                    table=records(route,weather=settings['weather'])
+                args = (route+':guest',choices[mode]) if mode in choices else (route+':'+mode,)
+                if play(None,cache,selected,*args)=='garage':
+                    table, choices, mode = refresh(mode)
                     break
                 return selected
             if key in (pg.K_LEFT,pg.K_RIGHT,pg.K_a,pg.K_d):
@@ -189,9 +228,9 @@ def garage(cache, selected, play):
                     route=cycle(TRACKS,base)
                     if reverse and route in REVERSE:
                         route=REVERSE[route]
-                    table=records(route,weather=settings['weather'])
+                    table, choices, mode = refresh(mode)
                 elif focus==1:
-                    mode=cycle(MODES,mode)
+                    mode=cycle([*MODES,*choices],mode)
                 elif focus==2:
                     selected=cycle(CARS_ATTRIBUTES,selected)
                     settings['car']=selected
@@ -199,12 +238,12 @@ def garage(cache, selected, play):
                     model=Platform(preview,cache,selected)
                 elif focus==3 and base in REVERSE:
                     route=base if reverse else REVERSE[base]
-                    table=records(route,weather=settings['weather'])
+                    table, choices, mode = refresh(mode)
                 elif focus in (4,5):
                     if focus==4:
                         settings['weather'] ^= 1
                     else:
                         settings['weather'] = (settings['weather']+2*step)%len(WEATHER)
-                    table=records(route,weather=settings['weather'])
+                    table, choices, mode = refresh(mode)
                     save()
         clock.tick(60)
