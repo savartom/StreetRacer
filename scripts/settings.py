@@ -38,6 +38,8 @@ BG_COLOR = '#729809'
 NUMBER_ANGLES = 360
 
 CARS_ATTRIBUTES = {
+    'honda_civic_eg6': dict(max_speed=3.54, reverse_speed=1.4, gas=.00172, brake=.00265,
+                            slowdown=.00016, step_rotation_angle=.0026),
     'mazda_rx-7': dict(max_speed=3.72, reverse_speed=1.5, gas=.00175, brake=.0027, slowdown=.00018, step_rotation_angle=.00245),
     'mitsubishi_evo_iii': dict(max_speed=3.65, reverse_speed=1.6, gas=.0018, brake=.0028, slowdown=.00019, step_rotation_angle=.00235),
     'toyota_ae86': dict(max_speed=3.52, reverse_speed=1.4, gas=.00175,
@@ -111,6 +113,10 @@ STACKED_SPRITE_ATTRIBUTES = {
                   scale=scale, y_offset=-n*scale//2, mask_layer=0)
        for kind,n,scale in [('pine',40,4),('tent',24,4),('rock',10,3),
                             ('flag',22,4),('tire',8,3),('cone',12,3)]},
+    'sakura': dict(path='data/images/objects/sakura.png', number_layers=33,
+                   scale=4,y_offset=-66,mask_layer=0),
+    'honda_civic_eg6': dict(path='data/images/cars/honda_civic_eg6.png', number_layers=11,
+                            scale=2,y_offset=0,mask_layer=5,color='#ef3346'),
     'toyota_ae86': dict(path='data/images/cars/toyota_ae86.png', number_layers=12,
                         scale=2, y_offset=0, mask_layer=4, color='#f7f3e5'),
     'dodge_challenger': {

@@ -6,6 +6,7 @@ from functools import lru_cache
 
 # mass (kg), effective wheel force (N), braking g, lateral g (arcade assistance)
 TUNE = {
+    'honda_civic_eg6': (1050, 5460, 1.14, 1.86),
     'toyota_ae86': (960, 4920, 1.16, 1.95),
     'mazda_rx-7': (1260, 6870, 1.12, 1.80),
     'mitsubishi_evo_iii': (1290, 7160, 1.13, 1.76),
@@ -36,7 +37,8 @@ def stats(name):
 
 
 class Descent:
-    def __init__(self, points, course):
+    def __init__(self, points, course, summit=1200, drop=550):
+        self.summit, self.drop = summit, drop
         self.cells = {}
         self.all_points = []
         distance = 0.
@@ -56,7 +58,7 @@ class Descent:
         self.start = start
         self.length = (end-start)/16
         self.tangent = V(0,1)
-        self.elevation = 1200.
+        self.elevation = self.summit
         self.grade = 0.
 
     def locate(self, pos):
@@ -68,8 +70,8 @@ class Descent:
         nearest = min(candidates,key=separation,default=None)
         p,s,self.tangent = nearest or min(self.all_points,key=separation)
         metres = (s-self.start+(pos-p).dot(self.tangent))/16
-        self.grade = 550/self.length
-        self.elevation = 1200 - metres*self.grade
+        self.grade = self.drop/self.length
+        self.elevation = self.summit - metres*self.grade
         # Integrate the same smooth grade used by the tyres and camera.
         for cycles,amp in ((4,.029),(13,.027),(31,.023),(57,.016)):
             k = 2*pi*cycles/self.length

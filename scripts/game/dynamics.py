@@ -16,6 +16,7 @@ class Handling:
 
 
 PROFILES = {
+    'honda_civic_eg6': Handling('FWD', 13, 16, .69, .19, .12),
     'mazda_rx-7': Handling('RWD', 11, 9.0, 1.18, .38, .13),
     'mitsubishi_evo_iii': Handling('AWD', 12, 19, .62, .15, .12),
     'toyota_ae86': Handling('RWD', 10, 9.5, 1.15, .37, .13),
@@ -61,7 +62,9 @@ class Dynamics:
             limit = 16*9.81*lateral*(1+.33*drift)/max(1,speed)
             target = max(-limit,min(limit,target))
         if tune.drive == 'FWD':
-            target *= 1 - .23 * min(speed / 500, 1)
+            # The front tyres share traction between propulsion and steering.
+            understeer = (.21 if throttle > 0 else .07) if car.name=='honda_civic_eg6' else .23
+            target *= 1 - understeer * min(speed / 500, 1)
         self.yaw += (target * math.sqrt(grip) - self.yaw) * (1 - math.exp(-tune.front * dt))
         angle = car.heading + self.yaw * dt
         car.rot = -math.degrees(angle)

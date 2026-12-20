@@ -13,7 +13,9 @@ def tint(image, name, index):
     painted = image.copy()
     rgb = pygame.surfarray.pixels3d(painted)
     r,g,b = rgb.transpose(2,0,1).astype(float)
-    if name == 'mazda_rx-7':
+    if name == 'honda_civic_eg6':
+        mask=(r>130)&(g<100)&(b<105)
+    elif name == 'mazda_rx-7':
         mask=(r>150)&(g>65)&(b<120)
     elif name in ('toyota_ae86','toyota_land_cruiser','nissan_skyline_r34'):
         mask=(np.maximum(r,b)-np.minimum(r,b)<42)&(g>103)
