@@ -24,15 +24,17 @@ def memory():
     return '/'.join(str(round(counters[i]/1048576)) for i in (2,1))
 
 
-def measure(cache, route, frames, full):
+def measure(cache, route, frames, full, scratch):
     import pygame as pg
     from scripts.game.application import App
     start = clock()
     app = App(cache, 'toyota_ae86', False, route+':solo')
+    # Never publish a synthetic lap to the driver's standings.
+    app.opponent.path = scratch / 'benchmark.json'
     app.render()
     print(f'{route} first frame {clock()-start:.3f}s',flush=True)
     app.state = 'running'
-    app.time = 10
+    app.ticks = 1200
     path = list(app.scene.course.samples())
     keys = defaultdict(int)
     for tilt in (70,100):
@@ -74,21 +76,24 @@ def main():
     if args.python:
         os.environ['STREETRACER_PYTHON'] = '1'
     start = clock()
-    import main as game
     from scripts.game.accelerator import road
     from scripts.preferences import settings
-    from scripts import video
     settings.update(fullscreen=False,detail=True,paint=0,weather=0)
-    video.set_mode(False)
+    import main as game
     cache = game.Cache()
     game.start_music()
+    import pygame as pg
+    print(f'canvas {pg.display.get_surface().get_size()}')
     print(f'init {clock()-start:.3f}s native={bool(road)}')
     print('route tilt weather median_ms p95_ms mean_fps working/peak_MiB')
-    for _ in range(args.repeat):
-        for route in args.routes or (ROUTES if args.full else ROUTES[:4]):
-            measure(cache,route,args.frames,args.full)
-            gc.collect()
-            print(f'after GC {memory()} cache {cache.pool.used/1048576:.1f} MiB',flush=True)
+    from tempfile import TemporaryDirectory
+    from pathlib import Path
+    with TemporaryDirectory() as folder:
+        for _ in range(args.repeat):
+            for route in args.routes or (ROUTES if args.full else ROUTES[:4]):
+                measure(cache,route,args.frames,args.full,Path(folder))
+                gc.collect()
+                print(f'after GC {memory()} cache {cache.pool.used/1048576:.1f} MiB',flush=True)
 
 
 if __name__ == '__main__':

@@ -20,6 +20,8 @@ class Projection:
     def __init__(self, value=70, width=600):
         self.grade = 0.
         self.width = width
+        self.depths = np.linspace(220,-4500,1100)
+        self.row_offsets = np.arange(386)-265
         self.set(value)
 
     def set(self, value):
@@ -45,12 +47,12 @@ class Projection:
         forward = pygame.Vector2(0,-1).rotate_rad(-app.camera.angle)
         self.grade = slope.grade*slope.tangent.dot(forward)*self.value/100
         # The profile flattens in the distance to keep the horizon in view.
-        d = np.linspace(220,-4500,1100)
+        d = self.depths
         z = self.grade*d/(1+np.abs(d)/1500)
         q = 1-self.k*(d*self.pitch+.87*z)
         rows = (d*self.pitch-.65*z)/q
-        depth = np.interp(np.arange(386)-265,rows[::-1],d[::-1])
-        self.table = np.column_stack((np.interp(np.arange(386)-265,rows[::-1],q[::-1]),depth))
+        depth = np.interp(self.row_offsets,rows[::-1],d[::-1])
+        self.table = np.column_stack((np.interp(self.row_offsets,rows[::-1],q[::-1]),depth))
 
     def project(self, delta):
         depth = delta.y * self.pitch
@@ -181,6 +183,7 @@ class Renderer:
         self.target = pygame.Surface(WINDOW_SIZE)
         self.projection = Projection()
         self.texture = None
+        self.shadow_key = None
         self.trail = BrakeTrail()
         self.ghost_trail = BrakeTrail()
 
@@ -213,14 +216,24 @@ class Renderer:
         camera = app.camera
         p = self.projection
         extent = 1/(1-265*p.k)
+        cosine, sine = math.cos(camera.angle), math.sin(camera.angle)
+        offset_x, offset_y = camera.offset
+        far_x = p.width/2*extent+220
+        angle = math.degrees(camera.angle)
+        detail = settings['detail']
         for obj in self.nearby(app):
             if obj.name.isdigit():
                 continue
-            delta = (obj.pos - camera.offset).rotate_rad(camera.angle)
-            if not settings["detail"] and delta.y < -800 and obj.name not in CARS_ATTRIBUTES:
+            dx, dy = obj.pos.x-offset_x, obj.pos.y-offset_y
+            y = dx*sine + dy*cosine
+            if y < -2000 or y > 340:
                 continue
-            if abs(delta.x)>p.width/2*extent+220 or delta.y < -2000 or delta.y > 340:
+            if not detail and y < -800 and obj.name not in CARS_ATTRIBUTES:
                 continue
+            x = dx*cosine - dy*sine
+            if abs(x)>far_x:
+                continue
+            delta = pygame.Vector2(x,y)
             point, scale = p.project(delta)
             r = obj.radius * scale
             if point.x < -r or point.x > p.width + r or point.y < -r or point.y > 360 + r:
@@ -232,7 +245,7 @@ class Renderer:
                 if abs(point.y + obj.y_offset.y*scale - 180) > 180+half:
                     continue
             obj.screen_pos = point
-            obj.get_angle()
+            obj.angle = round(obj.rot - angle) % 360
             views = obj.cache[obj.name]['braking'] if not tree and getattr(obj,'braking',False) else obj.rotated_sprites
             image = views[obj.angle]
             if obj is app.player:
@@ -282,8 +295,9 @@ class Renderer:
         app.effects.draw(app, self)
         car = self.projection.origin
         body = None
+        fade_area = pygame.Rect(car.x - 42, car.y - 48, 84, 96)
         for _, image, rect, tree, ghost, obj in sorted(self.visible(app), key=lambda item: item[0]):
-            faded = tree and rect.colliderect(pygame.Rect(car.x - 42, car.y - 48, 84, 96))
+            faded = tree and rect.colliderect(fade_area)
             if tree and scenery and self.target.get_pitch()==width*4 and image.get_bytesize()==4:
                 scenery(image._pixels_address,*image.get_size(),self.target._pixels_address,
                         width,rect.x,rect.y,rect.w,rect.h,int(faded))
@@ -295,23 +309,32 @@ class Renderer:
                 # The trail belongs behind the ghost and can be occluded by the player.
                 self.ghost_trail.draw(app,self.projection,self.target,obj)
             if not tree and not ghost:
-                mask = pygame.mask.from_surface(image)
+                key = (obj.name,obj.angle,image.get_size(),getattr(obj,'braking',False))
+                if key != self.shadow_key:
+                    self.car_mask = pygame.mask.from_surface(image)
+                    self.shadow = self.car_mask.to_surface(setcolor='#171926', unsetcolor=None)
+                    self.shadow.set_alpha(90)
+                    self.shadow_key = key
                 if obj is app.player:
-                    body = mask,rect
-                shadow = mask.to_surface(setcolor='#171926', unsetcolor=None)
-                shadow.set_alpha(90)
-                self.target.blit(shadow, rect.move(4, 6))
+                    body = self.car_mask,rect
+                self.target.blit(self.shadow, rect.move(4, 6))
             self.target.blit(image, rect)
         if app.weather:
             if not hasattr(self,'lighting') or self.lighting.mask.get_width()!=width:
                 self.lighting = Lighting(width)
             self.lighting.apply(self.target,app,self.projection,body)
         self.trail.draw(app,self.projection,self.target,app.player)
-        if video.viewport.size == video.SIZE and width == 600:
-            pygame.transform.scale(self.target,video.SIZE,app.screen)
-            app.labels.draw()
-            app.minimap.draw()
-            video.present()
+        if pygame.display.get_surface().get_size() == video.SIZE:
+            # At 1:1 HUD scale draw directly into the display, avoiding a full-frame copy.
+            canvas = app.screen
+            app.screen = pygame.display.get_surface()
+            try:
+                pygame.transform.scale(self.target,video.SIZE,app.screen)
+                app.labels.draw()
+                app.minimap.draw()
+                pygame.display.flip()
+            finally:
+                app.screen = canvas
             return
         # Keep the HUD at the same aspect ratio on every monitor.
         app.screen.fill((1,2,3))

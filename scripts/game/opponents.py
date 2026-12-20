@@ -2,6 +2,7 @@
 from scripts.game.course import SPRINTS
 import json
 from pathlib import Path
+from functools import lru_cache
 from scripts.game.stacked_sprite import StackedSprite
 from scripts.settings import CARS_ATTRIBUTES, TILE_SIZE, vec2
 
@@ -38,6 +39,16 @@ def checkpoints(app, frames):
     return times
 
 
+@lru_cache(maxsize=6)
+def _read_record(path, modified, size):
+    # Records are atomically replaced. Keep only a small number of recent runs.
+    data = json.loads(path.read_text())
+    name, frames = data['car'], data['frames']
+    if name in CARS_ATTRIBUTES and valid(frames):
+        return name, frames
+    raise ValueError('Invalid local run')
+
+
 def records(track, folder=SAVE, weather=0):
     table = {}
     paths = list(folder.glob(replay_key(track,weather) + '-*.json'))
@@ -45,11 +56,10 @@ def records(track, folder=SAVE, weather=0):
         paths.append(folder / 'ring-v1.json')
     for path in paths:
         try:
-            data = json.loads(path.read_text())
-            name, frames = data['car'], data['frames']
-            if name in CARS_ATTRIBUTES and valid(frames):
-                if name not in table or len(table[name]) > len(frames):
-                    table[name] = frames
+            info = path.stat()
+            name, frames = _read_record(path, info.st_mtime_ns, info.st_size)
+            if name not in table or len(table[name]) > len(frames):
+                table[name] = frames
         except (OSError, ValueError, KeyError, TypeError):
             continue
     return dict(sorted(table.items(), key=lambda item: len(item[1])))
