@@ -158,7 +158,9 @@ def garage(cache, selected, play):
             if key in (pg.K_RETURN,pg.K_SPACE):
                 SAVE.mkdir(parents=True,exist_ok=True)
                 path.write_text(route+':'+mode)
-                play(None,cache,selected,route+':'+mode)
+                if play(None,cache,selected,route+':'+mode)=='garage':
+                    table=records(route)
+                    break
                 return selected
             if key in (pg.K_LEFT,pg.K_RIGHT,pg.K_a,pg.K_d):
                 cue("click",.25)

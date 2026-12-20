@@ -36,7 +36,7 @@ pygame.time.set_timer(DIAGONAl_MOVE_EVENT, 50)
 
 
 # Функция для запуска игры.
-def play(client, cache, name_car, map_name='green_forest'):
+def play(client, cache, name_car, map_name='green_forest', rival=None):
     global FPS_COUNTER, SOUND
     # Создаем объект класса Арр и запускаем игровой цикл.
     while True:
@@ -45,9 +45,10 @@ def play(client, cache, name_car, map_name='green_forest'):
             label = need_font(30).render('Подготовка трассы...',True,'#86eedb')
             screen.blit(label,label.get_rect(center=screen.get_rect().center))
             video.present()
-        app = App(client, cache, name_car, settings['fps'], settings['music'], map_name)
-        if app.run() != 'retry':
-            break
+        app = App(client, cache, name_car, settings['fps'], settings['music'], map_name,rival)
+        result=app.run()
+        if result != 'retry':
+            return result
         del app
     # После завершения игры возвращаемся в главное меню.
 
@@ -204,7 +205,7 @@ def main_menu(cache, name_car):
         screen.blit(pygame.transform.scale(preview,(420,420)),(648,144))
         car=sub.render(name_car.replace('_',' ').upper(),True,'#86eedb')
         screen.blit(car,car.get_rect(center=(862,604)))
-        for i,(rect,label) in enumerate(zip(buttons,('Одиночная','По сети','Настройки','Выход'))):
+        for i,(rect,label) in enumerate(zip(buttons,('В гараж','Повторы','Настройки','Выход'))):
             active = i==selection
             screen.fill('#ffd36e' if active else '#1c2a42',rect)
             screen.blit(font.render(label,True,'#111b2c' if active else 'white'),(rect.x+24,rect.y+18))
@@ -231,15 +232,8 @@ def main_menu(cache, name_car):
                 name_car=garage(cache,name_car,play)
                 model=Platform(preview,cache,name_car)
             elif selection==1:
-                if authorization():
-                    try:
-                        client = Client(None, (HOST, PORT))
-                        pygame.time.set_timer(CLIENT_UPDATE, 100)
-                        name_car = lobby(client, cache, name_car)
-                    except (OSError, ValueError):
-                        error = need_font(28).render('Нет связи с сервером', True, 'white')
-                    finally:
-                        pygame.time.set_timer(CLIENT_UPDATE, 0)
+                from scripts.gui.trials import library
+                library(cache,play)
             elif selection==2:
                 options(cache, name_car)
             elif selection==3:

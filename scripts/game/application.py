@@ -25,7 +25,7 @@ STEP = 1 / HZ
 
 
 class App:
-    def __init__(self, client, cache, name_car, fps_counter, sound, map_name='green_forest'):
+    def __init__(self, client, cache, name_car, fps_counter, sound, map_name='green_forest', rival=None):
         self.map_name, _, self.mode = map_name.partition(':')
         map_name = self.map_name
         self.client = client
@@ -63,9 +63,9 @@ class App:
         self.minimap = Minimap(self, map_name)
         self.track = Track(self)
         self.opponent = None
-        if self.mode in ('personal', 'overall') or map_name in SPRINTS:
+        if self.mode in ('personal', 'overall', 'guest') or (map_name in SPRINTS and self.mode != 'replay'):
             self.max_number_of_laps = 1
-            self.opponent = Ghost(self)
+            self.opponent = Ghost(self,rival=rival)
         self.camera.update()
         if client:
             client.update(self.player)
@@ -103,6 +103,13 @@ class App:
         self.camera.update()
         self.renderer.draw(self)
 
+    def finish_screen(self,motor):
+        motor.stop()
+        if self.opponent and self.opponent.frames:
+            from scripts.gui.trials import results
+            return results(self)
+        return True
+
     def run(self):
         motor = Motor()
         self.clock.tick()
@@ -113,7 +120,7 @@ class App:
                         raise SystemExit
                     if (not self.client and self.state == 'ending'
                             and event.type == pygame.KEYDOWN and event.key == pygame.K_RETURN):
-                        return True
+                        return self.finish_screen(motor)
                     if event.type == pygame.KEYDOWN and (
                             event.key == pygame.K_ESCAPE or
                             (not self.client and not self.free and event.key == pygame.K_r)):
@@ -150,7 +157,7 @@ class App:
                 self.render()
                 if not self.client and self.state == 'ending' and self.time - self.finish_time >= 4:
                     if not self.opponent or self.opponent.cursor >= len(self.opponent.best)+120:
-                        return True
+                        return self.finish_screen(motor)
                 if self.client and self.time >= 410:
                     return True
         finally:

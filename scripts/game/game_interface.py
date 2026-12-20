@@ -39,12 +39,23 @@ class GameInterface:
     # Отрисовка всех элиментов
     def draw(self):
         screen = self.app.screen
+        if self.app.state=='replay':
+            screen.fill('#142033',(45,18,1110,52))
+            self.blit(self.small,self.app.replay_label,(600,43),(1,1),True)
+            return
         for rect in ((16,16,226,50 if self.app.free else 88),(930,629,254,64)):
             screen.fill('#142033',rect)
             screen.fill('#76eedc',(rect[0],rect[1],5,rect[3]))
         if self.app.opponent:
             screen.fill('#142033',(385,16,430,45))
             self.blit(self.small, self.app.opponent.status(self.app), (600, 39), (2, 2), True)
+            if self.app.state=='running' and pygame.time.get_ticks()>=self.app.notice_until:
+                sector,delta = self.app.opponent.split()
+                screen.fill('#142033',(417,61,366,38))
+                screen.blit(label(self.small,f'Сектор {sector}/4','white'),(434,67))
+                if delta is not None:
+                    color = '#ff806b' if delta>0 else '#86eedb'
+                    screen.blit(label(self.small,f'{delta:+.2f} с',color),(627,67))
         if pygame.time.get_ticks() < self.app.notice_until:
             value = self.app.renderer.projection.value
             self.blit(self.small, f'Камера {value:.0f}%', (600, 88), (2, 2), True)
@@ -75,6 +86,8 @@ class GameInterface:
                 color = '#86eedb' if i<12 else '#ff7054'
             screen.fill(color,(936+15*i,694,13,6))
         info = motion.profile.drive + '   ' + str(self.app.gear)
+        if self.app.revs>1:
+            info += f'   {round(self.app.revs*100)}%'
         if self.app.free:
             info += '  ' + surface
         if abs(motion.slip_angle) > 10:

@@ -326,6 +326,64 @@ class GameTests(unittest.TestCase):
             angles.append(abs(car.motion.slip_angle))
         self.assertGreater(angles[0], angles[1] + 10)
 
+    def test_downhill_overspeed_and_coast(self):
+        from types import SimpleNamespace
+        from scripts.game.dynamics import SPEED_UNIT
+        app = self.race('toyota_ae86')
+        app.state = 'running'
+        hill = SimpleNamespace(grade=.1,tangent=pg.Vector2(0,1),locate=lambda pos: None)
+        app.scene.descent = hill
+        car = app.player
+        top = car.spec['max_speed']*SPEED_UNIT
+        car.heading = 3.141592653589793
+        car.velocity.update(0,top)
+        with patch.object(app.track,'can_turn',return_value=True):
+            for _ in range(360):
+                car.motion.integrate(car,1/120,1,0,False)
+            fast = car.velocity.length()
+            self.assertGreater(fast,top)
+            hill.grade=0
+            car.motion.integrate(car,1/120,1,0,False)
+            self.assertTrue(top<car.velocity.length()<fast)
+
+    def test_portable_ghost(self):
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        from scripts.game import exchange
+        from scripts.game.opponents import Ghost
+        app = App(None,self.cache,'toyota_ae86',False,0,'pass')
+        with TemporaryDirectory() as d:
+            folder=Path(d)
+            frames=[[480,1100,180,True],[480,1102,180,False]]
+            data=exchange.run('pass','toyota_ae86',frames,'Илья')
+            path=exchange.store(data,folder)
+            self.assertEqual(exchange.load(path),data)
+            ghost=Ghost(app,folder,exchange.load(path))
+            ghost.playback()
+            self.assertTrue(ghost.car.braking)
+            self.assertFalse(ghost.personal)
+            self.assertFalse(list(folder.glob('*.json')))
+            data['layout']='old'
+            with self.assertRaises(ValueError):
+                exchange.load(exchange.store(data,folder))
+
+    def test_sector_reconstruction(self):
+        from scripts.game.opponents import Ghost
+        from tempfile import TemporaryDirectory
+        from pathlib import Path
+        app=App(None,self.cache,'toyota_ae86',False,0,'pass')
+        with TemporaryDirectory() as d:
+            ghost=Ghost(app,Path(d))
+            for point in ghost.gates:
+                app.player.pos.update(point)
+                ghost.step(app,1/120)
+            app.number_of_laps=2
+            ghost.step(app,1/120)
+            ref=Ghost(app,Path(d))
+            self.assertEqual(ref.sectors(True),ghost.sectors())
+            self.assertEqual(len(ref.sectors(True)),4)
+            self.assertEqual(sum(ref.sectors(True)),len(ghost.frames)-1)
+
     def test_ghost_record(self):
         import tempfile
         from pathlib import Path
