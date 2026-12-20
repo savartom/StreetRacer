@@ -39,6 +39,8 @@ class Overlook:
             sky.blit(layer,(640-offset,0))
         if night or weather & 2:
             sky.fill((128,158,198) if night else (170,192,218),special_flags=pg.BLEND_RGB_MULT)
+        if weather & 4:
+            sky.fill((49,57,65) if night else (98,106,114),special_flags=pg.BLEND_RGB_ADD)
         frame = self.frame
         frame.fill('#18253b')
         frame.blit(sky,(0,0))

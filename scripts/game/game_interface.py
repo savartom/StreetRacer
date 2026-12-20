@@ -1,4 +1,4 @@
-from scripts.game.course import SPRINTS
+from scripts.game.course import SPRINTS, MOUNTAINS
 from scripts.game.route_map import grade_color
 from scripts.base_function import *
 from scripts.settings import *
@@ -17,6 +17,7 @@ class GameInterface:
         # Приложение
         self.app = app
         self.small = need_font(23)
+        self.compact = need_font(18)
         # Количество кругов
         self.laps = {'pos': vec2(32, 24), 'font': need_font(30), 'offset': vec2(3)}
         # Время с начала гонки
@@ -44,30 +45,40 @@ class GameInterface:
             screen.fill('#142033',(45,18,1110,52))
             self.blit(self.small,self.app.replay_label,(600,43),(1,1),True)
             return
-        for rect in ((16,16,226,50 if self.app.free else 88),(930,629,254,64)):
+        for rect in ((16,16,254,50 if self.app.free else 88),(930,629,254,64)):
             screen.fill('#142033',rect)
             screen.fill('#76eedc',(rect[0],rect[1],5,rect[3]))
         if self.app.opponent:
-            screen.fill('#142033',(844,16,340,45))
-            status = label(self.small,self.app.opponent.status(self.app),'white')
-            if status.get_width()>320:
-                status = pygame.transform.smoothscale_by(status,320/status.get_width())
-            screen.blit(status,status.get_rect(center=(1014,39)))
+            screen.fill('#142033',(930,16,254,45))
+            screen.fill('#76eedc',(1179,16,5,45))
+            status = label(self.compact,self.app.opponent.status(self.app),'white')
+            if status.get_width()>234:
+                status = pygame.transform.smoothscale_by(status,234/status.get_width())
+            screen.blit(status,status.get_rect(center=(1057,39)))
             if self.app.state=='running' and pygame.time.get_ticks()>=self.app.notice_until:
                 sector,delta = self.app.opponent.split()
-                screen.fill('#142033',(844,61,340,38))
-                screen.blit(label(self.small,f'Сектор {sector}/4','white'),(855,67))
+                screen.fill('#142033',(930,61,254,43))
+                screen.fill('#76eedc',(1179,61,5,43))
+                screen.blit(label(self.compact,f'Сектор {sector}/4','white'),(940,72))
                 if delta is not None:
                     color = '#ff806b' if delta>0 else '#86eedb'
-                    screen.blit(label(self.small,f'{delta:+.2f} с',color),(1026,67))
+                    diff = label(self.compact,f'{delta:+.2f}',color)
+                    screen.blit(diff,diff.get_rect(topright=(1171,72)))
         if pygame.time.get_ticks() < self.app.notice_until:
             value = self.app.renderer.projection.value
-            self.blit(self.small, f'Камера {value:.0f}%', (1014, 81), (2, 2), True)
+            self.blit(self.small, f'Камера {value:.0f}%', (1057, 81), (2, 2), True)
         # Количество кругов
         laps = max(1, min(self.app.number_of_laps, self.app.max_number_of_laps))
-        self.blit(self.laps['font'], 'Полигон' if self.app.free else 'Подъём' if self.app.map_name in ('haruna_up','iroha_up') else 'Спринт' if self.app.map_name in SPRINTS else f'Круг {laps}/{self.app.max_number_of_laps}',
-                  self.laps['pos'], self.laps['offset'])
-
+        route = self.app.map_name
+        if self.app.free:
+            title = 'Полигон'
+        elif route in MOUNTAINS:
+            title = 'Спуск'
+        elif route.removesuffix('_up') in MOUNTAINS:
+            title = 'Подъём'
+        else:
+            title = 'Спринт' if route in SPRINTS else f'Круг {laps}/{self.app.max_number_of_laps}'
+        self.blit(self.laps['font'],title,self.laps['pos'],self.laps['offset'])
         # Время с начала гонки
         if self.app.state == 'running':
             self.race_time = round(self.app.time * 100)
@@ -80,12 +91,12 @@ class GameInterface:
 
         slope = getattr(self.app.scene,'descent',None)
         if slope:
-            screen.fill('#142033',(16,108,226,39))
+            screen.fill('#142033',(16,108,254,39))
             self.blit(self.small,f'{slope.elevation:.0f} м',(28,114),(1,1))
             percent = round(-100*slope.grade,1) or 0.
             color = grade_color(-percent/100)
             value = label(self.small,f'{percent:+.1f}%',tuple(color))
-            screen.blit(value,value.get_rect(topright=(230,114)))
+            screen.blit(value,value.get_rect(topright=(258,114)))
         motion = self.app.player.motion
         surface = {'grass': 'Трава', 'dirt': 'Грунт', 'asphalt': 'Асфальт'}[motion.surface]
         for i in range(16):
@@ -125,7 +136,8 @@ class GameInterface:
             message = f'{place}'
             if self.app.opponent and self.app.opponent.playing:
                 left = ceil((len(self.app.opponent.best)-self.app.opponent.cursor)/120)
-                self.blit(self.small, f'Тень финиширует через {left} с    Enter  /  Пропустить',
-                          (600,460), (2,2), True)
+                notice = f'Тень финиширует через {left} с    Enter  /  Пропустить'
+                screen.fill('#142033',(277,647,646,42))
+                self.blit(self.compact,notice,(600,668),(1,1),True)
         self.blit(self.message['font'], message,
                   self.message['pos'], self.message['offset'], True)

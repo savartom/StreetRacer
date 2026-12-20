@@ -6,6 +6,9 @@ from functools import lru_cache
 
 # mass (kg), effective wheel force (N), braking g, lateral g (arcade assistance)
 TUNE = {
+    'subaru_impreza_gc8': (1260,7380,1.14,1.79),
+    'nissan_gt-r_r32': (1430,7900,1.10,1.71),
+    'honda_s2000': (1240,6350,1.15,1.86),
     'honda_civic_eg6': (1050, 5460, 1.14, 1.86),
     'toyota_ae86': (960, 4920, 1.16, 1.95),
     'mazda_rx-7': (1260, 6870, 1.12, 1.80),

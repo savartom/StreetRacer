@@ -152,6 +152,30 @@ class GameTests(unittest.TestCase):
                 volume()
                 gain.assert_called_with(expected)
 
+    def test_vehicle_audio_profiles(self):
+        from scripts.game.sound import Motor, VOICES
+        self.assertEqual(set(VOICES),set(CARS_ATTRIBUTES))
+        self.assertEqual(len(set(VOICES.values())),len(CARS_ATTRIBUTES))
+        app = self.race()
+        motor = Motor()
+        try:
+            for name in VOICES:
+                app.player.name = name
+                block = motor.block(app,330,.7)
+                self.assertGreater(block.get_length(),0)
+        finally:
+            motor.stop()
+
+    def test_fog_visibility_and_dry_grip(self):
+        from scripts.game.weather import Lighting
+        app = App(None,self.cache,'toyota_ae86',False,0,'pass')
+        app.renderer.projection.set(100)
+        engine = Lighting(app.renderer.projection.width)
+        app.weather = 4
+        engine.apply(app.renderer.target,app,app.renderer.projection)
+        self.assertGreater(engine.fog.get_at((10,20)).a,245)
+        self.assertLess(engine.fog.get_at((10,240)).a,5)
+
     def test_engine_shift(self):
         from scripts.game.sound import Motor
         motor = Motor()
@@ -269,7 +293,7 @@ class GameTests(unittest.TestCase):
         app.number_of_laps=2
         with TemporaryDirectory() as d:
             folder=Path(d)
-            for w in range(4):
+            for w in range(6):
                 app.weather=w
                 ghost=Ghost(app,folder)
                 self.assertFalse(ghost.personal)
@@ -280,7 +304,7 @@ class GameTests(unittest.TestCase):
                     data.pop('weather')
                 self.assertEqual(exchange.load(exchange.store(data,folder))['weather'],w)
                 app.render()
-            self.assertEqual(len(list(folder.glob('*.json'))),4)
+            self.assertEqual(len(list(folder.glob('*.json'))),6)
             data['weather']=1
             with self.assertRaises(ValueError):
                 exchange.load(exchange.store(data,folder))
@@ -289,13 +313,14 @@ class GameTests(unittest.TestCase):
         app = App(None,self.cache,'toyota_ae86',False,0,'pass')
         c = app.player
         speed = []
-        for app.weather in range(4):
+        for app.weather in range(6):
             c.velocity.update(0,400)
             c.motion.integrate(c,1/120,-1,0,False)
             speed.append(c.velocity.length())
         self.assertEqual(speed[0],speed[1])
         self.assertLess(speed[0],speed[2])
         self.assertEqual(speed[2],speed[3])
+        self.assertEqual(speed[:2],speed[4:])
 
     def test_iroha(self):
         from scripts.gui.garage import distance

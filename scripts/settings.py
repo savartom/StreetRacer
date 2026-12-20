@@ -38,6 +38,12 @@ BG_COLOR = '#729809'
 NUMBER_ANGLES = 360
 
 CARS_ATTRIBUTES = {
+    'subaru_impreza_gc8': dict(max_speed=3.73, reverse_speed=1.5, gas=.00184, brake=.00275,
+                                slowdown=.00018, step_rotation_angle=.00238),
+    'nissan_gt-r_r32': dict(max_speed=3.81, reverse_speed=1.5, gas=.00180, brake=.00264,
+                            slowdown=.00019, step_rotation_angle=.00216),
+    'honda_s2000': dict(max_speed=3.70, reverse_speed=1.4, gas=.00169, brake=.00274,
+                        slowdown=.00016, step_rotation_angle=.00252),
     'honda_civic_eg6': dict(max_speed=3.54, reverse_speed=1.4, gas=.00172, brake=.00265,
                             slowdown=.00016, step_rotation_angle=.0026),
     'mazda_rx-7': dict(max_speed=3.72, reverse_speed=1.5, gas=.00175, brake=.0027, slowdown=.00018, step_rotation_angle=.00245),
@@ -103,6 +109,9 @@ CARS_ATTRIBUTES = {
 
 # Словарь словарей объектов
 STACKED_SPRITE_ATTRIBUTES = {
+    **{name: dict(number_layers=12,scale=2,y_offset=0,mask_layer=4,color=color,procedural=True)
+       for name,color in [('subaru_impreza_gc8','#2163e8'),('nissan_gt-r_r32','#606675'),
+                          ('honda_s2000','#275090')]},
     **{name: dict(path=f'data/images/cars/{name}.png', number_layers=11, scale=2,
                   y_offset=0, mask_layer=4, color=color)
        for name,color in [('mazda_rx-7','#ffcf22'),('mitsubishi_evo_iii','#53546b')]},

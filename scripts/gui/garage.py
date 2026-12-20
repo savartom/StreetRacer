@@ -90,7 +90,7 @@ def garage(cache, selected, play):
         direction = ('Подъём' if reverse else 'Спуск') if mountain else (
             ('Обратно' if reverse else 'Вперёд') if base=='winter' else 'Один круг')
         labels = (TRACKS[base], MODES[mode], selected.replace('_',' ').upper(),direction,
-                  'Ночь' if settings['weather']&1 else 'День','Дождь' if settings['weather']&2 else 'Ясно')
+                  'Ночь' if settings['weather']&1 else 'День',('Ясно','Дождь','Туман')[settings['weather']//2])
         for i, rect in enumerate(rows):
             fixed = i==3 and base=='pass'
             pg.draw.rect(screen,'#26405a' if focus==i else '#1c2a42',rect)
@@ -131,10 +131,15 @@ def garage(cache, selected, play):
         text('РЕКОРДЫ ТРАССЫ',635,477,20,ICE)
         if not table:
             text('Нет записей',635,519,21)
-        for i,(name,frames) in enumerate(table.items()):
+        entries = list(table.items())
+        rank = list(table).index(selected) if selected in table else 0
+        start_row = max(0,min(rank-4,len(entries)-9))
+        if len(entries)>9:
+            text(f'{start_row+1}–{start_row+9} / {len(entries)}',987,477,18,GOLD)
+        for i,(name,frames) in enumerate(entries[start_row:start_row+9]):
             y=505+i*21
-            color=GOLD if i==0 else ICE if name==selected else 'white'
-            text(f'{i+1}   '+name.replace('_',' ').upper(),635,y,18,color)
+            color=GOLD if start_row+i==0 else ICE if name==selected else 'white'
+            text(f'{start_row+i+1}   '+name.replace('_',' ').upper(),635,y,18,color)
             text(stamp(frames),1050,y,18,color)
         text('Tab   поле     A / D   выбор     V   условия',55,638,18)
         text('Esc   меню',55,668,18,ICE)
@@ -196,7 +201,10 @@ def garage(cache, selected, play):
                     route=base if reverse else REVERSE[base]
                     table=records(route,weather=settings['weather'])
                 elif focus in (4,5):
-                    settings['weather'] ^= 1 if focus==4 else 2
+                    if focus==4:
+                        settings['weather'] ^= 1
+                    else:
+                        settings['weather'] = (settings['weather']+2*step)%len(WEATHER)
                     table=records(route,weather=settings['weather'])
                     save()
         clock.tick(60)

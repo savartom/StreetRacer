@@ -33,8 +33,8 @@ class Lighting:
             radius = 10+.205*depth
             axis = 10+.055*depth
             beam = np.exp(-((across-axis)/radius)**2)+np.exp(-((across+axis)/radius)**2)
-            beam *= np.exp(-(depth/(580 if wet else 740))**2)
-            spill = np.exp(-((across-11)/(17+.53*depth))**2-depth/142)
+            beam *= np.exp(-(depth/(355 if wet else 435))**2)
+            spill = np.exp(-((across-11)/(17+.53*depth))**2-depth/110)
             light = (1-np.exp(-1.3*beam-1.6*spill))*np.clip((forward-18)/20,0,1)
             for i,(base,gain) in enumerate(((15,204),(21,193),(42,156))):
                 self.rgb[:,:,i] = base+light*gain
@@ -60,7 +60,8 @@ class Lighting:
         elif wet:
             self.mask.fill((174,199,227))
             target.blit(self.mask,(0,0),special_flags=pg.BLEND_RGB_MULT)
-        if wet:
+        dense = bool(app.weather & 4)
+        if wet or dense:
             key = (projection.value,app.weather,round(projection.grade,2))
             if key != self.fog_key:
                 self.fog_key = key
@@ -69,9 +70,13 @@ class Lighting:
                 distance = -(projection.table[:360,1] if projection.grade else projection.y[:360,0])
                 # Fog increases with metres ahead, including at low camera pitch.
                 opacity = (1-np.exp(-(np.maximum(distance-50,0)/385)**1.55))*215
+                if dense:
+                    color = (54,66,80) if night else (184,197,204)
+                    opacity = 255*(1-np.exp(-(np.maximum(distance-38,0)/138)**1.85))
                 for row,alpha in enumerate(opacity):
                     self.fog.fill((*color,int(alpha)),(0,row,target.get_width(),1))
             target.blit(self.fog,(0,0))
+        if wet:
             t = app.time + (0 if app.state == "beginning" else app.countdown)
             width = target.get_width()
             for i,(x,y,v,drift,phase) in enumerate(app.effects.rain):

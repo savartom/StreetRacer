@@ -16,6 +16,9 @@ class Handling:
 
 
 PROFILES = {
+    'subaru_impreza_gc8': Handling('AWD',13,19,.68,.15,.12),
+    'nissan_gt-r_r32': Handling('AWD',12,17,.81,.21,.13),
+    'honda_s2000': Handling('RWD',13,8.7,1.14,.42,.13),
     'honda_civic_eg6': Handling('FWD', 13, 16, .69, .19, .12),
     'mazda_rx-7': Handling('RWD', 11, 9.0, 1.18, .38, .13),
     'mitsubishi_evo_iii': Handling('AWD', 12, 19, .62, .15, .12),

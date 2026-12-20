@@ -56,11 +56,14 @@ def draw_text(text, coord_y, size_font):
     # Получаем нужный шрифт нужного размера.
     font = pygame.font.Font(load_font('Gameplay.ttf'), size_font)
     # Рендерим наш текст.
-    draw_line = font.render(text, True, pygame.Color('#bc13fe'))
+    draw_line = font.render(text, True, '#ffdc82' if size_font>40 else '#f7fbff')
+    outline = font.render(text, True, '#10192c')
     # Размещаем наш текст по указанным координатам.
     line_rect = draw_line.get_rect()
     line_rect.top = coord_y * height
     line_rect.x = width // 2 - draw_line.get_width() // 2
+    for dx,dy in ((-3,0),(3,0),(0,-3),(0,3),(-2,-2),(2,-2),(-2,3),(2,3),(2,5)):
+        screen.blit(outline,line_rect.move(dx,dy))
     screen.blit(draw_line, line_rect)
 
 

@@ -5,6 +5,7 @@ from uuid import uuid4
 from scripts.game.course import ROUTES
 from scripts.game.opponents import SAVE, replay_key, valid
 from scripts.settings import CARS_ATTRIBUTES
+from scripts.preferences import WEATHER
 
 TRACKS = ('pass','winter','haruna','iroha','winter_up','haruna_up','iroha_up')
 OUT = SAVE/'exports'
@@ -26,7 +27,7 @@ def load(path, local=None):
     if not isinstance(car,str) or car not in CARS_ATTRIBUTES or not valid(frames):
         raise ValueError
     weather=data.get('weather',0)
-    if type(weather)!=int or not 0<=weather<4:
+    if type(weather)!=int or not 0<=weather<len(WEATHER):
         raise ValueError
     if local:
         return run(local,car,frames,weather=weather)
@@ -51,7 +52,7 @@ def store(data,folder):
 def catalog():
     rows=[]
     for track in TRACKS:
-        for weather in range(4):
+        for weather in range(len(WEATHER)):
             for path in SAVE.glob(replay_key(track,weather)+'-*.json'):
                 rows.append((path,track))
     rows.extend((path,None) for path in INBOX.glob('*.srghost'))

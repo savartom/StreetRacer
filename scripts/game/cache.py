@@ -60,16 +60,18 @@ def stack(layers, zoom, angle):
 # Common plan scale, about 16 world pixels per metre. Apply before rotation
 # so the visual silhouette and the collision mask use the same dimensions.
 BODY_SIZE = {
+    'subaru_impreza_gc8': (15,35), 'nissan_gt-r_r32': (15,36), 'honda_s2000': (15,33),
     'honda_civic_eg6': (14,32),
     'toyota_ae86': (13,34), 'mazda_rx-7': (14,34), 'mitsubishi_evo_iii': (14,35),
-    'ford_f-150': (16,43), 'toyota_land_cruiser': (16,39), 'hyundai_creta': (14,34),
-    'dodge_challenger': (15,40), 'nissan_skyline_r34': (14,37),
-    'lamborghini_aventador': (17,38),
+    'ford_f-150': (18,43), 'toyota_land_cruiser': (18,39), 'hyundai_creta': (16,34),
+    'dodge_challenger': (17,40), 'nissan_skyline_r34': (16,37),
+    'lamborghini_aventador': (18,38),
 }
 
 
 # Inclusive source layer and rear-row ranges of each red lens.
 LENSES = {
+    'subaru_impreza_gc8': (4,6,0,1), 'nissan_gt-r_r32': (4,6,0,1), 'honda_s2000': (4,6,0,1),
     'honda_civic_eg6': (4,5,0,1), 'mazda_rx-7': (4,6,2,2),
     'mitsubishi_evo_iii': (4,6,1,1), 'toyota_ae86': (4,6,0,0),
     'ford_f-150': (5,6,1,2), 'toyota_land_cruiser': (6,7,1,3),
@@ -92,7 +94,11 @@ class Cache:
 
     def model(self, name, attrs):
         scale = attrs['scale']
-        sheet = pygame.image.load(attrs['path']).convert_alpha()
+        if attrs.get('procedural'):
+            from scripts.game.classics import build
+            sheet = build(name,*BODY_SIZE[name])
+        else:
+            sheet = pygame.image.load(attrs['path']).convert_alpha()
         height = sheet.get_height() // attrs['number_layers']
         layers, lit = [], []
         for i in reversed(range(attrs['number_layers'])):
@@ -129,9 +135,31 @@ class Cache:
                                 and r > 100 and g < 110 and r > 1.8*g and r > 1.6*b):
                             color = (255,148,125) if r >= 230 else (255,38,45)
                         lamps.set_at((x,y),color)
+                if name in ('toyota_ae86','honda_civic_eg6','mazda_rx-7','mitsubishi_evo_iii'):
+                    # Shade exposed flanks and chamfer the ends of the bonnet and roof.
+                    z = len(layers)
+                    for y in range(3,h):
+                        for x in range(w//2):
+                            if centered.get_at((x,y))[:3] == (240,230,140):
+                                continue
+                            for edge_x in (x,w-1-x):
+                                r,g,b,_ = centered.get_at((edge_x,y))
+                                if z>=7 and y>=h-3 and x<2:
+                                    shade = (240,230,140)
+                                else:
+                                    gain = .74 if z<=5 else .86
+                                    shade = tuple(round(v*gain) for v in (r,g,b))
+                                for surface in (centered,lamps):
+                                    surface.set_at((edge_x,y),shade)
+                            break
                 layer = centered
                 lit.append(lamps)
             layers.append(layer)
+        if name in ('toyota_ae86','honda_civic_eg6','mitsubishi_evo_iii','mazda_rx-7'):
+            # Raise the beltline and give the cabin an extra voxel of height.
+            for stack_layers in (layers,lit):
+                for index in (8,5):
+                    stack_layers.insert(index,stack_layers[index])
         footprint = pygame.transform.flip(layers[attrs['mask_layer']], True, True)
         footprint = pygame.transform.scale_by(footprint, scale)
         self.stacked_sprite_cache[name] = {

@@ -93,8 +93,8 @@ class Minimap:
         pos = self.app.player.pos * self.tile_size / TILE_SIZE + self.offset
         pos = pos + (vec2(-5) if hasattr(self.app.scene, "ground") else vec2(2.5)) + self.pos
         center = pos + (5,5)
-        pygame.draw.circle(self.app.screen,'#102232',center,13)
-        pygame.draw.circle(self.app.screen,'#ffcf50',center,12,3)
+        pygame.draw.circle(self.app.screen,'#102232',center,10)
+        pygame.draw.circle(self.app.screen,'#ffcf50',center,9,2)
         color = STACKED_SPRITE_ATTRIBUTES[self.app.player.name]['color']
         pygame.draw.ellipse(self.app.screen, pygame.Color(color), (*pos, 10, 10), 0)
         pygame.draw.ellipse(self.app.screen, pygame.Color('black'), (*pos, 10, 10), 2)

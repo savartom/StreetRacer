@@ -12,7 +12,7 @@ except (OSError,ValueError,AttributeError):
     pass
 
 
-WEATHER = ('День','Ночь','Дождь','Ночной дождь')
+WEATHER = ('День','Ночь','Дождь','Ночной дождь','Туман','Ночной туман')
 settings['weather'] %= len(WEATHER)
 
 

@@ -67,9 +67,27 @@ def ambience(weather):
     if weather & 2:
         if not channel.get_busy():
             channel.play(rainfall(),loops=-1,fade_ms=350)
-        channel.set_volume(settings['effects']*.009)
+        channel.set_volume(settings['effects']*.0032)
     elif channel.get_busy():
         channel.stop()
+
+
+# Idle and high-rev pitch, half-order pulse strength and upper harmonics.
+VOICES = {
+    'subaru_impreza_gc8': (29,153,.31,.85),
+    'nissan_gt-r_r32': (32,175,.07,1.02),
+    'nissan_skyline_r34': (33,180,.08,1.08),
+    'honda_s2000': (34,207,.09,1.26),
+    'honda_civic_eg6': (35,192,.10,1.17),
+    'toyota_ae86': (33,182,.13,1.12),
+    'mazda_rx-7': (39,189,.06,1.23),
+    'mitsubishi_evo_iii': (31,168,.14,.97),
+    'ford_f-150': (26,122,.24,.71),
+    'toyota_land_cruiser': (27,127,.19,.75),
+    'hyundai_creta': (32,152,.12,.87),
+    'dodge_challenger': (25,144,.29,.88),
+    'lamborghini_aventador': (38,202,.08,1.16),
+}
 
 
 class Motor:
@@ -99,7 +117,8 @@ class Motor:
 
     def block(self, app, speed, revs):
         car = app.player
-        target = 32 + 132*revs
+        idle,peak,rumble,bright = VOICES[car.name]
+        target = idle + (peak-idle)*revs
         gain = settings['engine']/100 * (.10 + .18*min(1.,speed/100) + .13*revs)
         # Integrate frequency, retaining the crank angle across queued buffers.
         hz = self.frequency + (target - self.frequency) * .45 * self.steps
@@ -107,11 +126,11 @@ class Motor:
         phase = self.phase + np.cumsum(hz) * (2*np.pi/self.rate)
         self.phase = phase[-1] % (4*np.pi)
         # Exhaust pulses with alternating strength and a little intake noise.
-        pulse = phase + .11*np.sin(.5*phase)
+        pulse = phase + rumble*np.sin(.5*phase)
         exhaust = (.43*np.sin(pulse) + .29*np.sin(2*pulse+.4)
-                   + .16*np.sin(3*pulse+.8) + .09*np.sin(5*pulse))
+                   + bright*(.16*np.sin(3*pulse+.8) + .09*np.sin(5*pulse)))
         air = np.convolve(self.rng.standard_normal(len(hz)), np.ones(12)/12, 'same')
-        wave = exhaust * (.83 + .17*np.sin(.5*phase)) + air*(.14 + .09*np.cos(pulse))
+        wave = exhaust * (.83 + rumble*np.sin(.5*phase)) + air*(.14 + .09*np.cos(pulse))
         wave *= self.gain + (gain-self.gain)*self.steps
         self.gain = gain
         slip = min(1.,max(0.,abs(car.motion.slip_angle)-7)/30)

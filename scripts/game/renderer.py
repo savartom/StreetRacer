@@ -89,12 +89,15 @@ class Projection:
             rise = np.maximum(2, (12 * (1 + self.k * (rows-265))).astype(int))
             top = rows-rise
             stripe = plane[rows,cols] == 0xaeb8be
+            # Same world-space flecks as the native renderer.
+            grain = ((x[rows,cols]//3*37 + y[rows,cols]//3*17) % 23)
+            wear = np.where(grain<3,0x151515,np.where(grain==8,0x242424,0))
             for level in range(1, int(rise.max())+1):
                 dest = rows-level
                 keep = (dest >= 0) & (dest < 360) & (rise >= level)
-                pixels[cols[keep],dest[keep]] = np.where(stripe[keep],0xb73d35,0xc3bba4) if level>3 else 0x343448
+                pixels[cols[keep],dest[keep]] = np.where(stripe[keep],0xb73d35,0xc3bba4)-wear[keep] if level>3 else 0x343448
             keep = (top>=0) & (top<360)
-            pixels[cols[keep],top[keep]] = np.where(stripe[keep],0xe4523c,0xffefcf)
+            pixels[cols[keep],top[keep]] = np.where(stripe[keep],0xe4523c,0xffefcf)-wear[keep]
 
 
 def forest_ground(app):
@@ -170,9 +173,7 @@ def paint_rails(ground,scene):
             radius = round(rng.choice((10,11,11,13))/factor)
             patch = pixels[int(x)-radius:int(x)+radius+1,int(y)-radius:int(y)+radius+1]
             patch[patch==0xaeb8bf] = 0xaeb8be
-            if rng.randrange(7)==0:
-                nick = patch[:,radius:radius+1]
-                nick[nick==0xaeb8be] = 0xaeb8bf
+
 
 
 class Renderer:

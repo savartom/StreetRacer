@@ -10,7 +10,7 @@ SAVE = Path('data/local')
 
 def replay_key(track, weather=0):
     base = {'winter':'winter_v2','haruna':'haruna_downhill'}.get(track,track)
-    return base + ('','_night','_rain','_storm')[weather]
+    return base + ('','_night','_rain','_storm','_fog','_nightfog')[weather]
 
 
 def valid(frames):
@@ -167,4 +167,4 @@ class Ghost:
     def status(self, app):
         if self.rival_name and not self.record:
             return self.rival_name+'  '+stamp(self.best)
-        return self.record or ('Тень  ' + stamp(self.best) if self.best else ('Запись спринта' if self.sprint else 'Запись первого круга'))
+        return self.record or ('Тень  ' + stamp(self.best) if self.best else ('Запись заезда' if self.sprint else 'Запись первого круга'))

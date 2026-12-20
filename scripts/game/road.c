@@ -19,10 +19,12 @@ void road(const uint32_t *src, int w, int h, uint32_t *dst,
                 continue;
             }
             int top=row-rise;
+            int grain = (u/3*37 + v/3*17) % 23;
+            uint32_t wear = grain<3 ? 0x151515 : grain==8 ? 0x242424 : 0;
             for(int j=row>359?359:row; j>top && j>=0;--j)
-                dst[j*width+i]=row-j<3 ? 0x343448 : (p==0xaeb8be ? 0xb73d35 : 0xc3bba4);
+                dst[j*width+i]=row-j<3 ? 0x343448 : (p==0xaeb8be ? 0xb73d35 : 0xc3bba4)-wear;
             if(top>=0 && top<360)
-                dst[top*width+i]=(p==0xaeb8be)?0xe4523c:0xffefcf;
+                dst[top*width+i]=((p==0xaeb8be)?0xe4523c:0xffefcf)-wear;
         }
     }
 }
