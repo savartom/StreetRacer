@@ -179,6 +179,11 @@ class GameTests(unittest.TestCase):
     def test_haruna_finish(self):
         app = App(None,self.cache,'toyota_ae86',False,0,'haruna')
         car = app.player
+        hill = app.scene.descent
+        self.assertEqual(app.track.walls.count(),4*app.scene.rails.count())
+        for knot,height in ((1,1200),(-2,650)):
+            hill.locate(pg.Vector2(app.scene.course.points[knot]))
+            self.assertAlmostEqual(hill.elevation,height,places=1)
         for pt in app.scene.course.samples():
             old, car.pos = car.pos, pt
             self.assertFalse(app.track.contact(pt,app.track.shape(car)))
@@ -186,6 +191,14 @@ class GameTests(unittest.TestCase):
         self.assertEqual(app.number_of_laps,2)
         app.render()
         self.assertLess(app.minimap.offset.y,-1500)
+
+    def test_mountain_tuning(self):
+        from scripts.game.descent import TUNE, stats
+        self.assertEqual(set(TUNE),set(CARS_ATTRIBUTES))
+        for name in TUNE:
+            sprint,stop = stats(name)
+            self.assertTrue(4<sprint<8)
+            self.assertTrue(25<stop<45)
 
     def test_ghost_keeps_driving_after_player_finish(self):
         from scripts.game.opponents import Ghost

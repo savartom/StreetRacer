@@ -1,5 +1,6 @@
 """Stable logical canvas, including while Windows changes display modes."""
 import pygame as pg
+from scripts.game.accelerator import compose
 
 from scripts.preferences import settings, save
 from scripts.settings import WINDOW_SIZE
@@ -67,6 +68,14 @@ def world_width():
 
 def present(world=None):
     display = pg.display.get_surface()
+    if (world is not None and compose and world.get_height()==360 and
+            world.get_pitch()==world.get_width()*4 and display.get_pitch()==display.get_width()*4
+            and display.get_bytesize()==4 and display.get_masks()==screen.get_masks()
+            and display.get_rect().contains(viewport)):
+        compose(world._pixels_address,world.get_width(),screen._pixels_address,
+                display._pixels_address,*display.get_size(),*viewport)
+        pg.display.flip()
+        return
     if world is not None:
         # Project the extra columns of the world instead of stretching the car.
         pg.transform.scale(world, display.get_size(), display)

@@ -9,13 +9,14 @@ import pygame
 from scripts.settings import TILE_SIZE, WINDOW_SIZE, CARS_ATTRIBUTES
 from scripts.game.decor import decorate
 from scripts.game.paint import finish
-from scripts.game.accelerator import road
+from scripts.game.accelerator import road, scenery
 
 
 class Projection:
     PRESETS = (0, 35, 70, 100)
 
     def __init__(self, value=70, width=600):
+        self.grade = 0.
         self.width = width
         self.set(value)
 
@@ -34,8 +35,27 @@ class Projection:
         self.x = (np.arange(self.width, dtype=np.float32) - self.origin.x) * inv
         self.y = rows * inv / self.pitch
 
+    def profile(self, app):
+        slope = getattr(app.scene,'descent',None)
+        if not slope:
+            self.grade = 0.
+            return
+        forward = pygame.Vector2(0,-1).rotate_rad(-app.camera.angle)
+        self.grade = slope.grade*slope.tangent.dot(forward)*self.value/100
+        # The profile flattens in the distance to keep the horizon in view.
+        d = np.linspace(220,-4500,1100)
+        z = self.grade*d/(1+np.abs(d)/1500)
+        q = 1-self.k*(d*self.pitch+.87*z)
+        rows = (d*self.pitch-.65*z)/q
+        depth = np.interp(np.arange(386)-265,rows[::-1],d[::-1])
+        self.table = np.column_stack((np.interp(np.arange(386)-265,rows[::-1],q[::-1]),depth))
+
     def project(self, delta):
         depth = delta.y * self.pitch
+        if self.grade:
+            z = self.grade*delta.y/(1+abs(delta.y)/1500)
+            scale = 1/(1-(depth+.87*z)*self.k)
+            return self.origin + (delta.x*scale,(depth-.65*z)*scale),scale
         scale = 1 / (1 - depth * self.k)
         return self.origin + (delta.x * scale, depth * scale), scale
 
@@ -47,10 +67,14 @@ class Projection:
                 and target.get_size() == (self.width,360) and target.get_pitch() == self.width*4
                 and target.get_bytesize() == 4):
             road(texture.ctypes.data, texture.shape[1], texture.shape[0], target._pixels_address,
-                 c, s, cx, cy, self.k, self.pitch, self.width)
+                 c, s, cx, cy, self.k, self.pitch, self.width, self.table.ctypes.data if self.grade else None)
             return
-        x = (self.x * c + self.y * s + cx).astype(np.int32)
-        y = (self.y * c - self.x * s + cy).astype(np.int32)
+        u,v = self.x,self.y
+        if self.grade:
+            u = (np.arange(self.width)-self.width/2)*self.table[:,0:1]
+            v = self.table[:,1:2]
+        x = (u*c+v*s+cx).astype(np.int32)
+        y = (v*c-u*s+cy).astype(np.int32)
         h, w = texture.shape
         np.clip(x, 0, w - 1, out=x)
         np.clip(y, 0, h - 1, out=y)
@@ -58,15 +82,15 @@ class Projection:
         plane = texture[y, x]
         pixels.T[:] = plane[:360]
         # Include the unseen road under the lower edge so rail tops fade out last.
-        rows, cols = np.nonzero(plane == 0xaeb8bf)
+        rows, cols = np.nonzero((plane == 0xaeb8bf) | (plane == 0xaeb8be))
         if rows.size:
             rise = np.maximum(2, (12 * (1 + self.k * (rows-265))).astype(int))
             top = rows-rise
-            stripe = ((x[rows,cols]//60 + y[rows,cols]//60) % 2).astype(bool)
+            stripe = plane[rows,cols] == 0xaeb8be
             for level in range(1, int(rise.max())+1):
                 dest = rows-level
                 keep = (dest >= 0) & (dest < 360) & (rise >= level)
-                pixels[cols[keep],dest[keep]] = 0x343448 if level<4 else 0x73788a
+                pixels[cols[keep],dest[keep]] = np.where(stripe[keep],0xb73d35,0xc3bba4) if level>3 else 0x343448
             keep = (top>=0) & (top<360)
             pixels[cols[keep],top[keep]] = np.where(stripe[keep],0xe4523c,0xffefcf)
 
@@ -84,6 +108,27 @@ def forest_ground(app):
             mask.to_surface(ground, setcolor='#aeb8bf', unsetcolor=None,
                             dest=base.get_rect(center=obj.pos).topleft)
     return ground
+
+
+def paint_rails(ground,scene):
+    # Mark both edges by travelled length once. Only recolour actual rail pixels.
+    factor = getattr(scene,'texel',1)
+    line = list(scene.course.samples())
+    if not scene.course.sprint:
+        line.append(line[0])
+    pixels = pygame.surfarray.pixels2d(ground)
+    length = 0.
+    for a,b in zip(line,line[1:]):
+        step = b-a
+        length += step.length()
+        if int(length/96)%2 == 0:
+            continue
+        normal = step.normalize().rotate(90)*(scene.course.width/2+22.5)
+        for side in (-1,1):
+            x,y = (a+normal*side)/factor
+            radius = round(11/factor)
+            patch = pixels[int(x)-radius:int(x)+radius+1,int(y)-radius:int(y)+radius+1]
+            patch[patch==0xaeb8bf] = 0xaeb8be
 
 
 class Renderer:
@@ -147,6 +192,17 @@ class Renderer:
                 image = finish(image,obj.name)
             height = scale if tree else scale * p.pitch
             zoom = obj.attrs['scale'] if tree else 1
+            if tree:
+                w,h = image.get_size()
+                center = point + obj.y_offset * height
+                if (abs(center.x-p.width/2) > p.width/2+w*scale*zoom/2+1 or
+                        abs(center.y-180) > 180+h*height*zoom/2+1):
+                    continue
+                if scenery and image.get_pitch()==w*4 and image.get_bytesize()==4:
+                    rect = pygame.Rect(0,0,int(w*scale*zoom),int(h*height*zoom))
+                    rect.center = center
+                    yield delta.y,image,rect,True,False
+                    continue
             if scale != 1 or height != 1 or zoom != 1:
                 image = pygame.transform.scale_by(image, (scale*zoom, height*zoom))
             rect = image.get_rect(center=point + obj.y_offset * height)
@@ -170,12 +226,20 @@ class Renderer:
                 decorate(app, ground)
             if hasattr(app.scene, 'rails'):
                 app.scene.rails.to_surface(ground,setcolor='#aeb8bf',unsetcolor=None)
+                if not app.scene.free:
+                    paint_rails(ground,app.scene)
             self.texture = pygame.surfarray.pixels2d(ground).T
+        self.projection.profile(app)
         self.projection.sample(self.texture, app.camera, self.target, getattr(app.scene,"texel",1))
         app.effects.draw(app, self)
         car = self.projection.origin
         for _, image, rect, tree, ghost in sorted(self.visible(app), key=lambda item: item[0]):
-            if tree and rect.colliderect(pygame.Rect(car.x - 42, car.y - 48, 84, 96)):
+            faded = tree and rect.colliderect(pygame.Rect(car.x - 42, car.y - 48, 84, 96))
+            if tree and scenery and self.target.get_pitch()==width*4 and image.get_bytesize()==4:
+                scenery(image._pixels_address,*image.get_size(),self.target._pixels_address,
+                        width,rect.x,rect.y,rect.w,rect.h,int(faded))
+                continue
+            if faded:
                 image = image.copy()
                 image.set_alpha(75)
             if not tree and not ghost:
