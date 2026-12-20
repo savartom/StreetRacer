@@ -32,6 +32,28 @@ class GameTests(unittest.TestCase):
             self.assertEqual(app.speed, 0)
         self.assertLessEqual(self.cache.pool.used, self.cache.pool.budget)
 
+    def test_voxel_wheelbases(self):
+        from scripts.game.dimensions import FLEET
+        from scripts.settings import STACKED_SPRITE_ATTRIBUTES
+        self.assertEqual(set(FLEET), set(CARS_ATTRIBUTES))
+        for name, spec in FLEET.items():
+            with self.subTest(car=name):
+                rear, front = spec.axles
+                self.assertLessEqual(abs((front - rear) * 125 - spec.base), 62.5)
+                attrs = STACKED_SPRITE_ATTRIBUTES[name]
+                if spec.source:
+                    height = pg.image.load(attrs['path']).get_height() // attrs['number_layers']
+                    rows = spec.rows(height)
+                    self.assertEqual(len(rows), spec.size[1])
+                    self.assertEqual(rows, sorted(rows))
+                    for axle, source in zip((rear, front), spec.source):
+                        self.assertLessEqual(abs(rows[axle] - source), 0.5)
+                model = self.cache.stacked_sprite_cache[name]
+                self.assertEqual(model['footprint'].get_height(), spec.size[1] * attrs['scale'])
+                for angle in (0, 40, 90, 180):
+                    self.assertEqual(model['rotated_sprites'][angle].get_size(),
+                                     model['braking'][angle].get_size())
+
     def test_frame_independence(self):
         results = []
         for fps in (30, 60, 120):
@@ -174,7 +196,15 @@ class GameTests(unittest.TestCase):
         app.weather = 4
         engine.apply(app.renderer.target,app,app.renderer.projection)
         self.assertGreater(engine.fog.get_at((10,20)).a,245)
-        self.assertLess(engine.fog.get_at((10,240)).a,5)
+        for tilt in (0,70,100):
+            app.renderer.projection.set(tilt)
+            engine.apply(app.renderer.target,app,app.renderer.projection)
+            mid = engine.fog.get_width()//2
+            self.assertLess(engine.fog.get_at((mid,265)).a,5)
+            for x in (10,2*mid-10):
+                self.assertGreater(engine.fog.get_at((x,265)).a,110)
+                self.assertGreater(engine.fog.get_at((x,340)).a,70)
+            self.assertGreater(engine.fog.get_at((mid,60)).a,210)
 
     def test_engine_shift(self):
         from scripts.game.sound import Motor

@@ -21,7 +21,7 @@ class DemonstrationSprite(pygame.sprite.Sprite):
         # Угол обзора.
         self.viewing_angle = app.cache.viewing_angle
         # Словарь изображений.
-        self.rotated_sprites = self.cache[name]['rotated_sprites']
+        self.rotated_sprites = self.cache[name]['preview']
         # Угол поворота.
         self.angle = 0
 

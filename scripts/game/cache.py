@@ -4,8 +4,9 @@ from functools import partial
 
 import pygame
 import pytmx
+from scripts.game.dimensions import FLEET
 
-from scripts.settings import MAP_ATTRIBUTES, STACKED_SPRITE_ATTRIBUTES, CARS_ATTRIBUTES
+from scripts.settings import MAP_ATTRIBUTES, STACKED_SPRITE_ATTRIBUTES
 
 
 class SurfacePool:
@@ -45,10 +46,24 @@ def keyed(size):
     return surface
 
 
-def stack(layers, zoom, angle):
+def stack(layers, zoom, angle, *, preview=False, body_height=None):
     # The original renderer flipped the finished stack on both axes.
     rotated = [pygame.transform.rotate(layer, angle + 180) for layer in layers]
     width, height = rotated[0].get_size()
+    if body_height is not None:
+        # Keep each slice intact. Only foreshorten its depth in the rotating
+        # preview, where the old full plan + full height made the wheelbase look short.
+        depth = round(height*zoom*(.76 if preview else 1))
+        rise = body_height
+        surface = keyed((width*zoom,depth+rise))
+        bottom = rise
+        for i, layer in enumerate(rotated):
+            layer = pygame.transform.scale(layer,(width*zoom,depth))
+            top = round(rise*(len(layers)-1-i)/len(layers))
+            for y in range(top,bottom+1):
+                surface.blit(layer,(0,y))
+            bottom = top
+        return surface
     surface = keyed((width, height + len(layers)))
     for i, layer in enumerate(rotated):
         y = len(layers) - i - 1
@@ -57,16 +72,26 @@ def stack(layers, zoom, angle):
     return surface if zoom == 1 else pygame.transform.scale_by(surface, zoom)
 
 
-# Common plan scale, about 16 world pixels per metre. Apply before rotation
-# so the visual silhouette and the collision mask use the same dimensions.
-BODY_SIZE = {
-    'subaru_impreza_gc8': (15,35), 'nissan_gt-r_r32': (15,36), 'honda_s2000': (15,33),
-    'honda_civic_eg6': (14,32),
-    'toyota_ae86': (13,34), 'mazda_rx-7': (14,34), 'mitsubishi_evo_iii': (14,35),
-    'ford_f-150': (18,43), 'toyota_land_cruiser': (18,39), 'hyundai_creta': (16,34),
-    'dodge_challenger': (17,40), 'nissan_skyline_r34': (16,37),
-    'lamborghini_aventador': (18,38),
-}
+BODY_SIZE = {name:spec.size for name,spec in FLEET.items()}
+
+
+def wheels(layer,name,z):
+    # Five-voxel tyres, like the stock Skyline, with an inset three-voxel rim.
+    if z>4:
+        return
+    radius = 1 if z in (0,4) else 2
+    rim = {'subaru_impreza_gc8':'#e5af44','nissan_gt-r_r32':'#727987',
+           'honda_civic_eg6':'#a3988d'}.get(name,'#a7afbf')
+    for axle in FLEET[name].axles:
+        for x in (0,layer.get_width()-1):
+            width = 2 if z <= 1 else 1
+            left = 0 if x == 0 else layer.get_width()-width
+            layer.fill('#111520',(left,axle-radius,width,2*radius+1))
+            if 1<=z<=3:
+                hub = 1 if z==2 else 0
+                layer.fill(rim,(x,axle-hub,1,2*hub+1))
+            if z==2:
+                layer.set_at((x,axle),'#252737')
 
 
 # Inclusive source layer and rear-row ranges of each red lens.
@@ -101,6 +126,8 @@ class Cache:
             sheet = pygame.image.load(attrs['path']).convert_alpha()
         height = sheet.get_height() // attrs['number_layers']
         layers, lit = [], []
+        if name in FLEET:
+            rows = FLEET[name].rows(height)
         for i in reversed(range(attrs['number_layers'])):
             source = sheet.subsurface((0, i * height, sheet.get_width(), height))
             layer = keyed(source.get_size())
@@ -116,7 +143,7 @@ class Cache:
                         px.replace(tone,(62,123,86))
             if name in BODY_SIZE:
                 w,h = BODY_SIZE[name]
-                sw,sh = layer.get_size()
+                sw = layer.get_width()
                 centered = keyed((w,h))
                 lamps = keyed((w,h))
                 low,high,near,far = LENSES[name]
@@ -127,7 +154,7 @@ class Cache:
                     if x >= w/2:
                         sx = sw-1-sx
                     for y in range(h):
-                        sy = (2*y+1)*sh//(2*h)
+                        sy = rows[y]
                         color = layer.get_at((sx,sy))
                         centered.set_at((x,y),color)
                         r,g,b,_ = color
@@ -152,24 +179,22 @@ class Cache:
                                 for surface in (centered,lamps):
                                     surface.set_at((edge_x,y),shade)
                             break
+                if attrs.get('procedural') or name=='honda_civic_eg6':
+                    for surface in (centered,lamps):
+                        wheels(surface,name,len(layers))
                 layer = centered
                 lit.append(lamps)
             layers.append(layer)
-        if name in ('toyota_ae86','honda_civic_eg6','mitsubishi_evo_iii','mazda_rx-7'):
-            # Raise the beltline and give the cabin an extra voxel of height.
-            for stack_layers in (layers,lit):
-                for index in (8,5):
-                    stack_layers.insert(index,stack_layers[index])
         footprint = pygame.transform.flip(layers[attrs['mask_layer']], True, True)
         footprint = pygame.transform.scale_by(footprint, scale)
-        self.stacked_sprite_cache[name] = {
-            'rotated_sprites': Views(self.pool, partial(stack, layers, scale if name in CARS_ATTRIBUTES else 1),
-                                     2 if name not in CARS_ATTRIBUTES else 1),
-            'footprint': footprint,
-        }
-
+        model = self.stacked_sprite_cache[name] = {'footprint': footprint}
         if lit:
-            self.stacked_sprite_cache[name]['braking'] = Views(self.pool, partial(stack,lit,scale))
+            rise = round(FLEET[name].height*scale/125)
+            for view,cuts in [('rotated_sprites',layers),('braking',lit),('preview',layers)]:
+                draw = partial(stack,cuts,scale,body_height=rise,preview=view=='preview')
+                model[view] = Views(self.pool,draw)
+        else:
+            model['rotated_sprites'] = Views(self.pool,partial(stack,layers,1),2)
 
     def load_map(self, name, attrs):
         path = attrs['path']
