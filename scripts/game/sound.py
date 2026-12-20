@@ -102,7 +102,7 @@ class Motor:
     def update(self, app):
         car = app.player
         speed = car.velocity.length()
-        ratio = min(1.,speed/(car.spec['max_speed']*170))
+        ratio = min(1.35,speed/(car.spec['max_speed']*170))
         # Different up/down thresholds keep a steady speed from hunting gears.
         while self.gear < 5 and ratio >= self.gear*.2:
             self.gear += 1

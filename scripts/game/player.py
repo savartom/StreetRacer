@@ -44,6 +44,8 @@ class Player(StackedSprite):
         steering = (int(keys[pygame.K_d] or keys[pygame.K_RIGHT]) -
                     int(keys[pygame.K_a] or keys[pygame.K_LEFT])) if active else 0
         handbrake = active and keys[settings['brake']]
+        forward = Vec(0,-1).rotate_rad(self.heading)
+        self.braking = bool(handbrake or (throttle-reverse)*self.velocity.dot(forward)<-1)
         track = self.app.track
         if hasattr(self.app.scene, 'surface'):
             self.motion.surface = self.app.scene.surface(self.pos)

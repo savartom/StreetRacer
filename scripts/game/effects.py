@@ -10,6 +10,8 @@ class Effects:
         self.marks = deque(maxlen=240)
         self.puffs = deque(maxlen=45)
         self.sparks = deque(maxlen=50)
+        self.hits = 0
+        self.last_hit = -1
         self.last = None
         self.rng = random.Random(86)
         rng = self.rng
@@ -18,6 +20,9 @@ class Effects:
 
     def impact(self, point, normal, now):
         from scripts.game.sound import cue
+        if now-self.last_hit > .25:
+            self.hits += 1
+        self.last_hit = now
         cue('hit')
         for i in range(10):
             direction = normal.rotate(self.rng.uniform(-85,85))

@@ -201,7 +201,7 @@ class Renderer:
                 if scenery and image.get_pitch()==w*4 and image.get_bytesize()==4:
                     rect = pygame.Rect(0,0,int(w*scale*zoom),int(h*height*zoom))
                     rect.center = center
-                    yield delta.y,image,rect,True,False
+                    yield delta.y,image,rect,True,False,obj
                     continue
             if scale != 1 or height != 1 or zoom != 1:
                 image = pygame.transform.scale_by(image, (scale*zoom, height*zoom))
@@ -212,7 +212,7 @@ class Renderer:
                 tint.fill((0,100,150,0),special_flags=pygame.BLEND_RGBA_ADD)
                 tint.set_alpha(136)
                 image = tint
-            yield delta.y, image, rect, tree, getattr(obj, "ghost", False)
+            yield delta.y, image, rect, tree, getattr(obj, "ghost", False), obj
 
     def draw(self, app):
         width = video.world_width()
@@ -233,7 +233,7 @@ class Renderer:
         self.projection.sample(self.texture, app.camera, self.target, getattr(app.scene,"texel",1))
         app.effects.draw(app, self)
         car = self.projection.origin
-        for _, image, rect, tree, ghost in sorted(self.visible(app), key=lambda item: item[0]):
+        for _, image, rect, tree, ghost, obj in sorted(self.visible(app), key=lambda item: item[0]):
             faded = tree and rect.colliderect(pygame.Rect(car.x - 42, car.y - 48, 84, 96))
             if tree and scenery and self.target.get_pitch()==width*4 and image.get_bytesize()==4:
                 scenery(image._pixels_address,*image.get_size(),self.target._pixels_address,
@@ -247,6 +247,18 @@ class Renderer:
                 shadow.set_alpha(90)
                 self.target.blit(shadow, rect.move(4, 6))
             self.target.blit(image, rect)
+            if not tree and getattr(obj,'braking',False):
+                base = obj.cache[obj.name]['footprint']
+                angle = math.radians(obj.rot) - app.camera.angle
+                delta = (obj.pos-app.camera.offset).rotate_rad(app.camera.angle)
+                _,scale = self.projection.project(delta)
+                for side in (-1,1):
+                    rear = pygame.Vector2(side*base.get_width()*.31,base.get_height()*.44)
+                    # Ground projection keeps lamps attached to the car through a slide.
+                    offset = rear.rotate_rad(-angle)
+                    lamp = obj.screen_pos + pygame.Vector2(offset.x,offset.y*self.projection.pitch)*scale
+                    pygame.draw.circle(self.target,'#ff3022',lamp,max(1,round(3*scale)))
+                    pygame.draw.circle(self.target,'#ffe7ad',lamp,max(1,round(1.4*scale)))
         if video.viewport.size == video.SIZE and width == 600:
             pygame.transform.scale(self.target,video.SIZE,app.screen)
             app.labels.draw()

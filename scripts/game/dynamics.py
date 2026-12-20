@@ -97,10 +97,19 @@ class Dynamics:
             decel += 3.2*brake + (speed/16)*(.12*abs(math.sin(error)) if speed else 0)
             if speed:
                 car.velocity *= max(0,1-dt*16*decel/speed)
+            nominal = spec['max_speed']*SPEED_UNIT
             if not braking:
-                car.velocity += forward*(dt*16*throttle*force/mass*power)
+                # Match drag at nominal speed on level asphalt. Gravity can still accelerate us.
+                drive = force/mass
+                if throttle > 0:
+                    blend = max(0.,min(1.,(speed/nominal-.80)/.20))
+                    drive += blend*(resistance(nominal/16,mass)-drive)
+                    drive = max(0.,drive-2.8*max(0.,speed/nominal-1))
+                car.velocity += forward*(dt*16*throttle*drive*power)
+            if not throttle and not brake:
+                car.velocity *= math.exp(-.018*dt)
             car.velocity += slope.tangent*(dt*16*9.81*slope.grade/math.hypot(1,slope.grade))
-            cap = spec['max_speed']*SPEED_UNIT
+            cap = nominal*1.35
             if car.velocity.dot(forward)<0:
                 cap = spec['reverse_speed']*SPEED_UNIT
             if car.velocity.length_squared()>cap*cap:
