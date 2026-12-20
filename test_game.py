@@ -54,6 +54,23 @@ class GameTests(unittest.TestCase):
                     self.assertEqual(model['rotated_sprites'][angle].get_size(),
                                      model['braking'][angle].get_size())
 
+    def test_menu_traffic(self):
+        from scripts.gui.overlook import Overlook
+        scene = Overlook(self.cache)
+        scene.rng.seed(45)
+        for weather in range(6):
+            start = scene.next_pass
+            previous = scene.last_car
+            scene.draw_traffic(start - .1, weather)
+            self.assertIsNone(scene.traffic)
+            scene.draw_traffic(start, weather)
+            self.assertNotEqual(scene.last_car, previous)
+            image, direction, speed, _ = scene.traffic
+            self.assertEqual(image.get_at((0, 0)).a, 0)
+            scene.draw_traffic(start + (180 + image.get_width()/2)/speed, weather)
+            scene.draw_traffic(start + 5, weather)
+            self.assertIsNone(scene.traffic)
+
     def test_frame_independence(self):
         results = []
         for fps in (30, 60, 120):

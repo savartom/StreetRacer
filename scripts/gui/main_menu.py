@@ -184,7 +184,7 @@ def lobby(client, cache, name_car):
 # Главное меню.
 def main_menu(cache, name_car):
     from scripts.gui.overlook import Overlook
-    backdrop = Overlook()
+    backdrop = Overlook(cache)
     global SOUND, FPS_COUNTER
     font = need_font(31)
     title = need_font(55)

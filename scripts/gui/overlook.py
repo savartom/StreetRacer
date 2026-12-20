@@ -3,9 +3,16 @@ from math import sin
 import random
 import pygame as pg
 
+from scripts.settings import CARS_ATTRIBUTES
+
 
 class Overlook:
-    def __init__(self):
+    def __init__(self, cache):
+        self.models = cache.stacked_sprite_cache
+        self.rng = random.Random()
+        self.last_car = None
+        self.traffic = None
+        self.next_pass = pg.time.get_ticks()*.001 + .65
         self.frame = pg.Surface((320,360))
         self.output = pg.Surface((640,720))
         self.scene = pg.Surface((320,204))
@@ -24,6 +31,40 @@ class Overlook:
                     h = rng.randrange(6,23)
                     pg.draw.polygon(ridge,color,[(x-5,y+4),(x,y-h),(x+5,y+4)])
             self.ridges.append(ridge)
+
+    def draw_traffic(self, t, weather):
+        if self.traffic is None:
+            if t < self.next_pass:
+                return
+            names = [name for name in CARS_ATTRIBUTES if name != self.last_car]
+            self.last_car = self.rng.choice(names)
+            direction = self.rng.choice((-1, 1))
+            near = direction > 0
+            views = self.models[self.last_car]['preview']
+            image = pg.transform.scale_by(views[270 if near else 90], 1.24 if near else 1).convert_alpha()
+            if weather & 1:
+                image.fill((145,164,203), special_flags=pg.BLEND_RGB_MULT)
+            if weather & 4:
+                image.set_alpha(165)
+            speed = self.rng.uniform(140,195) if near else self.rng.uniform(195,260)
+            self.traffic = image, direction, speed, t
+
+        image, direction, speed, start = self.traffic
+        distance = round((t-start)*speed)
+        width = image.get_width()
+        if distance >= self.frame.get_width()+width+40:
+            self.traffic = None
+            self.next_pass = t + self.rng.uniform(1.6,4.2)
+            return
+        left = distance-width-20 if direction>0 else self.frame.get_width()+20-distance
+        rect = image.get_rect(left=left, centery=306 if direction>0 else 240)
+        pg.draw.ellipse(self.frame,'#0c1424',rect.move(0,5))
+        if weather & 1:
+            nose = rect.right if direction>0 else rect.left
+            pg.draw.polygon(self.frame,'#505364',[(nose,rect.centery),
+                            (nose+direction*19,rect.centery-3),
+                            (nose+direction*19,rect.centery+6)])
+        self.frame.blit(image,rect)
 
     def draw(self, screen, weather):
         t = pg.time.get_ticks()*.001
@@ -52,6 +93,7 @@ class Overlook:
         for x in range(-96, 352, 96):
             frame.fill('#61718a',(x-int(t*46)%96,274,53,4))
         frame.fill('#424f66',(0,339,320,5))
+        self.draw_traffic(t, weather)
         if weather & 2:
             for x,y,speed,wind,phase in self.rain:
                 x = (x-t*wind+7*sin(t*1.7+phase))%320
