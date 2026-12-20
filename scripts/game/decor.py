@@ -28,6 +28,9 @@ def decorate(app, ground):
                     if min(u,v,w-u,h-v)<155:
                         place('pine',u,v,rng.randrange(360))
                     continue
+                sx,sy = scene.course.points[int(scene.course.sprint)]
+                if abs(u-sx)<430 and sy-280<v<sy+675:
+                    continue
                 kind = rng.choice(('pine','pine','pine','rock','birch','oak','maple'))
                 if app.map_name == 'city':
                     if (x+y)%3:
@@ -38,17 +41,28 @@ def decorate(app, ground):
                     place(kind,u,v,rng.randrange(360))
         for x,y in scene.cones:
             place('cone',x,y)
-        for side in (-1,1):
-            x = int(scene.course.points[0][0] + side*(scene.course.width/2+56))
-            start_y = scene.course.points[int(scene.course.sprint)][1]
-            for y in (start_y+100,start_y+360):
-                place('flag',x,y,0 if side<0 else 180)
-            if not scene.free:
-                place('tent',x+side*95,start_y-120,90)
-                for y in (start_y+340,start_y+415,start_y+490):
-                    place('tire',x,y,90)
         if not scene.free:
             line=list(scene.course.samples())
+            origin=pg.Vector2(scene.course.points[int(scene.course.sprint)])
+            approach = line[:120]
+            # Follow the local road normal, and reject sites near other bends.
+            reserved = []
+            for side in (-1,1):
+                for kind,dy,extra,radius in [('tent',-125,200,84),('flag',65,111,46),
+                                              ('tire',285,88,25),('tire',350,88,25),
+                                              ('tire',415,88,25),('flag',550,111,46)]:
+                    index=min(range(1,len(approach)-1),key=lambda j: abs(approach[j].y-origin.y-dy))
+                    normal=(line[index+1]-line[index-1]).normalize().rotate(-90)
+                    base = line[index] if dy>=0 else origin+(0,dy)
+                    for shift in range(0,121,20):
+                        pos=base+normal*side*(scene.course.width/2+extra+shift)
+                        if (not field(int(pos.x),int(pos.y)) or
+                            any(pos.distance_to(p)<scene.course.width/2+34+radius for p in line) or
+                            any(pos.distance_to(p)<r+radius for p,r in reserved)):
+                            continue
+                        reserved.append((pos,radius))
+                        place(kind,pos.x,pos.y,90 if kind!='flag' else (0 if side<0 else 180))
+                        break
             for i in (range(1,len(line)-2) if scene.course.sprint else range(len(line))):
                 pt=line[i]
                 normal=(line[(i+1)%len(line)]-line[i-1]).normalize().rotate(90)

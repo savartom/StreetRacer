@@ -168,13 +168,37 @@ class GameTests(unittest.TestCase):
     def test_mountain_distances(self):
         from scripts.gui.garage import distance, TRACKS, MODES
         from scripts.game.course import ROUTES
-        self.assertEqual(set(TRACKS),{'playground','pass','winter','haruna'})
+        self.assertEqual(set(TRACKS),{'iroha','pass','winter','haruna'})
         self.assertEqual(set(MODES),{'personal','overall'})
         self.assertTrue(8 < distance('haruna') < 9)
         width,height = ROUTES['haruna'].dimensions
         self.assertGreater(height,10*width)
         for x,y in ROUTES['haruna'].samples():
             self.assertTrue(140 < x < width-140 and 140 < y < height-140)
+
+    def test_ae86_rear(self):
+        image = self.cache.stacked_sprite_cache['toyota_ae86']['rotated_sprites'][0]
+        w,h = image.get_size()
+        for y in range(h-18,h):
+            for x in range(w//2):
+                self.assertEqual(image.get_at((x,y)),image.get_at((w-1-x,y)))
+
+    def test_iroha(self):
+        from scripts.gui.garage import distance
+        self.assertTrue(8 < distance('iroha') < 9)
+        app = App(None,self.cache,'honda_civic_eg6',False,0,'iroha')
+        car = app.player
+        self.assertEqual(car.motion.profile.drive,'FWD')
+        self.assertEqual(app.track.walls.count(),4*app.scene.rails.count())
+        for pt in app.scene.course.samples():
+            old,car.pos = car.pos,pt
+            self.assertFalse(app.track.contact(pt,app.track.shape(car)))
+            car.check_lap(old)
+        self.assertEqual(app.number_of_laps,2)
+        hill=app.scene.descent
+        hill.locate(car.finish_line)
+        self.assertAlmostEqual(hill.elevation,690,places=1)
+        app.render()
 
     def test_haruna_finish(self):
         app = App(None,self.cache,'toyota_ae86',False,0,'haruna')

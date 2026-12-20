@@ -12,7 +12,7 @@ class Minimap:
         if hasattr(app.scene, 'ground'):
             self.pos = pos + (0, 45)
             course = app.scene.course
-            if app.map_name == 'haruna':
+            if hasattr(app.scene,'descent'):
                 self.tile_size = 210*TILE_SIZE/8100
                 k = self.tile_size/TILE_SIZE
                 self.offset = vec2((210-course.span*k)/2,0)

@@ -1,5 +1,5 @@
 """Race lifecycle. Simulation runs at 120 Hz independently of presentation."""
-from scripts.game.course import SPRINTS
+from scripts.game.course import SPRINTS, DESCENTS
 from scripts.preferences import settings, save
 from scripts.game.sound import Motor
 from scripts.gui.panel import panel
@@ -59,7 +59,7 @@ class App:
         self.countdown = 10 if client else 3
         self.ticks = 0
         self.scene = (Scene(self, map_name) if map_name in MAP_ATTRIBUTES
-                      else ForestPass(self) if map_name=='haruna' else TrainingScene(self, self.free))
+                      else ForestPass(self) if map_name in DESCENTS else TrainingScene(self, self.free))
         self.minimap = Minimap(self, map_name)
         self.track = Track(self)
         self.opponent = None

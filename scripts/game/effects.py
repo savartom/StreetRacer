@@ -59,7 +59,8 @@ class Effects:
                 pos = project(app.camera.offset+world)
                 if pos is not None:
                     pos.y -= 90 - (t*23)%90
-                    color = ('#f39c38','#db6b30','#d4ce59')[i%3]
+                    colors = ('#ffe3d9','#ffb9cf','#fa97bb') if app.map_name=='iroha' else ('#f39c38','#db6b30','#d4ce59')
+                    color = colors[i%3]
                     renderer.target.fill(color,(pos.x,pos.y,2+int(t*4)%3,2))
         for point, velocity, birth in self.sparks:
             age = app.time-birth
