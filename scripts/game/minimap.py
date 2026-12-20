@@ -1,4 +1,5 @@
 import pytmx
+from scripts.game.route_map import draw_route, path
 from scripts.settings import *
 
 
@@ -18,19 +19,14 @@ class Minimap:
                 self.offset = vec2((210-course.span*k)/2,0)
                 self.strip = pygame.Surface((210,round(course.size*k)+210))
                 self.strip.fill('#18283c')
-                pygame.draw.lines(self.strip,'#f6edd1',False,
-                                  [p*k+self.offset for p in course.samples()],4)
-                pygame.draw.circle(self.strip,'#ff815e',vec2(course.points[-2])*k+self.offset,5)
+                draw_route(self.strip,map_name,[p*k+self.offset for p in path(map_name)[0]],4)
                 self.minimap = self.strip.subsurface((0,0,210,210))
                 return
             self.offset = course.map_offset(210)
             self.minimap = pygame.Surface((210,210))
             self.minimap.fill('#18283c')
-            pygame.draw.lines(self.minimap, '#f6edd1', not course.sprint,
-                              [p*210/course.size+self.offset for p in course.samples()],
-                              max(2,round(course.width*210/course.size)))
-            if course.sprint:
-                pygame.draw.circle(self.minimap,'#ff815e',vec2(course.points[-2])*210/course.size+self.offset,4)
+            draw_route(self.minimap,map_name,[p*210/course.size+self.offset for p in path(map_name)[0]],
+                       max(2,round(course.width*210/course.size)))
             for x,y in app.scene.cones:
                 pygame.draw.circle(self.minimap, '#ff7628', (x/20, y/20), 2)
             self.tile_size = 210 * TILE_SIZE / app.scene.course.size

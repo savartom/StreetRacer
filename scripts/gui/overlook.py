@@ -11,6 +11,8 @@ class Overlook:
         self.scene = pg.Surface((320,204))
         self.ridges = []
         rng = random.Random(86)
+        self.rain = [(rng.random()*320,rng.random()*320,rng.uniform(100,270),
+                      rng.uniform(12,48),rng.random()*6.28) for _ in range(155)]
         for k in range(3):
             ridge = pg.Surface((640,204),pg.SRCALPHA)
             for x in range(640):
@@ -44,12 +46,14 @@ class Overlook:
             frame.fill(color,(0,y,320,3))
         for x in range(-48,350,48):
             frame.fill('#ffc27e',(x-int(t*14)%48,202,9,3))
-        pg.draw.ellipse(frame,'#101a2b',(28,196,248,86))
-        pg.draw.ellipse(frame,'#34445c',(28,189,248,86))
-        pg.draw.ellipse(frame,'#86eedb',(28,189,248,86),2)
+        pg.draw.ellipse(frame,'#101a2b',(28,179,248,137))
+        pg.draw.ellipse(frame,'#34445c',(28,172,248,137))
+        pg.draw.ellipse(frame,'#86eedb',(28,172,248,137),2)
         if weather & 2:
-            for i in range(86):
-                x,y = (i*117-t*26)%320,(i*71+t*(96+i))%260
-                pg.draw.line(frame,'#8293af',(x,y),(x-1,y+4))
+            for x,y,speed,wind,phase in self.rain:
+                x = (x-t*wind+7*sin(t*1.7+phase))%320
+                y = (y+t*speed)%320
+                pg.draw.line(frame,'#9bafbf' if speed>205 else '#657692',
+                             (x,y),(x-wind/24,y+speed/40))
         pg.transform.scale(frame,self.output.get_size(),self.output)
         screen.blit(self.output,(560,0))

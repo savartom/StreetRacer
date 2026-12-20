@@ -6,7 +6,8 @@ from scripts.game.sound import cue
 from scripts.settings import CARS_ATTRIBUTES
 from scripts.base_function import need_font
 from scripts.game.dynamics import PROFILES, SPEED_UNIT
-from scripts.game.course import ROUTES, SPRINTS, DESCENTS
+from scripts.game.route_map import path as route_path, draw_route
+from scripts.game.course import SPRINTS, DESCENTS
 from functools import lru_cache
 from scripts.game.opponents import SAVE, records, stamp
 from scripts.gui.platform_car import Platform
@@ -20,13 +21,7 @@ ICE = '#86eedb'
 
 @lru_cache(maxsize=None)
 def distance(route):
-    course = ROUTES[route]
-    pts = list(course.samples())
-    if not course.sprint:
-        pts.append(pts[0])
-    else:
-        # Count from the starting line to the finish, excluding grid and runoff.
-        pts = pts[pts.index(pg.Vector2(course.points[1])):pts.index(pg.Vector2(course.points[-2]))+1]
+    pts = route_path(route)[0]
     return sum(a.distance_to(b) for a,b in zip(pts,pts[1:]))/16000
 
 
@@ -38,48 +33,18 @@ def performance(name):
     return round(top), 100/3.6/accel, (100/3.6)**2/(2*decel)
 
 
-SECTORS = (ICE, GOLD, '#ff8972', '#b69cff')
-
-
 @lru_cache(None)
-def sector_map(route, height=132):
-    from scripts.game.opponents import sector_cuts
-    course = ROUTES[route]
-    pts = list(course.samples())
-    gates = course.points[2:-2] if course.sprint else course.points[2::2]
-    if course.sprint:
-        pts = pts[pts.index(pg.Vector2(course.points[1])):pts.index(pg.Vector2(course.points[-2]))+1]
-    else:
-        pts.append(pts[0])
-    cuts = [0]+[pts.index(pg.Vector2(gates[i])) for i in sector_cuts(len(gates))]+[len(pts)-1]
+def sector_map(route, height=132, width=540):
+    pts = route_path(route)[0]
     if route in DESCENTS:
         pts = [pg.Vector2(p.y,-p.x) for p in pts]
     xs,ys = zip(*pts)
-    scale = min(514/(max(xs)-min(xs)),(height-18)/(max(ys)-min(ys)))
+    scale = min((width-26)/(max(xs)-min(xs)),(height-18)/(max(ys)-min(ys)))
     center = pg.Vector2(min(xs)+max(xs),min(ys)+max(ys))/2
-    pts = [(p-center)*scale+pg.Vector2(270,height/2) for p in pts]
-    img = pg.Surface((540,height))
+    pts = [(p-center)*scale+pg.Vector2(width/2,height/2) for p in pts]
+    img = pg.Surface((width,height))
     img.fill('#18283c')
-    for color,a,b in zip(SECTORS,cuts,cuts[1:]):
-        pg.draw.lines(img,color,False,pts[a:b+1],2)
-        pg.draw.circle(img,color,pts[a],4)
-    if course.sprint:
-        pg.draw.circle(img,'white',pts[-1],4)
-    return img
-
-
-def route_image(cache, route):
-    course = ROUTES[route]
-    img = pg.Surface((216,216))
-    img.fill('#18283c')
-    if route in DESCENTS:
-        return sector_map(route,76)
-    offset = course.map_offset(216)
-    pts = [p*216/course.size+offset for p in course.samples()]
-    pg.draw.lines(img, '#e8ede7', not course.sprint, pts, 2 if course.span else 4)
-    if course.sprint:
-        pg.draw.circle(img,'#f57850',pg.Vector2(course.points[-2])*216/course.size+course.map_offset(216),6)
-    pg.draw.circle(img,ICE,pg.Vector2(course.points[int(course.sprint)])*216/course.size+course.map_offset(216),6)
+    draw_route(img,route,pts,3 if route in DESCENTS else 2)
     return img
 
 
@@ -100,7 +65,6 @@ def garage(cache, selected, play):
     route = route if route in TRACKS else 'pass'
     mode = mode if mode in MODES else 'personal'
     table = records(route,weather=settings['weather'])
-    maps = {key: route_image(cache,key) for key in TRACKS}
     preview = pg.Surface((300,300))
     model = Platform(preview, cache, selected)
     focus = 0
@@ -130,25 +94,29 @@ def garage(cache, selected, play):
         text('СТАРТ    ENTER',*start.center,30,'#182437',True)
         model.run()
 
-        length = f'{distance(route):.2f} км'.replace('.',',')
-        if route in DESCENTS:
-            screen.blit(maps[route],(627,260))
-            screen.blit(pg.transform.scale(preview,(184,184)),(805,75))
-        else:
-            screen.blit(maps[route],(632,118))
-            screen.blit(pg.transform.scale(preview,(244,244)),(898,99))
-        text(length,740,357,21,GOLD,True)
-        text(PROFILES[selected].drive,920,357,20,GOLD,True)
-        text('C  /  '+PAINTS[settings['paint']],1055,357,18,ICE,True)
+        screen.fill('#1c2a42',(627,82,540,212))
+        screen.blit(pg.transform.scale(preview,(172,172)),(648,82))
+        text(PROFILES[selected].drive,732,272,18,GOLD,True)
+        text('C  /  '+PAINTS[settings['paint']],981,275,18,ICE,True)
         top, sprint, stop = performance(selected)
         if route in DESCENTS:
             from scripts.game.descent import stats
             sprint,stop = stats(selected)
-        screen.fill('#1c2a42',(627,382,540,76))
-        for x,label,value in [(717,'Максимум',f'{top} км/ч'),(897,'0-100 км/ч',f'{sprint:.2f} с'),
-                              (1077,'100-0 км/ч',f'{stop:.1f} м')]:
-            text(label,x,403,18,ICE,True)
-            text(value.replace('.',','),x,435,21,'white',True)
+        for i,(label,value) in enumerate([('Максимум',f'{top} км/ч'),('0-100 км/ч',f'{sprint:.2f} с'),
+                                          ('100-0 км/ч',f'{stop:.1f} м')]):
+            text(label,839,111+47*i,18,ICE)
+            text(value.replace('.',','),1002,110+47*i,20)
+        length = f'{distance(route):.2f} км'.replace('.',',')
+        if route in DESCENTS:
+            screen.blit(sector_map(route,94),(627,306))
+            text(length,642,416,20,GOLD)
+            for x,title,color in [(790,'Спуск','#74f89a'),(904,'Подъём','#ff806b'),(1037,'Сектор',GOLD)]:
+                pg.draw.circle(screen,color,(x,427),4)
+                text(title,x+12,417,18,color)
+        else:
+            screen.blit(sector_map(route,154,192),(627,303))
+            text(TRACKS[route],844,341,21,ICE)
+            text(length,844,386,21,GOLD)
         text('РЕКОРДЫ ТРАССЫ',635,477,20,ICE)
         if not table:
             text('Нет записей',635,519,21)
@@ -179,7 +147,7 @@ def garage(cache, selected, play):
                 table=records(route,weather=settings['weather'])
                 save()
                 cue('click',.3)
-            if key == pg.K_c or (event.type==pg.MOUSEBUTTONDOWN and pg.Rect(961,341,209,34).collidepoint(event.pos)):
+            if key == pg.K_c or (event.type==pg.MOUSEBUTTONDOWN and pg.Rect(841,255,318,38).collidepoint(event.pos)):
                 settings['paint']=(settings['paint']+1)%len(PAINTS)
                 save()
                 cue('click',.3)
@@ -207,5 +175,7 @@ def garage(cache, selected, play):
                     mode=cycle(MODES,mode)
                 elif focus==2:
                     selected=cycle(CARS_ATTRIBUTES,selected)
+                    settings['car']=selected
+                    save()
                     model=Platform(preview,cache,selected)
         clock.tick(60)

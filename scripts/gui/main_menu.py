@@ -201,12 +201,12 @@ def main_menu(cache, name_car):
             screen.fill('#86eedb',(86+i*24,72,12,10))
         screen.blit(title.render('STREET RACER', True, 'white'),(80,108))
         model.run()
-        car_view = pygame.transform.scale(preview,(350,203))
+        car_view = pygame.transform.scale(preview,(258,258))
         shadow = pygame.mask.from_surface(car_view).to_surface(setcolor='#1c2a42',unsetcolor=None)
-        screen.blit(shadow,(691,360))
-        screen.blit(car_view,(687,345))
+        screen.blit(shadow,(738,355))
+        screen.blit(car_view,(734,341))
         car=sub.render(name_car.replace('_',' ').upper(),True,'#86eedb')
-        screen.blit(car,car.get_rect(center=(862,604)))
+        screen.blit(car,car.get_rect(center=(862,664)))
         for i,(rect,label) in enumerate(zip(buttons,('В гараж','Повторы','Настройки','Выход'))):
             active = i==selection
             screen.fill('#ffd36e' if active else '#1c2a42',rect)

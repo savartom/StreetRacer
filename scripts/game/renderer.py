@@ -10,6 +10,7 @@ from scripts.settings import TILE_SIZE, WINDOW_SIZE, CARS_ATTRIBUTES
 from scripts.game.decor import decorate
 from scripts.game.paint import finish
 from scripts.game.weather import Lighting
+from scripts.game.brake_trail import BrakeTrail
 from scripts.game.accelerator import road, scenery
 
 
@@ -137,6 +138,8 @@ class Renderer:
         self.target = pygame.Surface(WINDOW_SIZE)
         self.projection = Projection()
         self.texture = None
+        self.trail = BrakeTrail()
+        self.ghost_trail = BrakeTrail()
 
     def nearby(self, app):
         if not hasattr(app.scene, 'course'):
@@ -235,6 +238,7 @@ class Renderer:
         self.projection.sample(self.texture, app.camera, self.target, getattr(app.scene,"texel",1))
         app.effects.draw(app, self)
         car = self.projection.origin
+        body = None
         for _, image, rect, tree, ghost, obj in sorted(self.visible(app), key=lambda item: item[0]):
             faded = tree and rect.colliderect(pygame.Rect(car.x - 42, car.y - 48, 84, 96))
             if tree and scenery and self.target.get_pitch()==width*4 and image.get_bytesize()==4:
@@ -245,14 +249,21 @@ class Renderer:
                 image = image.copy()
                 image.set_alpha(75)
             if not tree and not ghost:
-                shadow = pygame.mask.from_surface(image).to_surface(setcolor='#171926', unsetcolor=None)
+                mask = pygame.mask.from_surface(image)
+                if obj is app.player:
+                    body = mask,rect
+                shadow = mask.to_surface(setcolor='#171926', unsetcolor=None)
                 shadow.set_alpha(90)
                 self.target.blit(shadow, rect.move(4, 6))
             self.target.blit(image, rect)
         if app.weather:
             if not hasattr(self,'lighting') or self.lighting.mask.get_width()!=width:
                 self.lighting = Lighting(width)
-            self.lighting.apply(self.target,app,self.projection)
+            self.lighting.apply(self.target,app,self.projection,body)
+        rival = getattr(app.opponent,'car',None)
+        if rival and rival.alive() and rival.pos.distance_squared_to(app.player.pos)<200**2:
+            self.ghost_trail.draw(app,self.projection,self.target,rival)
+        self.trail.draw(app,self.projection,self.target,app.player)
         if video.viewport.size == video.SIZE and width == 600:
             pygame.transform.scale(self.target,video.SIZE,app.screen)
             app.labels.draw()

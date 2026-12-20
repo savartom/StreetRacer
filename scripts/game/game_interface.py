@@ -1,4 +1,5 @@
 from scripts.game.course import SPRINTS
+from scripts.game.route_map import grade_color
 from scripts.base_function import *
 from scripts.settings import *
 from math import ceil
@@ -22,7 +23,7 @@ class GameInterface:
         self.time = {'pos': vec2(32, 64), 'font': need_font(24), 'offset': vec2(2)}
         self.race_time = 0
         # Количество кадров в секунду
-        self.fps = {'pos': vec2(945, 10), 'font': need_font(40), 'offset': vec2(2.5)}
+        self.fps = {'pos': vec2(945, 112), 'font': need_font(40), 'offset': vec2(2.5)}
         # Скорость
         self.speed = {'pos': vec2(958, 645), 'font': need_font(36), 'offset': vec2(3)}
         # Сообщение по центру
@@ -47,18 +48,18 @@ class GameInterface:
             screen.fill('#142033',rect)
             screen.fill('#76eedc',(rect[0],rect[1],5,rect[3]))
         if self.app.opponent:
-            screen.fill('#142033',(385,16,430,45))
-            self.blit(self.small, self.app.opponent.status(self.app), (600, 39), (2, 2), True)
+            screen.fill('#142033',(754,16,430,45))
+            self.blit(self.small, self.app.opponent.status(self.app), (969, 39), (2, 2), True)
             if self.app.state=='running' and pygame.time.get_ticks()>=self.app.notice_until:
                 sector,delta = self.app.opponent.split()
-                screen.fill('#142033',(385,61,430,38))
-                screen.blit(label(self.small,f'Сектор {sector}/4','white'),(434,67))
+                screen.fill('#142033',(754,61,430,38))
+                screen.blit(label(self.small,f'Сектор {sector}/4','white'),(774,67))
                 if delta is not None:
                     color = '#ff806b' if delta>0 else '#86eedb'
-                    screen.blit(label(self.small,f'{delta:+.2f} с',color),(627,67))
+                    screen.blit(label(self.small,f'{delta:+.2f} с',color),(994,67))
         if pygame.time.get_ticks() < self.app.notice_until:
             value = self.app.renderer.projection.value
-            self.blit(self.small, f'Камера {value:.0f}%', (600, 88), (2, 2), True)
+            self.blit(self.small, f'Камера {value:.0f}%', (969, 81), (2, 2), True)
         # Количество кругов
         laps = max(1, min(self.app.number_of_laps, self.app.max_number_of_laps))
         self.blit(self.laps['font'], 'Полигон' if self.app.free else 'Спринт' if self.app.map_name in SPRINTS else f'Круг {laps}/{self.app.max_number_of_laps}',
@@ -79,8 +80,7 @@ class GameInterface:
             screen.fill('#142033',(16,108,226,39))
             self.blit(self.small,f'{slope.elevation:.0f} м',(28,114),(1,1))
             percent = round(-100*slope.grade,1) or 0.
-            end = '#ff655b' if percent>0 else '#36f594'
-            color = pygame.Color('#e3ecff').lerp(end,min(1,abs(percent)/10))
+            color = grade_color(-percent/100)
             value = label(self.small,f'{percent:+.1f}%',tuple(color))
             screen.blit(value,value.get_rect(topright=(230,114)))
         motion = self.app.player.motion
@@ -97,7 +97,7 @@ class GameInterface:
             info += '  ' + surface
         if abs(motion.slip_angle) > 10:
             info += f'  Занос {abs(motion.slip_angle):.0f}°'
-        self.blit(self.small, info, (1170 - self.small.size(info)[0], 612), (2, 2))
+        self.blit(self.small, info, (1170 - self.small.size(info)[0], 596), (2, 2))
         # Скорость
         s, d, e = self.app.speed // 100, self.app.speed % 100 // 10, self.app.speed % 10
         self.blit(self.speed['font'], f'{s}{d}{e} км/ч',

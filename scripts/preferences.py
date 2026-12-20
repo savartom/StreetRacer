@@ -4,7 +4,7 @@ import pygame as pg
 
 PATH = Path('data/local/preferences.json')
 settings = dict(music=40,engine=55,effects=65,camera=70,fps=False,cap=120,detail=True,
-                weather=0,paint=0,driver='Игрок',brake=pg.K_SPACE,fullscreen=False)
+                car='ford_f-150',weather=0,paint=0,driver='Игрок',brake=pg.K_SPACE,fullscreen=False)
 try:
     saved=json.loads(PATH.read_text())
     settings.update({k:v for k,v in saved.items() if k in settings and type(v)==type(settings[k])})

@@ -5,7 +5,7 @@ from math import radians
 import pygame as pg
 from scripts import video
 from scripts.base_function import need_font
-from scripts.gui.garage import TRACKS, distance, sector_map, SECTORS
+from scripts.gui.garage import TRACKS, distance, sector_map
 from scripts.preferences import settings, save, WEATHER
 from scripts.game.opponents import stamp
 from scripts.game import exchange as ex
@@ -122,8 +122,7 @@ def results(app):
         for j,t in enumerate(times):
             y=234+61*j
             screen.fill(PANEL,(602,y-12,540,53))
-            screen.fill(SECTORS[j],(602,y-12,6,53))
-            text(str(j+1),628,y,21,SECTORS[j])
+            text(str(j+1),628,y,21,GOLD)
             text(elapsed(t),765,y)
             if ref:
                 diff=(t-ref[j])/120

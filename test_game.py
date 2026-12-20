@@ -192,6 +192,65 @@ class GameTests(unittest.TestCase):
                 self.assertTrue(all(y>=h-24 for x,y in changed),name)
                 self.assertEqual(pg.mask.from_surface(off).count(),pg.mask.from_surface(on).count())
 
+    def test_trail_release(self):
+        from scripts.game.brake_trail import lenses
+        for name in CARS_ATTRIBUTES:
+            model = self.cache.stacked_sprite_cache[name]
+            self.assertEqual(len(lenses(model['rotated_sprites'],model['braking'])),2,name)
+        app = App(None,self.cache,'toyota_ae86',False,0,'pass')
+        app.weather = 3
+        car = app.player
+        car.braking = True
+        for i in range(10):
+            app.time = i/120
+            car.pos.y += 3
+            car.camera_angle += .01
+            app.render()
+        trail = app.renderer.trail
+        self.assertEqual(len(trail.samples),10)
+        self.assertTrue(trail.layer.get_bounding_rect().height>10)
+        car.braking = False
+        app.time += .04
+        app.render()
+        self.assertTrue(trail.samples)
+        app.time += .14
+        app.render()
+        self.assertFalse(trail.samples)
+
+    def test_grade_maps(self):
+        from scripts.game.route_map import path, grade_color
+        from scripts.game.course import DESCENTS, ROUTES
+        from scripts.game.descent import Descent
+        for route in DESCENTS:
+            pts,colors,cuts = path(route)
+            self.assertEqual(len(cuts),3)
+            course = ROUTES[route]
+            hill = Descent.for_route(route,list(course.samples()),course)
+            for i in cuts:
+                hill.locate(pts[i])
+                expected = grade_color(hill.grade)
+                self.assertLess(max(abs(a-b) for a,b in zip(expected,colors[i])),3)
+
+    def test_last_car(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        import json
+        from scripts import preferences, video
+        from scripts.gui import garage
+        keys = [pg.K_TAB,pg.K_TAB,pg.K_RIGHT,pg.K_ESCAPE]
+        events = [[pg.event.Event(pg.KEYDOWN,key=k)] for k in keys]
+        with TemporaryDirectory() as d, patch.dict(preferences.settings), \
+                patch.object(preferences,'PATH',Path(d)/'preferences.json'), \
+                patch.object(garage,'SAVE',Path(d)),patch.object(video,'events',side_effect=events):
+            selected = garage.garage(self.cache,'ford_f-150',None)
+            self.assertNotEqual(selected,'ford_f-150')
+            saved = json.loads(preferences.PATH.read_text())
+            self.assertEqual(saved['car'],selected)
+            with patch.object(main,'start_music'),patch.object(main,'start_screen',return_value=True), \
+                    patch.object(main,'Cache',return_value=self.cache),patch.object(main,'main_menu') as menu:
+                main.main()
+                menu.assert_called_once_with(self.cache,selected)
+
     def test_symmetric_rears(self):
         for name in CARS_ATTRIBUTES:
             for view in ('rotated_sprites','braking'):

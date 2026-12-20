@@ -30,7 +30,7 @@ class ForestPass:
         ground.fill('#49796b' if self.iroha else '#617c43')
         from scripts.game.descent import Descent
         points = list(course.samples())
-        self.descent = Descent(points,course,1280,590) if self.iroha else Descent(points,course)
+        self.descent = Descent.for_route(app.map_name,points,course)
         line = [p/2 for p in points]
         for color,width in [('#756447',144),('#303443',122),('#aeb8bf',116),
                             ('#b9a47a',103),('#ffedbf',92),('#535862',87)]:

@@ -18,6 +18,10 @@ class Effects:
         self.flakes = [(rng.random()*600, rng.random()*360, rng.uniform(23,94),
                         rng.uniform(-12,23), rng.uniform(0,6.28)) for _ in range(94)]
 
+        drops = random.Random(406)
+        self.rain = [(drops.random()*600,drops.random()*360,drops.uniform(16,100),
+                      drops.uniform(-35,58),drops.uniform(0,6.28)) for _ in range(214)]
+
     def impact(self, point, normal, now):
         from scripts.game.sound import cue
         if now-self.last_hit > .25:

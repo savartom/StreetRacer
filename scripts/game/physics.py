@@ -104,7 +104,7 @@ class Track:
                     break
                 # Scrubbing a rail must cost more than taking the corner cleanly.
                 speed = car.velocity.length()
-                car.velocity *= 1 - min(.52, abs(impact)/850 + .17*min(1, speed/300))
+                car.velocity *= 1 - min(.68, abs(impact)/650 + .23*min(1, speed/300))
             slide = delta - normal * delta.dot(normal)
             if not self.contact(car.pos + slide, mask):
                 car.pos += slide

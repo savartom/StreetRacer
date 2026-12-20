@@ -61,6 +61,10 @@ class Descent:
         self.elevation = self.summit
         self.grade = 0.
 
+    @classmethod
+    def for_route(cls, route, points, course):
+        return cls(points,course,1280,590) if route=='iroha' else cls(points,course)
+
     def locate(self, pos):
         x,y = int(pos.x//192),int(pos.y//192)
         candidates = (pt for i in range(x-1,x+2) for j in range(y-1,y+2)
@@ -70,10 +74,14 @@ class Descent:
         nearest = min(candidates,key=separation,default=None)
         p,s,self.tangent = nearest or min(self.all_points,key=separation)
         metres = (s-self.start+(pos-p).dot(self.tangent))/16
-        self.grade = self.drop/self.length
-        self.elevation = self.summit - metres*self.grade
+        self.grade,self.elevation = self.profile(metres)
+
+    def profile(self, metres):
+        grade = self.drop/self.length
+        elevation = self.summit - metres*grade
         # Integrate the same smooth grade used by the tyres and camera.
         for cycles,amp in ((4,.029),(13,.027),(31,.023),(57,.016)):
             k = 2*pi*cycles/self.length
-            self.grade += amp*sin(k*metres)
-            self.elevation -= amp*(1-cos(k*metres))/k
+            grade += amp*sin(k*metres)
+            elevation -= amp*(1-cos(k*metres))/k
+        return grade,elevation
